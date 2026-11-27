@@ -1,0 +1,150 @@
+# AICCP (Arabic Enterprise Contact Centre AI Platform) - Build Ledger
+
+**Repository:** Hatemshalaby15071979/arabic-enterprise-contact-centre-ai  
+**Product:** v0.1.0  
+**Purpose:** Build-ledger for AI Contact Centre Platform implementation
+
+---
+
+## Phase 0: Foundation & Governance Setup
+
+### P0.01 - Repository Initialization
+- **Step:** Initialize git repository with proper configuration
+- **Commit:** Pending
+- **Tests:** Git init verified
+- **Decision:** Repository initialized
+
+---
+
+## Phase 1: Backend Infrastructure
+
+### P1.01 - Python Project Scaffold
+- **Description:** Create backend/ directory with pyproject.toml
+- **Files:** backend/pyproject.toml, backend/app/__init__.py
+- **Status:** Pending
+
+### P1.02 - Database Schema & Migrations
+- **Description:** PostgreSQL schema with pgvector extension
+- **Tables:** tenants, organizations, users, roles, customers, conversations, messages, cases, documents, document_chunks, embeddings, approvals, tool_invocations, audit_events
+- **Status:** Pending
+
+### P1.03 - Authentication System
+- **Description:** JWT-based auth with RBAC
+- **Roles:** superadmin, admin, manager, supervisor, agent, kbase, auditor, viewer
+- **Status:** Pending
+
+---
+
+## Phase 2: RAG System
+
+### P2.01 - Document Ingestion
+- **Description:** PDF/JSON/CSV parsing for Arabic documents
+- **Status:** Pending
+
+### P2.02 - Vector Retrieval
+- **Description:** pgvector semantic search with Arabic normalization
+- **Status:** Pending
+
+### P2.03 - Evaluation Dataset
+- **Description:** Arabic/English synthetic test dataset
+- **Status:** Pending
+
+---
+
+## Phase 3: CRM Integration
+
+### P3.01 - Local CRM Implementation
+- **Description:** PostgreSQL-backed CRM demonstrating the interface
+- **Status:** Pending
+
+### P3.02 - CRM Adapters
+- **Description:** Adapter architecture for Salesforce/Zendesk
+- **Status:** Pending
+
+---
+
+## Phase 4: AI Agent System
+
+### P4.01 - LangGraph Orchestration
+- **Description:** Controlled AI agent orchestration
+- **Status:** Pending
+
+### P4.02 - Tool Contracts
+- **Description:** Typed tool interfaces with permissions
+- **Status:** Pending
+
+### P4.03 - Approval Engine
+- **Description:** Human approval workflow
+- **Status:** Pending
+
+---
+
+## Phase 5: Voice Integration
+
+### P5.01 - Voice Adapter
+- **Description:** Simulated voice integration with Twilio/Asterisk adapters
+- **Status:** Pending
+
+---
+
+## Phase 6: Frontend
+
+### P6.01 - Agent Workspace UI
+- **Description:** Dashboard, customer view, conversation, agent controls
+- **Status:** Pending
+
+### P6.02 - Admin UI
+- **Description:** User management, document upload, evaluation results
+- **Status:** Pending
+
+### P6.03 - Arabic RTL Support
+- **Description:** Full RTL/LTR switching capability
+- **Status:** Pending
+
+---
+
+## Phase 7: Testing & Evaluation
+
+### P7.01 - Backend Tests
+- **Description:** Unit, integration, auth/isolation tests
+- **Status:** Pending
+
+### P7.02 - E2E Tests
+- **Description:** Playwright tests for core workflows
+- **Status:** Pending
+
+### P7.03 - Arabic Evaluation
+- **Description:** Benchmark retrieval on Arabic/English datasets
+- **Status:** Pending
+
+---
+
+## Phase 8: Documentation
+
+### P8.01 - System Architecture
+- **Description:** SYSTEM_ARCHITECTURE.md with diagrams
+- **Status:** Pending
+
+### P8.02 - API Documentation
+- **Description:** OpenAPI spec and usage guides
+- **Status:** Pending
+
+### P8.03 - Deployment Guides
+- **Description:** Docker, Kubernetes, local deployment
+- **Status:** Pending
+
+---
+
+## Phase 9: Release Packaging
+
+### P9.01 - Docker Images
+- **Description:** Backend, frontend, worker containers
+- **Status:** Pending
+
+### P9.02 - Helm Chart
+- **Description:** Kubernetes deployment chart
+- **Status:** Pending
+
+### P9.03 - GitHub Release
+- **Description:** v0.1.0 with artifacts and reports
+- **Status:** Pending
