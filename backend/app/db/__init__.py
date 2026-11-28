@@ -24,11 +24,20 @@ Base = declarative_base()
 
 
 async def get_session() -> AsyncSession:
-    """Dependency function for getting database session."""
+    """Dependency function for getting database session.
+
+    Resets any stale ``app.tenant_id`` GUC inherited from a pooled connection
+    so that a subsequent request's context (or lack thereof) is always fresh.
+    The actual tenant ID is set later in ``app.core.deps.get_current_principal``
+    after the bearer token has been verified and the caller's tenant resolved.
+    """
+    from app.db.tenant_context import reset_tenant_context
+
     async with AsyncSessionLocal() as session:
         try:
             yield session
         finally:
+            await reset_tenant_context(session)
             await session.close()
 
 

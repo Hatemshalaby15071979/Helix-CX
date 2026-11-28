@@ -1,0 +1,89 @@
+"""Tenant context injection for PostgreSQL Row-Level Security.
+
+Sets the session-level ``app.tenant_id`` GUC (generalized update command)
+parameter on every database session so that RLS policies can enforce per-tenant
+isolation at the storage engine. The setting is transaction-local
+(``set_config(..., True)``) and is reset on every session boundary — it never
+survives a connection-pool reuse.
+
+Design constraints:
+  * Never trust a client-supplied tenant identifier for this value. It is derived
+    from the authenticated principal and set only by the application server.
+  * The third argument to ``set_config`` is ``True``, meaning "local only" — the
+    value is NOT persisted to ``postgresql.conf`` and does NOT survive beyond the
+    current transaction/session.
+  * Failed transactions and rolled-back sessions still reset the context because
+    the finally block always runs.
+  * If the tenant ID is missing (e.g. an internal query outside the request path),
+    the context is left unset rather than injecting a stale value.
+  * This module must never be called with an invalid UUID string; validation
+    happens at the call site in ``app.core.deps.get_current_principal``.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
+
+
+async def set_tenant_context(session: AsyncSession, tenant_id: str) -> None:
+    """Set the ``app.tenant_id`` GUC for the duration of this transaction.
+
+    Uses ``set_config(name, value, is_local=True)`` so the setting:
+      - applies only to the current session/connection, not globally,
+      - is automatically cleared when the transaction ends,
+      - cannot leak between pooled connections because every request re-sets it.
+
+    Parameters
+    ----------
+    session : AsyncSession
+        The SQLAlchemy async session currently bound to a PostgreSQL connection.
+    tenant_id : str
+        The UUID string of the authenticated caller's tenant. Must be a valid
+        uuid4 output; invalid values surface as a database error which is
+        intentionally left unhandled — it signals a programming bug, not a user
+        error.
+
+    Note
+    ----
+    This is a no-op on non-PostgreSQL dialects (e.g. sqlite+aiosqlite used by
+    the test suite). The actual isolation boundary on those backends is the
+    existing application-level ``tenant_id`` filter that callers apply explicitly.
+    """
+    from sqlalchemy import text
+
+    # Detect the bound dialect early; skip silently on SQLite/test backends
+    # rather than raising "no such function: set_config".
+    try:
+        dialect_name = session.bind.dialect.name  # type: ignore[union-attr]
+    except AttributeError:
+        dialect_name = "unknown"
+    if dialect_name != "postgresql":
+        return
+
+    await session.execute(
+        text("SELECT set_config('app.tenant_id', :tid, true)"),
+        {"tid": tenant_id},
+    )
+
+
+async def reset_tenant_context(session: AsyncSession) -> None:
+    """Clear the ``app.tenant_id`` GUC to prevent cross-request leakage.
+
+    Call this in the ``finally`` block of ``get_session()`` so that if a
+    connection is returned to the pool without an explicit clear, the next
+    request will overwrite it via ``set_tenant_context`` anyway. This function
+    exists for defensive completeness and for any background-job path that may
+    hold a session across multiple logical operations.
+    """
+    from sqlalchemy import text
+
+    try:
+        await session.execute(text("SELECT set_config('app.tenant_id', NULL, true)"))
+    except Exception as exc:  # noqa: BLE001 — best-effort cleanup; do not crash shutdown
+        logger.debug("Failed to reset app.tenant_id on session close: %s", exc)

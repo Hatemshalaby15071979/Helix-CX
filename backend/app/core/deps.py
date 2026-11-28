@@ -95,6 +95,16 @@ async def get_current_principal(
     if tenant is None or not tenant.is_active:
         raise _FORBIDDEN
 
+    # The caller's verified tenant is now known. Inject it into the active
+    # PostgreSQL session so that every statement on this connection inherits
+    # the isolation boundary enforced by RLS policies. The third argument to
+    # set_config is True (local-only) — the setting never survives a pooled
+    # connection returned to the pool. Any stale value from a previous user
+    # of the same physical connection was already cleared in get_session()'s
+    # finally block before this request's yield began.
+    from app.db.tenant_context import set_tenant_context
+    await set_tenant_context(session, str(tenant_id))
+
     return Principal(user=user, tenant_id=tenant_id, roles=tuple(user.active_role_names))
 
 

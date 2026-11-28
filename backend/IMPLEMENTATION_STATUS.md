@@ -10,15 +10,15 @@ Resolved and measured in this pass:
 - **F-034** unsupported queries answered — §7;
 - **F-036** temporal policy versioning — §8;
 - **F-035** bilingual retrieval — §13;
+- **F-037** tenant isolation RLS — §14;
 - **P4 B3** typed tool registry — §9;
 - **P4 B4** approval-bound execution — §10;
 - **P4 B5** authenticated HTMX surface and CSRF — §11;
 - **P4 B6** the 19-step acceptance journey — §12.
 
-Open and documented, not hidden: Part C rate limiting and a dedicated
-answer-level injection corpus, 18 residual false escalations, no automatic
-date extraction, and no grounded-answer accuracy figure from a real chat
-model. This is **not**
+Open and documented, not hidden: a dedicated answer-level injection corpus,
+18 residual false escalations, no automatic date extraction, and no
+grounded-answer accuracy figure from a real chat model. This is **not**
 `SHIPMENT_READY` and **not** `PRODUCTION_READY`.
 
 All results below were produced by executing the code in this repository
@@ -803,3 +803,84 @@ survive, Arabic is unchanged, the embedding text keeps both languages, an
 English query retrieves the Arabic document, coverage and the lexical arm now
 fire on an English query, and mixed request phrasing no longer dilutes
 coverage. Full suite: **316 passed**.
+
+## 14. Phase 3C — PostgreSQL Row-Level Security tenant isolation
+
+### 14.1 What exists now
+
+Alembic revision `217a8c4f0e1c` creates the `helix_runtime` application role with
+`NOBYPASSRLS`, defines `app.current_tenant_id()` to read the transaction-local
+GUC `app.tenant_id`, and enforces RLS on every table that carries a `tenant_id`
+foreign key.
+
+Tables protected:
+  - `users`, `customers`, `conversations`, `documents`, `document_chunks`,
+    `approvals`, `audit_events`, `interactions`, `support_cases`, `refresh_tokens`
+
+Tables without RLS (shared or root):
+  - `tenants`, `embedding_models`, `roles`, `permissions`, `user_roles`, `messages`
+
+### 14.2 Tenant context injection
+
+`app/db/tenant_context.py` provides `set_tenant_context(session, tenant_id)` which
+calls `SELECT set_config('app.tenant_id', :tid, true)` to set the transaction-local
+GUC. The third argument `true` ensures the value never persists beyond the session
+and is automatically cleared on transaction end.
+
+### 14.3 RLS policy design
+
+For each tenant table, the `tenant_isolation` policy is:
+
+```sql
+CREATE POLICY tenant_isolation ON <table>
+  FOR ALL
+  USING (tenant_id = app.current_tenant_id())
+  WITH CHECK (tenant_id = app.current_tenant_id());
+```
+
+The policies are `PERMISSIVE` (not `RESTRICTIVE`) and apply to all commands
+(`FOR ALL`). `FORCE ROW LEVEL SECURITY` ensures even the table owner cannot bypass
+the policies.
+
+### 14.4 Tests
+
+`tests/test_rls_integration.py` (17 tests) covers:
+
+- RLS infrastructure: role attributes, function existence, RLS enabled,
+  shared tables without RLS
+- Tenant isolation: context setting, cross-tenant read prevention,
+  cross-tenant write blocking, own tenant operations
+- Connection pooling safety: context resets after rollback, new sessions start clean
+- Shared table access: tenants, roles, permissions readable without context
+- GUC behavior: transaction-local, empty string returns NULL
+- Policy existence on all tenant tables
+
+Full suite: **376 passed, 43 skipped**.
+
+### 14.5 Key implementation details
+
+1. **helix_runtime role with NOBYPASSRLS**: Superusers bypass RLS by default, so the
+   tests run with `SET ROLE helix_runtime` to enforce RLS policies.
+
+2. **Transaction-local GUC**: The `app.tenant_id` GUC is cleared after `commit()`,
+   so tests that need to query after commit must re-set the tenant context.
+
+3. **RLS violation recovery**: After an RLS violation, PostgreSQL marks the
+   transaction as aborted. The test `test_tenant_isolation_blocks_cross_tenant_write`
+   catches `DBAPIError` and calls `rollback()` to recover.
+
+4. **Unique test data**: Tests use unique emails based on test UUID to avoid
+   conflicts between test runs.
+
+`tests/test_tenant_context.py` (9 tests): unit tests verifying the dialect guard
+in `set_tenant_context` and `reset_tenant_context`, including SQLite no-op behavior.
+
+### 14.6 Technical notes
+
+- The `helix_runtime` role has `NOLOGIN` attribute — the application connects as the
+  migration owner (or a dedicated login role) and uses `SET ROLE helix_runtime` for
+  RLS-enforced operations.
+- RLS policies use `tenant_id = app.current_tenant_id()` for both `USING` (read)
+  and `WITH CHECK` (write) clauses.
+- The `app.current_tenant_id()` function returns NULL when GUC is empty or unset,
+  which correctly blocks all access in that state.

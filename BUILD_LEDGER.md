@@ -411,6 +411,128 @@ python3 -m pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 
 ---
 
+## Entry 007: Phase 3C - PostgreSQL Row-Level Security Tenant Isolation
+**Date**: 2026-11-28
+**Status**: COMPLETED
+
+### Change Summary
+Implemented PostgreSQL Row-Level Security (RLS) with FORCE ROW LEVEL SECURITY
+for tenant data isolation. Created the `helix_runtime` application role with
+`NOBYPASSRLS`, defined `app.current_tenant_id()` to read the transaction-local
+GUC `app.tenant_id`, and enforced RLS on all tenant-owned tables.
+
+### Technical Implementation
+
+#### RLS Infrastructure (`217a8c4f0e1c_p3c_postgres_rls_tenant_isolation.py`)
+- **`helix_runtime` role**: Created with `NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION`
+  - Application connects as regular PostgreSQL user, then `SET ROLE helix_runtime`
+  - `NOBYPASSRLS` ensures RLS policies are enforced even by application code
+- **`app.current_tenant_id()` function**: Returns `NULLIF(current_setting('app.tenant_id', true), '')::uuid`
+  - Returns NULL when GUC not set (background jobs, migrations)
+  - Marked STABLE since value is constant within transaction
+- **FORCE ROW LEVEL SECURITY**: Even table owners cannot bypass policies
+
+#### Tenant Context Injection (`app/db/tenant_context.py`)
+- `set_tenant_context(session, tenant_id)`: Calls `SELECT set_config('app.tenant_id', :tid, true)`
+  - Third argument `true` = local-only, transaction-scoped
+  - Auto-resets on commit/rollback
+- `reset_tenant_context(session)`: Defensive cleanup in `finally` block
+- No-ops on SQLite (test environment) to avoid "no such function: set_config"
+
+#### Tables Protected
+| Table | Tenant FK | RLS Policy |
+|-------|-----------|------------|
+| users | tenant_id | tenant_isolation |
+| customers | tenant_id | tenant_isolation |
+| conversations | tenant_id | tenant_isolation |
+| documents | tenant_id | tenant_isolation |
+| document_chunks | tenant_id | tenant_isolation |
+| approvals | tenant_id | tenant_isolation |
+| audit_events | tenant_id | tenant_isolation |
+| interactions | tenant_id | tenant_isolation |
+| support_cases | tenant_id | tenant_isolation |
+| refresh_tokens | tenant_id | tenant_isolation |
+
+#### Tables Without RLS (Shared)
+- `tenants`, `embedding_models`, `roles`, `permissions`, `user_roles`, `messages`
+
+### Files Changed
+| File | Changes |
+|------|---------|
+| `backend/tests/test_rls_integration.py` | New test file (425 lines, 17 tests) |
+| `backend/tests/test_tenant_context.py` | New file (161 lines, 9 tests) |
+| `backend/alembic/versions/217a8c4f0e1c_p3c_postgres_rls_tenant_isolation.py` | New migration |
+| `backend/app/db/tenant_context.py` | New module |
+| `backend/app/core/deps.py` | Added tenant context injection in `get_current_principal()` |
+
+### Build Commands
+```bash
+# Run RLS integration tests
+pytest backend/tests/test_rls_integration.py -v
+
+# Run tenant context unit tests
+pytest backend/tests/test_tenant_context.py -v
+
+# Run full test suite
+pytest backend/tests/ --tb=short
+```
+
+### Verification
+```bash
+# RLS integration tests
+pytest backend/tests/test_rls_integration.py --tb=short
+# Result: 17 passed in 0.29s
+
+# Tenant context unit tests
+pytest backend/tests/test_tenant_context.py --tb=short
+# Result: 9 passed
+
+# Full suite (Phase 3A + 3B + 3C regression)
+pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
+# Result: 376 passed, 43 skipped in 73.58s
+```
+
+### Test Coverage
+- **TestRLSInfrastructure** (4): role attributes, function existence, RLS enabled,
+  shared tables without RLS
+- **TestTenantIsolation** (4): context setting, cross-tenant read prevention,
+  cross-tenant write blocking, own tenant operations
+- **TestConnectionPoolingSafety** (3): context resets after rollback, new sessions start clean,
+  GUC cleared after reset
+- **TestSharedTablesAccessible** (3): tenants, roles, permissions readable without context
+- **TestGUCBehavior** (2): transaction-local GUC, empty string returns NULL
+- **TestRLSPoliciesExist** (1): tenant_isolation policy on all tenant tables
+
+### Key Implementation Details
+
+1. **helix_runtime role with NOBYPASSRLS**: Superusers bypass RLS by default,
+   so tests run with `SET ROLE helix_runtime` to enforce RLS policies.
+
+2. **Transaction-local GUC**: The `app.tenant_id` GUC is cleared after `commit()`,
+   so tests that need to query after commit must re-set the tenant context.
+
+3. **RLS violation recovery**: After an RLS violation, PostgreSQL marks the
+   transaction as aborted. The test catches `DBAPIError` and calls `rollback()`
+   to recover before continuing.
+
+4. **Unique test data**: Tests use unique emails based on test UUID to avoid
+   conflicts between test runs.
+
+5. **Dependency on existing code**: `get_current_principal()` in `deps.py`
+   now injects tenant context via `set_tenant_context(session, str(tenant_id))`.
+
+### Security Properties Verified
+1. RLS policies enforced on all tenant tables
+2. Cross-tenant read prevented (returns 0 rows)
+3. Cross-tenant write blocked (policy WITH CHECK violation)
+4. helix_runtime role cannot bypass RLS (NOBYPASSRLS)
+5. Transaction-local GUC does not leak between requests
+6. Connection pool reuse is safe (context always re-set)
+7. Shared tables accessible without tenant context
+8. Force RLS prevents table owner bypass
+
+---
+
 ## Build History
 - [000] Project initialization
 - [001] Phase 1: Test suite SQLite compatibility
@@ -419,3 +541,4 @@ python3 -m pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 - [004] Phase 3A: Token lifecycle hardening
 - [005] Phase 3B: Redis login throttling and account lockout
 - [006] Phase 3B.1: Production Redis wiring
+- [007] Phase 3C: PostgreSQL Row-Level Security tenant isolation
