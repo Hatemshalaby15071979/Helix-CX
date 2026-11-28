@@ -1,5 +1,7 @@
 """Application configuration using Pydantic Settings."""
 
+from urllib.parse import urlparse
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -207,6 +209,43 @@ class Settings(BaseSettings):
             raise ValueError("BACKEND_CORS_ORIGINS must not contain '*' in production")
         if self.DEBUG:
             raise ValueError("DEBUG must be false in production")
+
+        # Login throttling security: the account throttle keys are HMAC digests,
+        # so an unset or guessable secret degrades brute-force protection to
+        # whatever an attacker can brute-force offline.
+        throttle_secret = self.THROTTLE_ACCOUNT_KEY_SECRET.strip()
+        if not throttle_secret:
+            raise ValueError(
+                "THROTTLE_ACCOUNT_KEY_SECRET must be set in production; "
+                "without it the dev fallback secret is used for HMAC account keys"
+            )
+        if throttle_secret.lower() in PLACEHOLDER_SECRETS:
+            raise ValueError(
+                "THROTTLE_ACCOUNT_KEY_SECRET is a placeholder; "
+                "set a unique value before running in production"
+            )
+        if len(throttle_secret) < MIN_SECRET_LENGTH:
+            raise ValueError(
+                f"THROTTLE_ACCOUNT_KEY_SECRET must be at least {MIN_SECRET_LENGTH} "
+                "characters in production"
+            )
+
+        # A localhost Redis URL cannot serve a networked deployment; it points
+        # at the app container's own loopback where no Redis listens.
+        host = urlparse(self.REDIS_URL).hostname or ""
+        if host in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError(
+                f"REDIS_URL points at {host!r}, which is unreachable in a "
+                "production deployment; use the Redis service host"
+            )
+
+        # fail_open turns a Redis outage into unthrottled logins; production
+        # must deny service instead of silently disabling brute-force protection.
+        if self.THROTTLE_REDIS_FAILURE_POLICY == "fail_open":
+            raise ValueError(
+                "THROTTLE_REDIS_FAILURE_POLICY must not be 'fail_open' in production; "
+                "a Redis outage must not disable login throttling"
+            )
         return self
 
 

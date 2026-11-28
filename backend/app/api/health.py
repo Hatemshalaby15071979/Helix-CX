@@ -3,12 +3,14 @@
 from datetime import UTC, datetime
 from typing import Any
 
+import redis as redis_lib
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.models.tenant import Tenant
+from app.services.throttling import verify_redis_available
 
 health_router = APIRouter()
 
@@ -39,6 +41,25 @@ async def database_health_check(session: AsyncSession = Depends(get_session)) ->
         return {
             "status": "unhealthy",
             "database": "disconnected",
+            "error": str(e),
+            "timestamp": datetime.now(UTC).isoformat(),
+        }
+
+
+@health_router.get("/health/redis")
+async def redis_health_check() -> dict[str, Any]:
+    """Redis health check endpoint."""
+    try:
+        await verify_redis_available()
+        return {
+            "status": "healthy",
+            "redis": "connected",
+            "timestamp": datetime.now(UTC).isoformat(),
+        }
+    except redis_lib.RedisError as e:
+        return {
+            "status": "unhealthy",
+            "redis": "disconnected",
             "error": str(e),
             "timestamp": datetime.now(UTC).isoformat(),
         }

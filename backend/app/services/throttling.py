@@ -64,6 +64,20 @@ def _get_redis_client() -> Redis:
     return redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
 
 
+async def verify_redis_available(timeout: float = 3.0) -> None:
+    """Verify Redis connectivity with a PING.
+
+    Raises redis.RedisError on failure. Kept as a standalone, patchable
+    helper so the startup probe and the /health/redis endpoint share one
+    source of truth, and tests can monkeypatch it without a live server.
+    """
+    client = _get_redis_client()
+    try:
+        await client.ping(timeout=timeout)
+    finally:
+        await client.aclose()
+
+
 def _normalize_email(email: str) -> str:
     """Normalize email for consistent hashing: lowercase, stripped."""
     return email.strip().lower()
@@ -77,7 +91,9 @@ def _hmac_account_key(email: str) -> str:
     """
     secret = settings.THROTTLE_ACCOUNT_KEY_SECRET
     if not secret:
-        # In production this must be set; in tests we derive a deterministic key
+        # Dev/test fallback only: production is structurally unable to reach
+        # this line because the config guardrail refuses to start with an
+        # empty THROTTLE_ACCOUNT_KEY_SECRET. Never relax that guard.
         secret = os.getenv("THROTTLE_TEST_SECRET", "test-secret-do-not-use-in-production")
 
     normalized = _normalize_email(email)

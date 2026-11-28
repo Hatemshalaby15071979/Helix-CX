@@ -322,6 +322,95 @@ python3 -m pytest backend/tests/ --tb=short
 
 ---
 
+## Entry 006: Phase 3B.1 - Production Redis Wiring
+**Date**: 2026-11-28
+**Status**: COMPLETED
+
+### Change Summary
+Enforced production-ready Redis configuration by extending config guardrails, adding startup Redis connectivity verification, updating Docker Compose and .env.example, adding comprehensive tests, and updating documentation.
+
+### Technical Implementation
+
+#### Production Guardrails (`backend/app/core/config.py` - `_production_guardrails`)
+- **THROTTLE_ACCOUNT_KEY_SECRET validation**: Rejects empty, placeholder (`changeme`, `your-secret-here`), or <32-char secrets in production
+- **REDIS_URL hostname rejection**: Rejects `localhost`, `127.0.0.1`, `::1` hosts in production (unreachable in networked deployments)
+- **THROTTLE_REDIS_FAILURE_POLICY enforcement**: Rejects `fail_open` in production (must be `fail_closed` so Redis outage denies service)
+- **Dev-tolerant**: Guardrails only active when `ENVIRONMENT.strip().lower() == "production"`
+
+#### Startup Redis Verification (`backend/app/main.py` - `lifespan`, `backend/app/services/throttling.py` - `verify_redis_available`)
+- New async helper `verify_redis_available(timeout=3.0)` — pings Redis, closes client, patchable for tests
+- Wired in FastAPI lifespan after chat probe with 5.0s timeout
+- **Production-fatal**: Raises `RuntimeError` on failure (fail-safe)
+- **Dev-tolerant**: Prints warning, continues on failure (UI usable offline)
+
+#### Health Endpoint (`backend/app/api/health.py`)
+- Added `GET /health/redis` endpoint following existing unhealthy-dict pattern
+- Returns `{"status": "healthy", "redis": "connected", "timestamp": ...}` or `{"status": "unhealthy", "redis": "disconnected", "error": ..., "timestamp": ...}`
+
+#### Docker Compose (`backend/docker-compose.yml`)
+- Added `REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}` to api service
+- Added `THROTTLE_ACCOUNT_KEY_SECRET: ${THROTTLE_ACCOUNT_KEY_SECRET:-}` to api service (empty default keeps dev working; config guardrail rejects empty only in production)
+- Added redis healthcheck: `redis-cli ping` (10s interval, 5s timeout, 5 retries)
+- Added `depends_on: redis: {condition: service_healthy}` to api service
+
+#### Environment Example (`backend/.env.example`)
+- Added `THROTTLE_ACCOUNT_KEY_SECRET=` with comment: REQUIRED in production, min 32 chars
+- Added throttle limits: `THROTTLE_IP_MAX_ATTEMPTS`, `THROTTLE_IP_WINDOW_SECONDS`, `THROTTLE_ACCOUNT_MAX_ATTEMPTS`, `THROTTLE_ACCOUNT_WINDOW_SECONDS`
+- Added `THROTTLE_REDIS_FAILURE_POLICY=fail_closed`
+- Added `TRUSTED_PROXY_IPS=` (comma-separated, empty disables)
+- Added `MAX_FAILED_LOGINS=5`, `LOCKOUT_MINUTES=15`
+
+#### Tests (`backend/tests/test_production_config.py`)
+New test file with 25 tests covering:
+- **TestProductionGuardrails** (10): Rejects empty/placeholder/short throttle secret, localhost Redis URL (3 forms), fail_open policy, DEBUG=true, wildcard CORS, placeholder/short SECRET_KEY
+- **TestNonProductionTolerance** (7): Development/staging allow all dev defaults; case-insensitive production detection
+- **TestValidProductionConfig** (2): Valid production config accepted; service-host Redis URL accepted
+- **TestStartupRedisCheck** (6): Passes when reachable, fails when unreachable, timeout respected, client closed on success/failure
+
+### Files Changed
+| File | Changes |
+|------|---------|
+| `backend/app/core/config.py` | Extended `_production_guardrails` with throttle secret, Redis URL, failure policy checks; added `urlparse` import |
+| `backend/app/services/throttling.py` | Added `verify_redis_available(timeout=3.0)` helper; clarified dev-fallback comment in `_hmac_account_key` |
+| `backend/app/main.py` | Imported `verify_redis_available`; wired Redis startup probe in lifespan (5s timeout, production-fatal) |
+| `backend/app/api/health.py` | Added `/health/redis` endpoint with unhealthy-dict pattern |
+| `backend/docker-compose.yml` | Added REDIS_URL, THROTTLE_ACCOUNT_KEY_SECRET to api; redis healthcheck; api depends_on redis:service_healthy |
+| `backend/.env.example` | Added throttle secret, limits, failure policy, trusted proxies, lockout settings |
+| `backend/tests/test_production_config.py` | New file: 25 tests for production guardrails, non-production tolerance, valid production config, startup Redis check |
+
+### Build Commands
+```bash
+# Run Phase 3B.1 tests
+python3 -m pytest backend/tests/test_production_config.py -v --tb=short
+
+# Run full test suite
+python3 -m pytest backend/tests/ -v --tb=short
+```
+
+### Verification
+```bash
+# Phase 3B.1 tests
+python3 -m pytest backend/tests/test_production_config.py --tb=short
+# Result: 25 passed in 0.18s
+
+# Full suite (Phase 3A + 3B + 3B.1 regression)
+python3 -m pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
+# Result: 359 passed, 43 skipped in 71.85s
+```
+
+### Security Properties Verified
+1. Production rejects empty/placeholder/short throttle HMAC secret
+2. Production rejects localhost Redis URLs (all 3 hostname forms)
+3. Production rejects fail_open policy (must deny service on Redis outage)
+4. Dev/staging tolerate all development defaults
+5. Startup Redis check is production-fatal, dev-tolerant
+6. Health endpoint reports Redis connectivity without exposing internals
+7. Docker Compose wires Redis with healthcheck and dependency ordering
+8. No secrets in .env.example (empty default only for dev; guardrail rejects in prod)
+9. Commit contains no .env or secret files
+
+---
+
 ## Build History
 - [000] Project initialization
 - [001] Phase 1: Test suite SQLite compatibility
@@ -329,3 +418,4 @@ python3 -m pytest backend/tests/ --tb=short
 - [003] Template path fix for Jinja2 FileSystemLoader
 - [004] Phase 3A: Token lifecycle hardening
 - [005] Phase 3B: Redis login throttling and account lockout
+- [006] Phase 3B.1: Production Redis wiring

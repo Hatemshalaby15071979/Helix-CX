@@ -16,6 +16,7 @@ from app.api import (
 )
 from app.core.config import settings
 from app.db import close_db
+from app.services.throttling import verify_redis_available
 from app.web import web_router
 
 
@@ -61,6 +62,20 @@ async def lifespan(app_instance: FastAPI):
                     f"configured chat model {chat_state['model']} is unavailable: {message}"
                 )
             print(f"[startup] chat model unavailable: {message}")
+
+    # Verify Redis is reachable so throttling can count login attempts.
+    # In production a Redis outage must be fatal (fail-safe = do not serve);
+    # elsewhere we warn but continue so the UI and non-auth endpoints remain
+    # usable when Redis is temporarily down.
+    try:
+        await verify_redis_available(timeout=5.0)
+        app_instance.state.redis_ready = True
+    except Exception as exc:
+        app_instance.state.redis_ready = False
+        app_instance.state.redis_error = str(exc)
+        if settings.is_production:
+            raise RuntimeError(f"Redis unavailable at startup: {exc}") from exc
+        print(f"[startup] Redis unavailable: {exc}")
 
     yield
     # Release the connection pool so a restart does not leak sockets.
