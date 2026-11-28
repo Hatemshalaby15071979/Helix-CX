@@ -43,6 +43,7 @@ from app.services.authentication import (
     TenantSelectionRequiredError,
     authenticate_user,
 )
+from app.services.throttling import RedisUnavailableError, ThrottleError, resolve_client_ip
 from app.services.customers import DuplicateCustomerError, create_customer
 from app.services.embeddings import EmbeddingError
 from app.services.extraction import FileTooLargeError, UnsupportedFormatError
@@ -207,13 +208,25 @@ async def login_submit(
             request, "login.html", {"error": "أدخل البريد وكلمة المرور"}, status_code=200
         )
 
+    client_ip = resolve_client_ip(request)
     try:
-        user = await authenticate_user(session, email=email, password=password, tenant=tenant)
+        user = await authenticate_user(session, email=email, password=password, tenant=tenant, ip=client_ip)
     except AccountLockedError:
         return _render(request, "login.html", {"error": "الحساب مقفل مؤقتًا بعد محاولات فاشلة"})
     except TenantSelectionRequiredError:
         return _render(
             request, "login.html", {"error": "هذا البريد موجود في أكثر من مؤسسة؛ أدخل النطاق"}
+        )
+    except ThrottleError:
+        return _render(
+            request, "login.html", {"error": "محاولات كثيرة؛ حاول مرة أخرى لاحقًا"}, status_code=429
+        )
+    except RedisUnavailableError:
+        return _render(
+            request,
+            "login.html",
+            {"error": "تسجيل الدخول غير متاح مؤقتًا؛ حاول لاحقًا"},
+            status_code=503,
         )
     except AuthenticationError:
         return _render(

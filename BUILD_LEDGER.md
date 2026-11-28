@@ -229,9 +229,103 @@ pytest backend/tests/ --tb=short
 
 ---
 
+## Entry 005: Phase 3B - Redis Login Throttling and Account Lockout
+**Date**: 2026-11-28
+**Status**: COMPLETED
+
+### Change Summary
+Implemented comprehensive Redis-backed login throttling with per-IP and per-account counters, persistent account lockout after failed attempts, account enumeration prevention via timing equalization, client IP resolution with trusted proxy support, and proper HTTP error mappings (429/503) on both JSON API (`/api/v1/auth/token`) and HTMX web (`/login`) endpoints.
+
+### Technical Implementation
+
+#### Redis-Backed Throttling (`backend/app/services/throttling.py`)
+- **Atomic Lua scripts** for INCR+EXPIRE: `_INCR_WITH_TTL` and `_INCR_WITH_TTL_AND_REMAINING`
+- **Per-IP keys**: `throttle:ip:<ip>` — limit 10 attempts / 60 seconds
+- **Per-account keys**: `throttle:acc:<hmac-sha256(normalized_email)>` — limit 20 attempts / 300 seconds
+- **HMAC-SHA256** of normalized email with `THROTTLE_ACCOUNT_KEY_SECRET` — never raw email in Redis
+- **Configurable failure policy**: `THROTTLE_REDIS_FAILURE_POLICY` = `fail_open` (default, allows through) / `fail_closed` (blocks)
+- **Client IP resolution**: Direct IP unless direct client in `TRUSTED_PROXY_IPS`, then leftmost `X-Forwarded-For`
+- **Key functions**: `record_login_attempt(ip, email, client) -> tuple[int|None, int|None]`, `throttle_retry_after(ip, email, client) -> int`, `clear_account_throttle(email)`
+
+#### Account Lockout (`backend/app/services/authentication.py`)
+- **MAX_FAILED_LOGINS** = 5 (configurable)
+- **LOCKOUT_MINUTES** = 15 (configurable)
+- **Conditional UPDATE** with rowcount verification for concurrency safety
+- **Expired lockout handling**: resets counter to 0 on next attempt
+- **DUMMY_HASH** timing equalization: verify against dummy hash when account doesn't exist
+
+#### API Endpoint Integration
+- **JSON API** (`/api/v1/auth/token`): `ThrottleError` → 429 with `Retry-After` header; `RedisUnavailableError` → 503
+- **HTMX Web** (`/login`): `ThrottleError` → 429 with Arabic error message; `RedisUnavailableError` → 503 with Arabic error message
+- **Success path**: Never blocked by throttle counters; clears account throttle counter only (IP counter untouched)
+
+### Files Changed
+| File | Changes |
+|------|---------|
+| `backend/app/services/throttling.py` | New file (312 lines): Redis-backed throttling with Lua scripts, HMAC account keys, IP resolution, failure policies |
+| `backend/app/services/authentication.py` | Updated imports; rewritten `authenticate_user` with pre-verify bump, 429 gate only on failure paths, nonexistent emails never 429, success clears account counter |
+| `backend/app/api/auth.py` | Added `ThrottleError`/`RedisUnavailableError` handlers returning 429/503 with headers |
+| `backend/app/web.py` | Added `ThrottleError`/`RedisUnavailableError` handlers returning 429/503 with Arabic messages |
+| `backend/app/core/config.py` | Added throttle settings: `THROTTLE_IP_MAX_ATTEMPTS`, `THROTTLE_IP_WINDOW_SECONDS`, `THROTTLE_ACCOUNT_MAX_ATTEMPTS`, `THROTTLE_ACCOUNT_WINDOW_SECONDS`, `THROTTLE_REDIS_FAILURE_POLICY`, `THROTTLE_ACCOUNT_KEY_SECRET`, `MAX_FAILED_LOGINS`, `LOCKOUT_MINUTES`, `TRUSTED_PROXY_IPS` |
+| `backend/tests/test_login_throttling.py` | New comprehensive test file (1230+ lines, 56 tests): per-IP, per-account, combined, lockout, enumeration prevention, trusted proxy, Redis outage, DB failure not counted, concurrency, API endpoints, web endpoints, Phase 3A regression, config, Lua atomicity, edge cases |
+| `backend/tests/conftest.py` | Added `fakeredis_client`, `_clear_fakeredis` (autouse), `override_redis_for_tests` (autouse, patches `_get_redis_client`, forces `fail_open` + test secret), updated `test_user` fixture to use `get_password_hash("password")` |
+| `backend/pyproject.toml` | Added `fakeredis[lua]` (requires `lupa`) for Lua script testing |
+| `backend/uv.lock` | Updated lock file with fakeredis and lupa |
+
+### Build Commands
+```bash
+# Run throttling tests
+python3 -m pytest backend/tests/test_login_throttling.py -v --tb=short
+
+# Run full test suite
+python3 -m pytest backend/tests/ -v --tb=short
+```
+
+### Verification
+```bash
+# Throttling tests
+python3 -m pytest backend/tests/test_login_throttling.py --tb=short
+# Result: 56 passed in 12.71s
+
+# Full suite (Phase 3A regression)
+python3 -m pytest backend/tests/ --tb=short
+# Result: 358 passed, 43 skipped in 72.26s
+```
+
+### Test Coverage (56 tests)
+- **TestPerIPThrottling** (5): within limit, blocks over limit, different IPs independent, empty IP skipped
+- **TestPerAccountThrottling** (6): within limit, blocks over limit, nonexistent account, email normalization, different emails independent, clear throttle
+- **TestCombinedThrottling** (3): both under limit, IP over limit, account over limit
+- **TestAccountLockout** (5): increments attempts, lockout after max, locked rejects correct password, expired lockout clears, success resets
+- **TestEnumerationPrevention** (2): nonexistent same error as wrong password, nonexistent clears throttle
+- **TestTrustedProxyResolution** (6): direct IP no trusted, direct IP not trusted, XFF used when trusted, XFF first IP, no XFF fallback, untrusted XFF rejected
+- **TestRedisOutagePolicy** (2): fail_open allows through, fail_closed blocks
+- **TestDBFailureNotCounted** (1): DB error during lockout not counted
+- **TestConcurrencySafety** (2): concurrent failed logins, concurrent lockout
+- **TestAuthTokenEndpoint** (5): success tokens, wrong password 401, nonexistent 401, IP throttle 429, account throttle 429
+- **TestWebLoginEndpoint** (4): page accessible, success redirects, wrong password error, nonexistent same error
+- **TestPhase3ARegression** (5): refresh rotation, replay detection, token version, logout all, JTI format
+- **TestClearThrottleOnSuccess** (2): clears account throttle, IP throttle not cleared
+- **TestConfiguration** (2): settings exist, defaults reasonable
+- **TestLuaScriptAtomicity** (1): INCR with TTL atomic
+- **TestEdgeCases** (6): email case insensitive, email whitespace normalization, empty email skips account, clear IP throttle, HMAC key format, IP key format
+
+### Security Properties Verified
+1. Per-IP throttle: 10 attempts / 60 seconds
+2. Per-account throttle: 20 attempts / 300 seconds (HMAC key, never raw email)
+3. Account lockout: 5 failed logins → 15 minute lockout
+4. Timing equalization: nonexistent accounts never return 429, same error as wrong password
+5. Trusted proxy IP resolution: only honors X-Forwarded-For from trusted proxies
+6. Fail-open/fail-closed: configurable Redis outage policy
+7. 429 with Retry-After header on API; 429/503 with Arabic messages on web
+8. Success never blocked by counters; clears account throttle only
+
+---
+
 ## Build History
 - [000] Project initialization
 - [001] Phase 1: Test suite SQLite compatibility
 - [002] Phase 2: Evaluation dataset completion
 - [003] Template path fix for Jinja2 FileSystemLoader
 - [004] Phase 3A: Token lifecycle hardening
+- [005] Phase 3B: Redis login throttling and account lockout

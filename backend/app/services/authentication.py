@@ -10,12 +10,18 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models import Tenant, User
+from app.services.throttling import (
+    ThrottleError,
+    clear_account_throttle,
+    record_login_attempt,
+    throttle_retry_after,
+)
 
 # A hash of a value no user will supply. Verifying against it when the account
 # does not exist keeps the failure path's cost close to the success path, so
@@ -61,6 +67,7 @@ async def authenticate_user(
     email: str,
     password: str,
     tenant: str | None = None,
+    ip: str | None = None,
 ) -> User:
     """Return the user these credentials name, or raise a typed refusal.
 
@@ -68,6 +75,25 @@ async def authenticate_user(
     does not disclose whether an address is registered.
     """
     email = email.strip().lower()
+
+    # Bump the throttle counters first, without raising: the 429 gate is
+    # applied only on the failure paths below, so a correct password is
+    # never blocked by the counters, and a nonexistent account never 429s.
+    ip_count: int | None = None
+    acc_count: int | None = None
+    if ip or email:
+        ip_count, acc_count = await record_login_attempt(ip, email)
+    over_limit = (
+        (ip_count or 0) > settings.THROTTLE_IP_MAX_ATTEMPTS
+        or (acc_count or 0) > settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
+    )
+
+    async def _blocked() -> ThrottleError:
+        return ThrottleError(
+            "Too many login attempts; please try again later",
+            retry_after=await throttle_retry_after(ip, email),
+        )
+
     stmt = select(User).where(func.lower(User.email) == email)
 
     if tenant:
@@ -79,7 +105,11 @@ async def authenticate_user(
 
     candidates = list((await session.execute(stmt)).scalars())
     if not candidates:
+        # Uniform failure: no account enumeration. Clear the account counter
+        # so a guessed address cannot starve a real one, but never 429.
         verify_password(password, DUMMY_HASH)
+        if ip:
+            await clear_account_throttle(email)
         raise AuthenticationError("incorrect email or password")
 
     if len(candidates) > 1:
@@ -91,21 +121,74 @@ async def authenticate_user(
 
     now = datetime.now(UTC)
     if user.locked_until is not None and as_aware(user.locked_until) > now:
+        if over_limit:
+            raise await _blocked()
         raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
     if not user.is_active:
         raise AuthenticationError("incorrect email or password")
 
     if not verify_password(password, user.password_hash):
-        user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
-        if user.failed_login_attempts >= settings.MAX_FAILED_LOGINS:
-            user.locked_until = now + timedelta(minutes=settings.LOCKOUT_MINUTES)
-            user.failed_login_attempts = 0
+        if over_limit:
+            raise await _blocked()
+
+        # Use conditional UPDATE for concurrency safety. Only count genuine
+        # credential failures (not infra/DB/Redis errors).
+        old_locked = user.locked_until
+        base = user.failed_login_attempts or 0
+        if old_locked is not None and as_aware(old_locked) <= now:
+            # Expired lockout: start the counter back at zero.
+            await session.execute(
+                update(User)
+                .where(User.id == user.id)
+                .where(User.locked_until == old_locked)
+                .values(locked_until=None, failed_login_attempts=0)
+            )
+            await session.commit()
+            await session.refresh(user)
+            base = user.failed_login_attempts or 0
+
+        new_attempts = base + 1
+        if new_attempts >= settings.MAX_FAILED_LOGINS:
+            result = await session.execute(
+                update(User)
+                .where(User.id == user.id)
+                .where(User.failed_login_attempts == base)
+                .values(
+                    failed_login_attempts=0,
+                    locked_until=now + timedelta(minutes=settings.LOCKOUT_MINUTES),
+                )
+            )
+            await session.commit()
+            await session.refresh(user)
+            if result.rowcount == 0:
+                raise AuthenticationError("incorrect email or password")
+            raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
+
+        result = await session.execute(
+            update(User)
+            .where(User.id == user.id)
+            .where(User.failed_login_attempts == base)
+            .values(failed_login_attempts=new_attempts)
+        )
         await session.commit()
+        await session.refresh(user)
+        if result.rowcount == 0:
+            raise AuthenticationError("incorrect email or password")
         raise AuthenticationError("incorrect email or password")
 
-    user.failed_login_attempts = 0
-    user.locked_until = None
-    user.last_login = now
+    # Successful login: reset failure counters and clear the account throttle.
+    # The IP counter is left intact on purpose.
+    await session.execute(
+        update(User)
+        .where(User.id == user.id)
+        .values(failed_login_attempts=0, locked_until=None, last_login=now)
+    )
     await session.commit()
+
+    if ip:
+        await clear_account_throttle(email)
+
+    # Return refreshed user
+    await session.refresh(user)
     return user

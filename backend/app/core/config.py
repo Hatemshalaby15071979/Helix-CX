@@ -100,6 +100,44 @@ class Settings(BaseSettings):
     )
     LOCKOUT_MINUTES: int = Field(default=15, description="Lockout duration in minutes")
 
+    # Redis login throttling (per-IP and per-account)
+    THROTTLE_IP_WINDOW_SECONDS: int = Field(
+        default=60, description="Time window for per-IP login attempt counting"
+    )
+    THROTTLE_IP_MAX_ATTEMPTS: int = Field(
+        default=10, description="Max login attempts per IP per window before 429"
+    )
+    THROTTLE_ACCOUNT_WINDOW_SECONDS: int = Field(
+        default=300, description="Time window for per-account login attempt counting"
+    )
+    THROTTLE_ACCOUNT_MAX_ATTEMPTS: int = Field(
+        default=20, description="Max login attempts per account per window before 429"
+    )
+    # HMAC secret for digesting account identifiers in Redis keys (never raw email)
+    THROTTLE_ACCOUNT_KEY_SECRET: str = Field(
+        default="", description="Secret for HMAC-SHA256 of normalized email in throttle keys"
+    )
+
+    # Trusted proxy configuration (for X-Forwarded-For resolution)
+    TRUSTED_PROXY_IPS: list[str] = Field(
+        default_factory=list,
+        description="Comma-separated list of trusted proxy IPs/CIDRs; empty disables header trust",
+    )
+
+    # Redis failure policy
+    THROTTLE_REDIS_FAILURE_POLICY: str = Field(
+        default="fail_closed",
+        description="Behavior when Redis is unavailable: 'fail_closed' (deny) or 'fail_open' (allow)",
+    )
+
+    # Progressive lockout (optional)
+    ENABLE_PROGRESSIVE_LOCKOUT: bool = Field(
+        default=False, description="Enable progressive lockout duration on repeated lockouts"
+    )
+    MAX_LOCKOUT_MINUTES: int = Field(
+        default=480, description="Maximum lockout duration in minutes (8 hours)"
+    )
+
     # Tenant
     DEFAULT_TENANT_ID: str | None = Field(
         default=None, description="Default tenant ID for single-tenant mode"

@@ -25,6 +25,7 @@ from app.services.authentication import (
     TenantSelectionRequiredError,
     authenticate_user,
 )
+from app.services.throttling import RedisUnavailableError, ThrottleError, resolve_client_ip
 
 auth_router = APIRouter(prefix="/auth")
 
@@ -115,12 +116,14 @@ async def login(
     tenant, the same address may exist in several organisations; in that case
     ``tenant`` disambiguates and is required.
     """
+    client_ip = resolve_client_ip(request)
     try:
         user = await authenticate_user(
             session,
             email=form_data.username,
             password=form_data.password,
             tenant=tenant,
+            ip=client_ip,
         )
     except AccountLockedError as exc:
         raise HTTPException(
@@ -131,6 +134,17 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This email exists in several tenants; supply the tenant parameter",
+        ) from exc
+    except ThrottleError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts; try again later",
+            headers={"Retry-After": str(exc.retry_after if exc.retry_after is not None else 1)},
+        ) from exc
+    except RedisUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Login temporarily unavailable due to security system error",
         ) from exc
     except AuthenticationError as exc:
         raise _INVALID_CREDENTIALS from exc

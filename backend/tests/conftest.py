@@ -22,6 +22,57 @@ from app.models import Role, Tenant, User, UserRole
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 
 
+@pytest.fixture
+def fakeredis_client():
+    """Provide a fakeredis client for testing.
+
+    Uses fakeredis.aioredis.FakeRedis which mimics redis.asyncio.Redis interface.
+    Function-scoped to ensure test isolation.
+    """
+    import fakeredis.aioredis
+    return fakeredis.aioredis.FakeRedis(decode_responses=True)
+
+
+@pytest.fixture(autouse=True)
+async def _clear_fakeredis(fakeredis_client):
+    """Clear fakeredis between tests to ensure isolation."""
+    yield
+    await fakeredis_client.flushall()
+
+
+@pytest.fixture(autouse=True)
+def override_redis_for_tests(fakeredis_client, monkeypatch):
+    """Override Redis client creation to use fakeredis in tests.
+
+    This fixture automatically applies to all tests, ensuring no real Redis
+    connection is attempted. The throttling module's _get_redis_client()
+    is patched to return the fakeredis client.
+    """
+    import app.services.throttling as throttling_module
+
+    # Patch the _get_redis_client function to return our fakeredis client
+    original_get_redis = throttling_module._get_redis_client
+
+    def patched_get_redis():
+        return fakeredis_client
+
+    monkeypatch.setattr(throttling_module, "_get_redis_client", patched_get_redis)
+
+    # Also patch settings to use fail_open policy for tests (so Redis errors don't block)
+    import app.core.config as config_module
+    original_policy = config_module.settings.THROTTLE_REDIS_FAILURE_POLICY
+    monkeypatch.setattr(config_module.settings, "THROTTLE_REDIS_FAILURE_POLICY", "fail_open")
+
+    # Set a test secret for HMAC
+    monkeypatch.setattr(config_module.settings, "THROTTLE_ACCOUNT_KEY_SECRET", "test-secret-for-hmac")
+
+    yield
+
+    # Restore
+    monkeypatch.setattr(throttling_module, "_get_redis_client", original_get_redis)
+    monkeypatch.setattr(config_module.settings, "THROTTLE_REDIS_FAILURE_POLICY", original_policy)
+
+
 @pytest_asyncio.fixture(scope="session")
 async def async_engine():
     """Create async database engine for testing."""
@@ -141,10 +192,12 @@ async def test_roles(db_session: AsyncSession):
 @pytest_asyncio.fixture
 async def test_user(db_session: AsyncSession, test_tenant: Tenant, test_roles: dict):
     """Create a test user with role."""
+    from app.core.security import get_password_hash
+
     user = User(
         email=f"test-{uuid.uuid4().hex[:8]}@example.com",
         full_name="Test User",
-        password_hash="hashed_password_here",  # Placeholder
+        password_hash=get_password_hash("password"),
         tenant_id=test_tenant.id,
         is_active=True,
         is_verified=True,
