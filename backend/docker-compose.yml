@@ -11,7 +11,7 @@ services:
     container_name: arabic-ecc-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ecc_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecc_secure_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-REPLACE_WITH_STRONG_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-arabic_ecc}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -40,7 +40,7 @@ services:
         condition: service_healthy
     environment:
       # Database
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ecc_admin}:${POSTGRES_PASSWORD:-ecc_secure_password}@db:5432/${POSTGRES_DB:-arabic_ecc}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ecc_admin}:${POSTGRES_PASSWORD:-REPLACE_WITH_STRONG_DB_PASSWORD}@db:5432/${POSTGRES_DB:-arabic_ecc}
       # Security
       SECRET_KEY: ${SECRET_KEY:-change-this-in-production}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
@@ -113,7 +113,7 @@ services:
       - db
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@arabic-ecc.local}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-REPLACE_WITH_PGADMIN_PASSWORD}
       PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "5050:80"
