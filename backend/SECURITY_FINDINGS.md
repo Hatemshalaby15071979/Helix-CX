@@ -401,3 +401,18 @@ All probe outputs are stored in `scripts/audit/evidence/phase1_runtime_probe.jso
   when evidence is absent and the model cannot override a refusal), and the
   safety set contains injection cases, but there is no dedicated adversarial
   corpus run at the answer level.
+
+---
+
+## Phase 3E (2026-11-28) — additive hardening (see docs/SECURITY_HARDENING.md)
+
+- **S-10 CORS**: registered once; explicit allowlist; `*`+credentials rejected; narrow methods/headers; production guardrail. Fixed.
+- **S-14 error disclosure**: `/health/database` + `/health/redis` no longer return `str(e)`; opaque auth errors. Fixed.
+- **S-15 headers**: added `Permissions-Policy`, `Strict-Transport-Security` (https+prod only), tightened `Content-Security-Policy` (`object-src 'none'`, no external CDN, no `unsafe-eval`), existing `nosniff`/`DENY`/`no-referrer`. Applied once. `unsafe-inline` remains (documented). Fixed/partial.
+- **CDN supply chain**: `unpkg.com`/`cdn.jsdelivr.net` removed; self-hosted pinned HTMX 1.9.6 + Bootstrap 5.3.2 + Bootstrap Icons; CSP updated. Fixed.
+- **Structured security logging**: added `app.core.logging` (JSON + redaction) + `app.core.security_events`; **not** previously present; not a rebuild; no secrets/PII in logs; events wired. Added.
+- **OpenAPI/docs exposure**: disabled `openapi_url`/`docs_url`/`redoc_url` in production. Fixed.
+- **Health exposure**: `/health` minimal; no internals; no metrics endpoint; `/health*` proxy restriction recommended. Partial.
+- **Request size**: `MAX_REQUEST_BYTES` middleware + upload `MAX_UPLOAD_BYTES`. Added.
+- **Credential hygiene**: placeholders (`postgres:postgres`,`pg`,`change-this-in-production`,`ecc_secure_password`,`admin`,`THROTTLE_ACCOUNT_KEY_SECRET=`,generic-api-key false-positive) documented; `backend/.env.example`/`.env.example`/compose sanitised; `.gitignore`; **no real credential found; history not rewritten.**
+- **PM2**: NOT APPLICABLE / not evidenced. **No production-readiness claim.** Phase 3A/3B/3C preserved; RLS + token lifecycle not weakened.

@@ -419,3 +419,41 @@ No PM2; no `eaeb41eeb10c`/`53a2ee537a5e`; no ~202-var inventory; backend venv no
 **PARTIAL** where noted above; otherwise per-item COMPLETE. (No BLOCKED item: disposable PG 16.16 + pgvector 0.8.7 was provisioned locally and no required operation required authorization denial. See final report for exact per-task verdict.)
 
 Last updated: 2026-11-28
+
+---
+
+## Phase 3E: Production Security Hardening
+
+**Date**: 2026-11-28. Base `7f4918d`. Commits `3d10a5d9eeb06c7130ae9d9028f650d407743e14` + `feat(security): harden headers cors and security logging`. Status: **COMPLETE** code+tests; **PARTIAL** deployment; **NOT APPLICABLE** PM2; **not claiming production-ready.** See `docs/SECURITY_HARDENING.md`, `docs/DEPLOYMENT.md`, `docs/CREDENTIAL_HYGIENE.md`, `docs/CDN_SUPPLY_CHAIN.md`, `BUILD_LEDGER Entry 011`, `backend/SECURITY_FINDINGS.md`. User-uncommitted `BUILD_LEDGER`/`IMPLEMENTATION_STATUS`/`test_tenant_context` preserved.
+
+### Deployment reconciliation — PARTIAL
+No `ecosystem.config.cjs`, no `backend/runtime/pm2/`, **no PM2** → **PM2 NOT APPLICABLE**; not claiming PM2; external deployment not in repo. `backend/Dockerfile` uvicorn; `backend/docker-compose.yml`; no CI/systemd. Env `Settings env_file=".env"` CWD + real-env-overrides; production `_production_guardrails`; injection documented not proven. PG16.16+pgvector0.8.7 disposable. `docs/DEPLOYMENT.md`.
+
+### Credential hygiene — COMPLETE
+`.env.example`/`backend/.env.example`/compose/docs; unmistakable placeholders; `postgres:postgres`,`pg`,`change-this-in-production`,`ecc_secure_password`,`admin`,`THROTTLE_ACCOUNT_KEY_SECRET=`,generic-api-key(false-positive) addressed; `REPLACE_WITH_*`; `change-this-in-production` rejected; no working password; no real credential; history not rewritten; `docs/CREDENTIAL_HYGIENE.md`; `.gitignore`.
+
+### 3E-A Security headers — COMPLETE
+once; `nosniff`,`DENY`,`no-referrer`,`Permissions-Policy`,CSP(no external CDN,no `unsafe-eval`,no `*`,`unsafe-inline` documented),HSTS(https+prod only); `app.main`. tests.
+
+### 3E-B CORS — COMPLETE
+once; explicit allowlist; `*`+credentials rejected; prod guardrail; narrow methods/headers; `Authorization`; OPTIONS; no invented domains. tests.
+
+### 3E-C Structured security logging — COMPLETE (additive; no existing logging/structlog/sanitization)
+`app.core.logging` JSON+redact; `app.core.security_events`; `X-Request-ID`; events `auth.success/auth.failure/account.lockout/token.revoked/refresh_token.reuse/authorization.failure/cross_tenant.access_attempt/admin.security_action/rate_limit.violation`; wired auth/refresh/logout/admin/authz/tenant/throttle; **no secrets/tokens/PII; email HMAC**; RLS+token not weakened; tests attempt leaks.
+
+### 3E-D CDN supply chain — COMPLETE
+no CDN; self-hosted `backend/static/vendor` `/static`; pinned HTMX1.9.6+Bootstrap5.3.2+BootstrapIcons; CSP; no floating; not unverified; rendering tested; `docs/CDN_SUPPLY_CHAIN.md`.
+
+### 3E-E General security review — COMPLETE (scoped; not duplicating 3A/3B/3C)
+opaque errors; authz deny-by-default; RLS intact; CSRF; secure cookies; upload limits+validation; `MAX_REQUEST_BYTES`; no `str(e)`; health sanitized; DEBUG rejected; OpenAPI/docs disabled prod; no metrics; `docs/SECURITY_HARDENING.md`; `backend/SECURITY_FINDINGS.md`. remaining risks noted.
+
+### Tests
+`test_phase3e_security.py` **31**. **PostgreSQL 487 passed,0 failed,0 skipped** (~94s; 456+31). **SQLite 430 passed,40 skipped** (~73s; 399+31; `test_rls_integration` PG-only excl; `pgvector feature requires PostgreSQL`). not weakened; no skips added.
+
+### Secret scanning — COMPLETE
+Gitleaks; worktree+staged+history; no secret values; no real credential; not claiming clean; false-positive + non-prod strings recorded.
+
+### Not claimed
+production-ready; live pentest; PM2; production secret injection operational; unsafe-inline-free CSP.
+
+Last updated: 2026-11-28

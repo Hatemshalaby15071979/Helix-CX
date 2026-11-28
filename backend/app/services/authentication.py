@@ -15,9 +15,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
+from app.core.security_events import (
+    ACCOUNT_LOCKOUT,
+    AUTH_FAILURE,
+    AUTH_SUCCESS,
+    RATE_LIMIT_VIOLATION,
+    emit_security_event,
+)
 from app.models import Tenant, User
 from app.services.throttling import (
     ThrottleError,
+    _hmac_account_key,
     clear_account_throttle,
     record_login_attempt,
     throttle_retry_after,
@@ -61,6 +69,11 @@ async def resolve_tenant(session: AsyncSession, identifier: str) -> Tenant | Non
     return result.scalar_one_or_none()
 
 
+def _email_pseudonym(email: str) -> str:
+    """Non-reversible pseudonym for an email (never log raw email)."""
+    return _hmac_account_key(email)
+
+
 async def authenticate_user(
     session: AsyncSession,
     *,
@@ -89,6 +102,12 @@ async def authenticate_user(
     )
 
     async def _blocked() -> ThrottleError:
+        emit_security_event(
+            RATE_LIMIT_VIOLATION,
+            ip_address=ip,
+            subject=_email_pseudonym(email),
+            reason="login_throttle_exceeded",
+        )
         return ThrottleError(
             "Too many login attempts; please try again later",
             retry_after=await throttle_retry_after(ip, email),
@@ -110,6 +129,7 @@ async def authenticate_user(
         verify_password(password, DUMMY_HASH)
         if ip:
             await clear_account_throttle(email)
+        emit_security_event(AUTH_FAILURE, ip_address=ip, subject=_email_pseudonym(email), reason="unknown_account")
         raise AuthenticationError("incorrect email or password")
 
     if len(candidates) > 1:
@@ -123,12 +143,14 @@ async def authenticate_user(
     if user.locked_until is not None and as_aware(user.locked_until) > now:
         if over_limit:
             raise await _blocked()
+        emit_security_event(ACCOUNT_LOCKOUT, ip_address=ip, subject=_email_pseudonym(email), reason="already_locked")
         raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
     if not user.is_active:
         raise AuthenticationError("incorrect email or password")
 
     if not verify_password(password, user.password_hash):
+        emit_security_event(AUTH_FAILURE, ip_address=ip, subject=_email_pseudonym(email), actor_id=str(user.id), tenant_id=str(user.tenant_id), reason="bad_password")
         if over_limit:
             raise await _blocked()
 
@@ -163,6 +185,7 @@ async def authenticate_user(
             await session.refresh(user)
             if result.rowcount == 0:
                 raise AuthenticationError("incorrect email or password")
+            emit_security_event(ACCOUNT_LOCKOUT, ip_address=ip, subject=_email_pseudonym(email), actor_id=str(user.id), tenant_id=str(user.tenant_id), reason="max_failed_logins")
             raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
         result = await session.execute(
@@ -191,4 +214,5 @@ async def authenticate_user(
 
     # Return refreshed user
     await session.refresh(user)
+    emit_security_event(AUTH_SUCCESS, ip_address=ip, actor_id=str(user.id), tenant_id=str(user.tenant_id), subject=_email_pseudonym(email))
     return user

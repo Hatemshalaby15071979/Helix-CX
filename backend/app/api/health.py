@@ -41,7 +41,7 @@ async def database_health_check(session: AsyncSession = Depends(get_session)) ->
         return {
             "status": "unhealthy",
             "database": "disconnected",
-            "error": str(e),
+            # Do not leak database internals / error details to clients.
             "timestamp": datetime.now(UTC).isoformat(),
         }
 
@@ -60,6 +60,6 @@ async def redis_health_check() -> dict[str, Any]:
         return {
             "status": "unhealthy",
             "redis": "disconnected",
-            "error": str(e),
+            # Do not leak connection details / error text to clients.
             "timestamp": datetime.now(UTC).isoformat(),
         }

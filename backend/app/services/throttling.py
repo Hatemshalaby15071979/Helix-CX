@@ -204,7 +204,7 @@ async def clear_account_throttle(email: str, *, client: Redis | None = None) -> 
     try:
         await _client.delete(key)
     except redis.RedisError as exc:
-        log.warning("Failed to clear account throttle for %s: %s", _normalize_email(email), exc)
+        log.warning("Failed to clear account throttle for %s: %s", _hmac_account_key(email), exc)
     finally:
         if client is None:
             await _client.aclose()

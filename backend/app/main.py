@@ -1,9 +1,12 @@
 """Main FastAPI application entry point."""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     approvals_router,
@@ -15,6 +18,7 @@ from app.api import (
     tools_router,
 )
 from app.core.config import settings
+from app.core.logging import configure_logging, new_request_id
 from app.db import close_db
 from app.services.throttling import verify_redis_available
 from app.web import web_router
@@ -23,6 +27,7 @@ from app.web import web_router
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
     """Lifespan event handler for startup and shutdown."""
+    configure_logging()
     # Verify the embedding provider agrees with the schema before serving
     # traffic. A mismatch here would corrupt every vector write, so in
     # production it is fatal; elsewhere it is reported loudly but tolerated so
@@ -84,7 +89,10 @@ async def lifespan(app_instance: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    # In production, do not expose interactive docs / OpenAPI schema.
+    openapi_url=(None if settings.is_production else f"{settings.API_V1_STR}/openapi.json"),
+    docs_url=(None if settings.is_production else "/docs"),
+    redoc_url=(None if settings.is_production else "/redoc"),
     openapi_tags=[
         {"name": "health", "description": "Health check endpoints"},
         {"name": "auth", "description": "Authentication and authorization"},
@@ -96,42 +104,119 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Set all CORS enabled origins
-if settings.BACKEND_CORS_ORIGINS:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.BACKEND_CORS_ORIGINS,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+# Serve vendored, version-pinned frontend assets (no external CDN dependency).
+_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
+
+def _cors_origins() -> list[str]:
+    """Explicit CORS origin allowlist. Wildcards are rejected with credentials."""
+    raw = settings.BACKEND_CORS_ORIGINS or []
+    if isinstance(raw, str):
+        raw = [o.strip() for o in raw.split(",") if o.strip()]
+    origins: list[str] = []
+    for o in raw:
+        o = str(o).strip()
+        if not o:
+            continue
+        if o == "*":
+            # Never allow credentialed wildcard; production guardrails reject it
+            # in Settings; drop defensively here too.
+            continue
+        origins.append(o)
+    return origins
+
+
+# =====================================================================
+# CORS — registered EXACTLY ONCE. Explicit origin allowlist; no wildcard
+# when credentials are enabled. Narrow methods/headers. See
+# docs/SECURITY_HARDENING.md.
+# =====================================================================
+_CORS_ALLOW_ORIGINS = _cors_origins()
+_CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+_CORS_ALLOW_HEADERS = [
+    "Authorization",
+    "Content-Type",
+    "X-CSRF-Token",
+    "X-Request-ID",
+    "Accept",
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_CORS_ALLOW_ORIGINS,
+    allow_credentials=True,
+    allow_methods=_CORS_ALLOW_METHODS,
+    allow_headers=_CORS_ALLOW_HEADERS,
+)
+
+# =====================================================================
+# Security headers — applied ONCE here; not duplicated anywhere else.
+# =====================================================================
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": (
+        "accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), "
+        "camera=(), display-capture=(), geolocation=(), gyroscope=(), "
+        "magnetometer=(), microphone=(), midi=(), payment=(), usb=(), "
+        "fullscreen=(self), picture-in-picture=(self)"
+    ),
+    # No external CDN anymore; assets are self-hosted. 'unsafe-inline' retained
+    # for templates' inline scripts/styles; 'unsafe-eval' is NOT enabled.
     "Content-Security-Policy": (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
-        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-        "img-src 'self' data:; font-src 'self' https://cdn.jsdelivr.net; "
-        "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self'; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     ),
 }
+# HSTS value only emitted on secure requests (https) in production.
+_HSTS_VALUE = "max-age=31536000; includeSubDomains"
+
+
+@app.middleware("http")
+async def request_correlation(request, call_next):
+    """Attach a request correlation id (X-Request-ID) to request + response."""
+    request_id = request.headers.get("X-Request-ID") or new_request_id()
+    request.state.request_id = request_id
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+@app.middleware("http")
+async def request_size_limit(request, call_next):
+    """Reject oversized request bodies early (defense in depth)."""
+    cl = request.headers.get("content-length")
+    if cl is not None:
+        try:
+            if int(cl) > settings.MAX_REQUEST_BYTES:
+                return JSONResponse(status_code=413, content={"detail": "Request body too large"})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
+    return await call_next(request)
 
 
 @app.middleware("http")
 async def security_headers(request, call_next):
-    """Attach the browser hardening headers to every response.
+    """Attach browser hardening headers to every response (set once).
 
-    ``unsafe-inline`` is present because the templates carry small inline
-    scripts and Bootstrap styles; the allowed origins are limited to the two
-    CDNs the templates actually use. This is stricter than no policy, but it is
-    not a nonce-based CSP and is recorded as such in SECURITY_FINDINGS.md.
+    HSTS is emitted only for secure (https) requests in production; it is never
+    sent on plain http or in non-production. ``unsafe-eval`` is not enabled;
+    ``unsafe-inline`` remains because server-rendered templates carry inline
+    scripts/styles (not a nonce-based CSP — see docs/SECURITY_HARDENING.md).
     """
     response = await call_next(request)
     for name, value in _SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
+    secure_request = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    if settings.is_production and secure_request:
+        response.headers.setdefault("Strict-Transport-Security", _HSTS_VALUE)
     return response
 
 

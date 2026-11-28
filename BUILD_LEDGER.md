@@ -618,3 +618,50 @@ pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 - No PM2 in repo (Task 2 not verifiable); no `eaeb41eeb10c`/`53a2ee537a5e`; no ~202-var list; backend `.venv` lacks `python-docx`; historical counts in prompt not in git history; production injection **not** claimed operational; corrective `217a8c4f0e1c` patch **not** claimed applied to production; disposable DB only; nothing pushed.
 
 Last updated: 2026-11-28
+
+---
+
+## Entry 011: Phase 3E Production Security Hardening
+**Date**: 2026-11-28
+**Status**: COMPLETE for code+tests below; deployment verification PARTIAL; **not claiming production-ready**
+**Phase**: 3E
+**Commits**: `3d10a5d9eeb06c7130ae9d9028f650d407743e14` (`chore(security): reconcile deployment config and credential examples`) + this commit `feat(security): harden headers cors and security logging`. Base `7f4918dfd639536b998f06e800e957d9171b46b7`. Not amended/reset/pushed. **User-uncommitted `BUILD_LEDGER.md`, `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` preserved & not staged/committed.**
+
+### Deployment architecture reconciliation — **PARTIAL**
+- `backend/Dockerfile` uvicorn `app.main:app` 0.0.0.0:8000 workers 2; `backend/docker-compose.yml` (db pgvector, api, redis, ollama, pgadmin; `${VAR:-default}`; `postgresql+asyncpg://`; `ENVIRONMENT=development`); no `.github/workflows`, no systemd. **No `ecosystem.config.cjs`, no `backend/runtime/pm2/ecosystem.config.cjs`, no PM2** → **PM2 NOT APPLICABLE / not evidenced; not claiming PM2 integration; PM2 if used = separate deployment config outside repo.** `docs/DEPLOYMENT.md`. PG16.16+pgvector0.8.7 verified on disposable; compose db `pgvector:15-pg15` not prod-verified. **PARTIAL.**
+- Env: pydantic `Settings env_file=".env" env_file_encoding="utf-8" case_sensitive=false`, CWD, real-env-overrides-`.env`, no hardcoded prod creds; `backend/.env` untracked+ignored. Production `_production_guardrails`. Production injection documented (real env / process-manager / protected `.env` in backend CWD); **not claimed operational.**
+
+### Credential hygiene — **COMPLETE**
+- `.env.example`, `backend/.env.example`, `backend/docker-compose.yml`, docs. Unmistakable non-deployable placeholders. **`postgres:postgres`, `pg`, `change-this-in-production`, `ecc_secure_password`, `admin`, `THROTTLE_ACCOUNT_KEY_SECRET=`, generic-api-key** addressed/documented. `postgres:postgres`→`REPLACE_WITH_DB_USER:REPLACE_WITH_DB_PASSWORD`; `ecc_secure_password`→`REPLACE_WITH_STRONG_DB_PASSWORD`; `admin`→`REPLACE_WITH_PGADMIN_PASSWORD`; compose `postgresql://`→`postgresql+asyncpg://`; `SECRET_KEY=change-this-in-production` (rejected in prod) + generation; `THROTTLE_ACCOUNT_KEY_SECRET=`. `change-this-in-production`∈`PLACEHOLDER_SECRETS`; empty throttle rejected; `REPLACE_WITH_*` non-secret. **No working password in docs; no real credential found; history not rewritten.** Gitleaks `generic-api-key` `THROTTLE_ACCOUNT_KEY_SECRET=`=**false positive**. Committed `password: pg` (Entry 009, disposable) + historical `postgres:postgres` noted, not rewritten. `docs/CREDENTIAL_HYGIENE.md`. root `.gitignore` + backend.
+
+### 3E-A Security headers — **COMPLETE**
+- `app.main._SECURITY_HEADERS`, applied **once** `security_headers`, `setdefault`. `X-Content-Type-Options nosniff`; `X-Frame-Options DENY`; `Referrer-Policy no-referrer`; `Permissions-Policy`; CSP `default-src 'self'`,`script-src 'self' 'unsafe-inline'`,`style-src 'self' 'unsafe-inline'`,`img-src 'self' data:`,`font-src 'self'`,`connect-src 'self'`,`object-src 'none'`,`frame-ancestors 'none'`,`base-uri 'self'`,`form-action 'self'`; **no external CDN; `unsafe-eval` NOT enabled; no `*`.** `Strict-Transport-Security max-age=31536000; includeSubDomains` **only https+production; not http/non-prod; no `preload`.** `unsafe-inline` documented limitation (not nonce-CSP). Tests `test_phase3e_security::TestSecurityHeaders`. Not duplicated.
+
+### 3E-B CORS — **COMPLETE**
+- `CORSMiddleware` **once**; explicit `BACKEND_CORS_ORIGINS` allowlist; `_cors_origins()` drops `*`; wildcard+credentials rejected + prod `_production_guardrails`; `allow_credentials=True`; narrow `allow_methods GET/POST/PUT/PATCH/DELETE/OPTIONS`; narrow `allow_headers Authorization,Content-Type,X-CSRF-Token,X-Request-ID,Accept`; `Authorization` preserved; OPTIONS preflight; untrusted not reflected; env-specific; **no invented prod domains.** Tests `TestCors`.
+
+### 3E-C Structured security logging — **COMPLETE (additive)**
+- Project had **no** `app.core.logging`, **no structlog**, **no sanitization**. Added `app/core/logging.py` (stdlib JSON `JsonFormatter`, `configure_logging`, `sanitize`, `sanitize_string`, `REDACTED`, request id; UTC ISO ts; levels; exception sanitized; `request_id`/`event`/`severity`/`actor_id`/`tenant_id`/`ip_address`; `extra_fields`). `app/core/security_events.py`. `request_correlation` middleware `X-Request-ID`. `configure_logging` in lifespan. Not rebuilding.
+- Events: `auth.success`,`auth.failure`,`account.lockout`,`token.revoked`,`refresh_token.reuse`,`authorization.failure`,`cross_tenant.access_attempt`,`admin.security_action`,`rate_limit.violation`. Wired in `app.services.authentication`, `app.api.auth`, `app.core.deps`, `app.services.throttling`.
+- **Redaction consistent:** sensitive keys (password/secret/token/jwt/api_key/cookie/csrf/session/auth/credential/private_key/..., nested, case-insens); secret shapes (JWT, Bearer/Basic, `Authorization`, `key=value`, PEM, AWS `AKIA`, conn-string userinfo, GitHub PAT, 32+hex); no raw passwords/JWTs/API keys/session secrets/`SECRET_KEY`/refresh tokens/`Authorization`/cookies/CSRF; no unnecessary PII; **email pseudonymised HMAC** `_hmac_account_key`; opaque ids; no raw email in throttling logs. RLS + token lifecycle **not weakened**. Tests `TestSecurityLogging` actively attempt leaks.
+
+### 3E-D CDN/frontend supply chain — **COMPLETE**
+- Removed `https://unpkg.com/htmx.org@1.9.6`, `https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/...`, `https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/...`. **Self-hosted `backend/static/vendor/`, served `/static`.** Pinned exact versions; no floating; **not unverified replacement.** **HTMX 1.9.6**; **Bootstrap 5.3.2**; **Bootstrap Icons** (+fonts; header nuance v1.10.5/v1.11.1 vs requested `@1.11.0`, documented). CSP no external. `unsafe-eval` not enabled; `unsafe-inline` documented. Rendering + `/static` tested. `docs/CDN_SUPPLY_CHAIN.md`. `docs/SECURITY_HARDENING.md`.
+
+### 3E-E General security review — **COMPLETE (findings + scoped fixes); not duplicating 3A/3B/3C**
+- Auth error handling opaque; `_INVALID_CREDENTIALS/_UNAUTHORIZED/_FORBIDDEN`, uniform timing; deny-by-default `Permission`,`require`,`require_any`,`ensure_tenant`,`get_current_principal`; **RLS not weakened**; CSRF; secure cookies `httponly`,`samesite=lax`,`secure=prod`; upload `MAX_UPLOAD_BYTES=10MiB`,`read(MAX+1)`,`ALLOWED_SUFFIXES`,`sanitise_filename`,magic-byte,413/415; **`MAX_REQUEST_BYTES` middleware (11MiB,413/400)**; **no `str(e)` disclosure; `/health/database`+`/health/redis` sanitized; `/health` minimal; no metrics endpoint; `/health*` proxy restriction recommended; `DEBUG` rejected prod; `openapi_url/docs/redoc` disabled prod;** health no secrets. `backend/SECURITY_FINDINGS.md` Phase 3E. `docs/SECURITY_HARDENING.md`. Regression `TestGeneralSecurity`.
+- **Not claimed:** penetration test; production deployment; `unsafe-inline`; HTMX eval vs CSP; no global rate limiter beyond login; compose not retested vs running db.
+
+### Tests
+- New `backend/tests/test_phase3e_security.py` **31 tests** (headers, CORS, logging/redaction, CDN, general).
+- **PostgreSQL 16.16+pgvector0.8.7 `pytest backend/tests/ --tb=short -rs -q`, disposable migrated `TEST_DATABASE_URL`, asyncpg, RLS seed: 487 passed, 0 failed, 0 skipped, ~94s** (baseline 456 + 31).
+- **SQLite regression (no PG; `test_rls_integration` excluded PG-only): 430 passed, 40 skipped `pgvector feature requires PostgreSQL`, ~73s** (399 + 31). PG baseline preserved; differences investigated.
+- No tests weakened; no skip markers added; RLS kept.
+
+### Secret scanning (Gitleaks 8.28.0)
+- working-tree scan / staged `git diff --cached` / `gitleaks git` history; redacted; no secret values printed. **No real credential; not claiming clean.** `generic-api-key` `THROTTLE_ACCOUNT_KEY_SECRET=` false-positive; recorded `password: pg`, `postgres:postgres`, `change-this-in-production`, `REPLACE_WITH_*` non-secret.
+
+### Remaining risks
+PM2 external/not evidenced; production injection not proven; `unsafe-inline`; HTMX eval; `/health*` not app-restricted; compose pg15 + placeholders not prod-tested; no live pentest; `python-docx` not backend dep. Not production-ready assertion.
+
+Last updated: 2026-11-28

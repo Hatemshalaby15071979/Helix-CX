@@ -16,6 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.permissions import Permission, permissions_for
 from app.core.security import TokenError, TokenType, decode_token
+from app.core.security_events import (
+    AUTHORIZATION_FAILURE,
+    CROSS_TENANT_ACCESS_ATTEMPT,
+    emit_security_event,
+)
 from app.db import get_session
 from app.models import Tenant, User
 
@@ -131,6 +136,7 @@ def require(*permissions: Permission):
         granted = principal.permissions
         missing = [p for p in permissions if p not in granted]
         if missing:
+            emit_security_event(AUTHORIZATION_FAILURE, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), missing=sorted(missing))
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Missing permission: " + ", ".join(sorted(missing)),
@@ -147,6 +153,7 @@ def require_any(*permissions: Permission):
         principal: Principal = Depends(get_current_principal),
     ) -> Principal:
         if not principal.permissions.intersection(permissions):
+            emit_security_event(AUTHORIZATION_FAILURE, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), reason="no_matching_permission")
             raise _FORBIDDEN
         return principal
 
@@ -169,4 +176,5 @@ def ensure_tenant(principal: Principal, requested: uuid.UUID | str | None) -> No
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tenant id"
         ) from exc
     if requested_id != principal.tenant_id:
+        emit_security_event(CROSS_TENANT_ACCESS_ATTEMPT, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), requested_tenant=str(requested_id))
         raise _FORBIDDEN

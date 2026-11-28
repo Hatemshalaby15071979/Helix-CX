@@ -165,6 +165,9 @@ class Settings(BaseSettings):
     ]
 
     # Server
+    # Maximum request body size in bytes (defense in depth; uploads additionally
+    # capped at MAX_UPLOAD_BYTES in app.services.extraction).
+    MAX_REQUEST_BYTES: int = Field(default=11 * 1024 * 1024, description="Max request body bytes")
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
