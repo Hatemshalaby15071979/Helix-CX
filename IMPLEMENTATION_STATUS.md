@@ -392,3 +392,30 @@ python3 -m pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 ---
 
 Last updated: 2026-11-28
+---
+
+## Phase 3D.1A: Production Readiness Verification (Phase 3D.1A COMPLETE→see per-item status)
+
+**Date**: 2026-11-28. **Evidence base**: disposable PostgreSQL **16.16** + pgvector **0.8.7** container `phase3d1a-pg` (loopback `127.0.0.1:5544`, DBs `phase3d1a_migration`/`phase3d1a_tests`, role `helix_test`, **not production**, no prod credentials; `pg_dump` backup; nothing pushed); Python 3.14.4; Alembic 1.20.1; `postgresql+asyncpg`. Committed HEAD before work `4303bff54e5fca5ef6c6d073204a782e47743930`. **No credentials recorded.** Status labels: COMPLETE / PARTIAL / BLOCKED / NOT IMPLEMENTED.
+
+### Task status
+
+1. **Pre-flight configuration — COMPLETE (with discrepancies).** `backend/app/core/config.py` pydantic `Settings`, `env_file=".env"`, `env_file_encoding="utf-8"`, `case_sensitive=False`, real-env-overrides-`.env`, production guardrails. **33 fields**; `backend/.env.example` **31 keys**; `SECRET_KEY`/`DATABASE_URL`/`REDIS_URL`/`OLLAMA_BASE_URL`/`EMBEDDING_DIMENSIONS=768`/`helix_runtime` verified. **Discrepancy: NOT ~202 vars.**
+2. **PM2 secrets validation — PARTIAL / NOT IMPLEMENTED.** **No `ecosystem.config.cjs`, no `backend/runtime/pm2/ecosystem.config.cjs`, no PM2.** Claim unverifiable. Env-injection mechanism verified in code; production method documented honestly; **no PM2 injection claimed operational.**
+3. **RLS after upgrade — COMPLETE.** `alembic upgrade head`; `alembic current`→`217a8c4f0e1c (head)`; single head; **no `eaeb41eeb10c`, no `53a2ee537a5e`** (RLS rev `217a8c4f0e1c`, down `e612000dd64e`); **10/10** tables exist + `rowsecurity=t` + `forcerowsecurity=t`; **10** `tenant_isolation` `FOR ALL` policies `tenant_id=app.current_tenant_id()` USING+WITH CHECK; `app.current_tenant_id()`; `app.tenant_id`; `helix_runtime` **NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION**, no membership, no indirect bypass; PG16.16+pgvector0.8.7.
+4. **Alembic rollback — COMPLETE (corrective fix).** `alembic downgrade e612000dd64e`; only 1 step; no intermediate/unrelated change; backup+preflight+disposable; real output `Running downgrade 217a8c4f0e1c -> e612000dd64e`; `alembic current`→`e612000dd64e`. **Original downgrade FAILED** (`role "helix_runtime" cannot be dropped…privileges for schema public`; transactional rollback) + `DISABLE` doesn't clear FORCE; **minimal corrective patch to `217a8c4f0e1c.downgrade()`** (add `NO FORCE`, `REVOKE USAGE ON SCHEMA public`); not production; applied migration not casually rewritten (no renumber/rebase/upgrade change); reviewed; re-verified.
+5. **Post-rollback — COMPLETE.** revision `e612000dd64e`; **10/10 tables exist**; `rowsecurity=f`+`forcerowsecurity=f`; `tenant_isolation` count **0**; **policy-removal 10→0**; artifacts dropped; 18 tables intact; pgvector intact; **data preserved** (counts + ids).
+6. **Restoration + cross-tenant — COMPLETE.** `alembic upgrade head`→`217a8c4f0e1c (head)`; **10/10 RLS+FORCE**; **10 policies**; `helix_runtime` restored restricted; data intact; no inconsistency; disposable left **fully upgraded**. **Restricted-role `SET ROLE helix_runtime` cross-tenant: SELECT + INSERT + UPDATE + DELETE isolation; missing tenant context; pooled-connection isolation; transaction-local.** `test_rls_integration.py` 17 passed on PG.
+7. **Full PostgreSQL test suite — COMPLETE.** `TEST_DATABASE_URL` PG asyncpg isolated migrated DB. Targeted PG tests run. **`pytest backend/tests/ --tb=short -rs` → 456 passed, 0 failed, 0 skipped, 0 errors, ~90s.** pgvector/RLS/embedding/token/throttle/prod-config actually executed. **SQLite regression (separate): 399 passed, 40 skipped (`pgvector feature requires PostgreSQL`), ~73s** (PG-only `test_rls_integration.py` excluded; raw run w/o exclusion → 9 failed+8 errors+399+40 because test_rls needs PG; SQLite-compatible migration no-op). **Collected 456.** Historical reconciliation: repo history has `275+43/302+43/358+43/376+43/305+3/19+1`; `376 passed,43 skipped`@`4303bff`(+`--ignore test_extraction`); prompt's `409/376/320/317 + 43/53/56` **not in git history**; differences explained by count growth/`test_extraction`(`python-docx`)/PG-only RLS/user-uncommitted tests/SQLite-vs-PG skips. Backend `.venv` **lacks `python-docx`**; system python used.
+8. **Documentation — COMPLETE.** BUILD_LEDGER **Entry 010**; this section; **docs/RLS_ROLLBACK.md**; **docs/POSTGRESQL_ROLLBACK_RUNBOOK.md**; root **`.gitignore`** (`.env`,`.env.*`,`!.env.example`,+extras); root **`.env.example`**; `backend/.env.example` kept; both trackable; production injection honest.
+9. **Git — COMPLETE.** `git status --short`; `git diff --check`; only intended staged; **user-uncommitted `BUILD_LEDGER.md`/`IMPLEMENTATION_STATUS.md`/`backend/tests/test_tenant_context.py` preserved & not staged**; no secrets/dumps/keys/env; **one conventional commit**; not amended/reset/pushed. SHA in final report.
+10. **Secret scanning — COMPLETE.** `gitleaks` installed; working-tree + `git diff --cached` + `gitleaks git` history; no secret values printed; **committed throwaway `password: pg` in BUILD_LEDGER Entry 009 + placeholder `postgres:postgres`/`change-this-in-production` in examples recorded** (not prod; history not rewritten); results in final report.
+11. **Final evidence report — COMPLETE.** 11-task table + migration-state comparison; **UNVERIFIED** where unavailable.
+
+### Remaining limitations
+No PM2; no `eaeb41eeb10c`/`53a2ee537a5e`; no ~202-var inventory; backend venv no `python-docx`; historical counts in prompt absent from git; corrective migration patch **not** claimed applied to any production/shared DB; disposable DB only; production injection **not** claimed operational; **nothing pushed**.
+
+### Overall phase status
+**PARTIAL** where noted above; otherwise per-item COMPLETE. (No BLOCKED item: disposable PG 16.16 + pgvector 0.8.7 was provisioned locally and no required operation required authorization denial. See final report for exact per-task verdict.)
+
+Last updated: 2026-11-28

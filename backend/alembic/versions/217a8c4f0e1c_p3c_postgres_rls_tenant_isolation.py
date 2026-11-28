@@ -165,6 +165,9 @@ def downgrade() -> None:
     # Drop policies first (they depend on the function)
     for table in TENANT_TABLES:
         op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {table};")
+        # Clear FORCE before DISABLE: DISABLE ROW LEVEL SECURITY alone does
+        # NOT reset relforcerowsecurity; pre-RLS state requires both flags off.
+        op.execute(f"ALTER TABLE {table} NO FORCE ROW LEVEL SECURITY;")
         op.execute(f"ALTER TABLE {table} DISABLE ROW LEVEL SECURITY;")
 
     # Revoke privileges
@@ -183,6 +186,11 @@ def downgrade() -> None:
         op.execute(f"REVOKE SELECT ON {table} FROM {RUNTIME_ROLE};")
 
     op.execute(f"REVOKE USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public FROM {RUNTIME_ROLE};")
+
+    # Revoke schema-level privileges granted in upgrade() so the role can be
+    # dropped. Without this, DROP ROLE fails with "cannot be dropped because
+    # some objects depend on it" (privileges for schema public).
+    op.execute(f"REVOKE USAGE ON SCHEMA public FROM {RUNTIME_ROLE};")
 
     # Drop the function
     op.execute("DROP FUNCTION IF EXISTS app.current_tenant_id();")

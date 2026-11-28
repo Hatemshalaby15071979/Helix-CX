@@ -542,3 +542,79 @@ pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 - [005] Phase 3B: Redis login throttling and account lockout
 - [006] Phase 3B.1: Production Redis wiring
 - [007] Phase 3C: PostgreSQL Row-Level Security tenant isolation
+---
+
+## Entry 010: Phase 3D.1A - Production Readiness Verification (RLS Rollback + Full PG/SQLite Suites + Secrets)
+**Date**: 2026-11-28
+**Status**: SEE SUBSECTIONS (COMPLETE items marked; discrepancies recorded honestly; overall PARTIAL — see IMPLEMENTATION_STATUS.md)
+**Phase**: 3D.1A
+**Committed as**: single conventional commit `docs(ops): record phase 3d.1a partial verification`. **Overall phase status: PARTIAL** (PM2 not implemented; repository factual discrepancies documented; see below). **Git commit SHA**: recorded post-commit in the Phase 3D.1A final report; a committed file cannot contain its own SHA. Parent HEAD at start: `4303bff54e5fca5ef6c6d073204a782e47743930` (`main`).
+
+### Verified environment
+- Disposable PostgreSQL **16.16** (`PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1)`) + pgvector **0.8.7**, throwaway Docker container `phase3d1a-pg`, loopback `127.0.0.1:5544`, DB `phase3d1a_migration` + `phase3d1a_tests`, dedicated test role `helix_test`, **not production**, no production credentials. Backup `pg_dump` saved outside repo. Other running DBs (`arabic-ecc-db`, `helix-pg`, n8n) untouched. No credentials recorded.
+- Python 3.14.4; system `pytest 9.1.1` + system `python-docx` used for full suite (backend `.venv` pytest 9.2.0 **lacks `python-docx`** → `tests/test_extraction.py` collection error in venv; `python-docx` is not a backend dependency); Alembic 1.20.1; driver `postgresql+asyncpg`.
+- Alembic run from `backend/`; `DATABASE_URL` real env var overrides `.env`.
+
+### Task 1 — Pre-flight configuration audit — **COMPLETE (with discrepancies)**
+- `backend/app/core/config.py`: pydantic `Settings`, `SettingsConfigDict(case_sensitive=False, env_file=".env", env_file_encoding="utf-8")`; `env_file` resolved against process CWD; real OS env vars take precedence over `.env`; defaults + `_production_guardrails`. **33 `Settings` fields.** `backend/.env.example` has **31** key=value lines. Confirmed present: `SECRET_KEY`, `DATABASE_URL`, `REDIS_URL`, `OLLAMA_BASE_URL`, `EMBEDDING_DIMENSIONS=768`, `EMBEDDING_MODEL`, `THROTTLE_*`, `JWT_ALGORITHM=HS256`, `MAX_FAILED_LOGINS`, `LOCKOUT_MINUTES`, `TRUSTED_PROXY_IPS`, `ENVIRONMENT`, `DEBUG`, etc. `SECRET_KEY` default `change-this-in-production`, rejected in production (`PLACEHOLDER_SECRETS`, `MIN_SECRET_LENGTH=32`). `DATABASE_URL` default `postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp`. `REDIS_URL` default `redis://localhost:6379/0`. `OLLAMA_BASE_URL` default `http://localhost:11434`. `EMBEDDING_DIMENSIONS` default **768**, validator `>0`, matches `Vector(768)` on `customers.embedding`, `documents.embedding`, `document_chunks.embedding`. `helix_runtime` role requirements verified in migration + pg catalogs.
+- **DISCREPANCY**: claimed "approximately 202 documented production configuration variables" — **NOT verified; actual = 33 Settings fields + 31 `.env.example` keys**. No ~202-var list exists in repo.
+- `.gitignore`: **no root `.gitignore` existed**; `backend/.gitignore` ignores `.env`, `.env.local`, `.env.*.local`, etc. **Added root `.gitignore`** with `.env`, `.env.*`, `!.env.example` (+ safe extras). **Added root `.env.example`**; `backend/.env.example` retained. Both example files verified `git check-ignore` → not ignored. Real `backend/.env` present locally, untracked + ignored, **not committed**.
+
+### Task 2 — PM2 secrets validation — **PARTIAL / NOT IMPLEMENTED (cannot verify claim)**
+- **No PM2 in repository.** No `ecosystem.config.cjs`, no `backend/runtime/pm2/ecosystem.config.cjs`, no `pm2` dependency, no `pm2` usage (searched). Claimed both files inspected + env-var injection + no hardcoded prod creds **cannot be verified — files absent**.
+- Verifiable fact: Pydantic Settings loads `.env` (`env_file=".env"`, `env_file_encoding="utf-8"`) **and** real environment variables; real env wins. **No hardcoded production credentials** found in app code; `.env.example` uses placeholders; `production` env rejects placeholder/short `SECRET_KEY`, `THROTTLE_ACCOUNT_KEY_SECRET`, localhost Redis, `fail_open`, `*` CORS, `DEBUG`.
+- **Production env-loading mechanism documented** (`docs/POSTGRESQL_ROLLBACK_RUNBOOK.md`, root `.env.example`, `backend/.env.example`): no PM2 evidence; actual supported mechanisms are (a) shell-exported environment variables, (b) process-manager env injection **if** an operator adds PM2 (not evidenced), (c) protected `.env` loaded from the **actual backend working directory** (`env_file=".env"`, CWD; root `.env` NOT read; `backend/.env`). **We do not claim PM2 production injection is operational.**
+
+### Task 3 — RLS verification after upgrade — **COMPLETE**
+- `alembic upgrade head` executed. `alembic current` → `217a8c4f0e1c (head)`. `alembic heads` → single `217a8c4f0e1c (head)`. `alembic history` → 7-node linear chain.
+- **DISCREPANCY**: task brief expected RLS migration `53a2ee537a5e` + merge head `eaeb41eeb10c`. **Neither exists.** Actual RLS revision `217a8c4f0e1c`, down_revision `e612000dd64e`, actual head `217a8c4f0e1c`, **no merge migration**. Rollback target `e612000dd64e` correct.
+- Exact **10** tenant tables (from `TENANT_TABLES`): `users`, `customers`, `conversations`, `documents`, `document_chunks`, `approvals`, `audit_events`, `interactions`, `support_cases`, `refresh_tokens`. Queried `pg_class`/`pg_namespace`/`pg_policies`/`pg_roles`.
+- **10/10**: `table_exists=t`, `rowsecurity=t`, `forcerowsecurity=t`. Aggregate `tables_found=10 rls_enabled=10 force_rls=10 total_checked=10`.
+- **10** `tenant_isolation` policies; `FOR ALL`; `roles={public}`; `qual=(tenant_id = app.current_tenant_id())`; `with_check=(tenant_id = app.current_tenant_id())`. `app.current_tenant_id()` + `app` schema exist. GUC `app.tenant_id`, transaction-local. Pre-RLS revision had no RLS.
+- `helix_runtime`: `rolsuper=f rolinherit=t rolcreaterole=f rolcreatedb=f rolcanlogin=f rolreplication=f rolbypassrls=f`; **NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION**; `pg_auth_members` 0 rows (no membership either direction); grants = DML on 10 tenant + `SELECT` shared + sequence usage + schema usage + `EXECUTE` fn; nothing indirectly grants RLS bypass.
+
+### Task 4 — Alembic rollback executed — **COMPLETE (with corrective migration fix; documented)**
+- Downgrade path `217a8c4f0e1c -> e612000dd64e`: **only ONE step**; **no intermediate migration**; **no unrelated schema/data change**; no app table/data dropped; not production; backup verified; baseline counts + representative IDs recorded (`tenants=1 customers=1`, ids `11111111-…`,`22222222-…`, rest 0).
+- **First attempt FAILED (real output):** `asyncpg.exceptions.DependentObjectsStillExistError: role "helix_runtime" cannot be dropped because some objects depend on it / DETAIL: privileges for schema public [SQL: DROP ROLE IF EXISTS helix_runtime;]`, exit 1. **Transactional DDL rolled back fully**; `alembic current` stayed `217a8c4f0e1c`.
+- **Second discovered issue:** `ALTER TABLE … DISABLE ROW LEVEL SECURITY` does **not** clear `relforcerowsecurity` (scratch-table proof); pre-RLS requires `NO FORCE`.
+- **Corrective strategy (documented in `docs/RLS_ROLLBACK.md` §4):** NOT production; migration `217a8c4f0e1c` already committed + applied on disposable shared infra; **not renumbered/rebased/re-issued**; `upgrade()` untouched; Alembic doesn't checksum; already-stamped DBs unaffected. **Minimal patch, `downgrade()` only:** add `ALTER TABLE … NO FORCE ROW LEVEL SECURITY;` before `DISABLE`, and `REVOKE USAGE ON SCHEMA public FROM helix_runtime;` before `DROP ROLE`. Re-verified full cycle on clean disposable DB.
+- **Command executed:** `alembic downgrade e612000dd64e`. **Real output:** `Running downgrade 217a8c4f0e1c -> e612000dd64e, Phase 3C: PostgreSQL Row-Level Security for tenant isolation.` exit 0. **`alembic current` → `e612000dd64e`.**
+
+### Task 5 — Post-rollback verification — **COMPLETE**
+- Revision `e612000dd64e`. **10/10 tables still exist.** `rowsecurity=f`, `forcerowsecurity=f` on all 10. `pg_policies` `tenant_isolation` count **0**; total public policies **0**. **Policy-removal count: 10 → 0 (10 removed).** `app.current_tenant_id()` dropped; `app` schema dropped; `helix_runtime` dropped. 18 public tables intact; pgvector 0.8.7 intact; no unrelated object removed. **Data preserved:** `tenants=1`, `customers=1`, representative ids `11111111-…1111` / `22222222-…2222` unchanged; all other tables 0. **`DROP POLICY` ≠ `DISABLE RLS`** handled.
+
+### Task 6 — Migration restoration + restricted-role cross-tenant tests — **COMPLETE**
+- **Command:** `alembic upgrade head`. **Output:** `Running upgrade e612000dd64e -> 217a8c4f0e1c, …` exit 0. **`alembic current` → `217a8c4f0e1c (head)`.** `alembic heads` single head. No inconsistencies.
+- **10/10** `rowsecurity=t`, `forcerowsecurity=t`; **10** `tenant_isolation`; `helix_runtime` restored (`rolsuper=f rolcanlogin=f rolbypassrls=f`, no membership); `app.current_tenant_id()` + `app` restored; data intact. Disposable DB left **fully upgraded** (note: pytest `conftest` `drop_all` applies only to the separate `phase3d1a_tests` DB, not this one).
+- **Actual cross-tenant RLS on restricted `helix_runtime`** (`SET ROLE`, two tenants, `app.tenant_id`): **SELECT** isolation (B invisible=0); **INSERT** blocked `new row violates row-level security policy`; **UPDATE** `UPDATE 0`, B intact; **DELETE** `DELETE 0`, B intact; **missing tenant context** `count=0` + INSERT blocked + `app.current_tenant_id()=NULL`; **pooled connection** switch A→B→RESET yields 1/1/0 (`is_local=true`). `test_rls_integration.py` 17 passed on real PG.
+
+### Task 7 — Full PostgreSQL-backed test suite + SQLite regression — **COMPLETE (PG) / recorded SQLite**
+- `TEST_DATABASE_URL=postgresql+asyncpg://…@127.0.0.1:5544/phase3d1a_tests` (+ `DATABASE_URL` same); isolated migrated test DB (`alembic upgrade head`, 2 seed tenants); appropriate asyncpg driver.
+- Targeted PG first (`test_tenant_context.py`, `test_rls_integration.py`): **30 passed**.
+- **`pytest backend/tests/ --tb=short -rs` (PostgreSQL): 456 passed, 0 failed, 0 skipped, 0 errors; duration ~89.8s** (also reproduced 456 passed ~97.2s). **PostgreSQL-specific tests actually executed** — pgvector retrieval/temporal/answerability/answers/tool_registry/web, `test_rls_integration` (17), `test_embeddings` (18), `test_tenant_context`, `test_token_lifecycle`, `test_login_throttling`, `test_production_config`, `test_extraction`. **Skipped=0; no skip reasons.** (SQLite-only `skip_if_sqlite` markers are inactive on PG.)
+- Targeted required groups on PG all executed: `test_tenant_context.py`, `test_rls_integration.py`, `test_embeddings.py`, pgvector retrieval (`test_retrieval`, `test_temporal`, `test_answerability`, `test_answers`, `test_tool_registry`, `test_web`, `test_journey`, `test_bilingual`), token lifecycle (`test_token_lifecycle.py`), login throttling (`test_login_throttling.py`), production config (`test_production_config.py`).
+- **SQLite regression (separate, no PG env; `TEST_DATABASE_URL` unset; `DATABASE_URL` unset):** `pytest backend/tests/ --tb=short -rs` excluding PG-only `test_rls_integration.py` → **399 passed, 40 skipped, ~72.7s**. All 40 skips reason `pgvector feature requires PostgreSQL`. **RLS migration is a no-op on SQLite; SQLite compatibility preserved.**
+- **Raw SQLite run WITHOUT excluding `test_rls_integration.py`:** **9 failed + 8 errors + 399 passed + 40 skipped (456)** — `test_rls_integration.py` asserts real PostgreSQL (`settings.DATABASE_URL`, `helix_runtime`, pgvector, RLS) and there is no PG configured in SQLite mode (`postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp` → auth failure); it is **not** SQLite-compatible. **Not** a weakening; no skip markers added.
+- **Collection:** `pytest backend/tests/ --collect-only` → **456 tests collected** (incl `test_extraction` 24 + `test_rls_integration` 17). With backend `.venv` (no `python-docx`), `test_extraction` **collection error**; system python runs it.
+- **Historical reconciliation (no invention):** repo git history (5 commits) records SQLite `275+43`, `302+43`, `358+43`, `376+43`, `305+3`, `19+1`, `413+43` (+`--ignore=tests/test_extraction.py`); current repo @ `4303bff` collects **456**, SQLite **399+40**, PG **456+0**. Prompt-cited **409/376/320/317 + 43/53/56** are **not present in this repository's git history**; `376 passed, 43 skipped` exists (Entry 008/009 + IMPLEMENTATION_STATUS, commit `4303bff`, used `--ignore=tests/test_extraction.py`, i.e. 419 not 456, and pre-dates current working-tree changes + `python-docx` collection). Differences trace to: test count growth, `test_extraction` requiring `python-docx`, `test_rls_integration` PG-only, user-uncommitted `test_tenant_context.py`, SQLite vs PG skip logic. **Not** claimed as fabricated explanation beyond evidence.
+
+### Task 8 — Documentation — **COMPLETE**
+- **BUILD_LEDGER.md**: this Entry **010** (next valid chronological entry; Entry 009 already exists; not a duplicate).
+- **IMPLEMENTATION_STATUS.md**: Phase 3D.1A section, explicit **COMPLETE / PARTIAL / BLOCKED / NOT IMPLEMENTED**.
+- **docs/RLS_ROLLBACK.md** (new): accurate actual migration behavior + discrepancy + corrective strategy.
+- **docs/POSTGRESQL_ROLLBACK_RUNBOOK.md** (new): backup, preflight identity, revision check, upgrade, downgrade, post-downgrade queries, restoration, security, recovery.
+- **Production configuration**: root **`.gitignore`** (`.env`, `.env.*`, `!.env.example`, + safe extras); root **`.env.example`**; `backend/.env.example` kept; both trackable; `.env.example` accurate to `Settings`; **production injection documented honestly**; **no PM2 evidence**.
+
+### Task 9 — Git staging and commit — **see `git rev-parse HEAD` + final report**
+- `git status --short`; `git diff --check`; only intended Phase 3D.1A files staged; **user-uncommitted changes preserved & NOT staged**: `BUILD_LEDGER.md` (user hunks kept; only Entry-010 append added by us — staged hunk excludes user edits), `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py`. No `.env`, dumps, keys, prod logs, temp creds. **One conventional commit; not amended; not reset; not pushed.** Real `.env`, `/tmp/opencode` artifacts, scratch DB excluded.
+
+### Task 10 — Comprehensive secret scanning — **see final report + `docs` note; tool `gitleaks`**
+- Tool: `gitleaks` **installed** at `/home/hatem/bin/gitleaks`. TruffleHog **not installed**. Working-tree scan + `git diff --cached` staged scan + historical `gitleaks git` scan. No discovered secret values printed. **NOTE:** committed `BUILD_LEDGER.md` Entry 009 (committed at HEAD `4303bff`) contains a **throwaway disposable-test string `password: pg`** for `postgres` on `127.0.0.1:5433` `helix-pg`; `backend/.env.example` uses placeholder `postgres:postgres@localhost` + `change-this-in-production`; `.env.example` placeholders; these are **not** production secrets but are recorded, not "clean". Historical scan covers committed history; we do not rewrite history. (Results recorded in final report.)
+
+### Task 11 — Final evidence report — **COMPLETE**
+- See final Phase 3D.1A report (11-task table + migration-state comparison). Unavailable evidence = **UNVERIFIED**.
+
+### Remaining limitations
+- No PM2 in repo (Task 2 not verifiable); no `eaeb41eeb10c`/`53a2ee537a5e`; no ~202-var list; backend `.venv` lacks `python-docx`; historical counts in prompt not in git history; production injection **not** claimed operational; corrective `217a8c4f0e1c` patch **not** claimed applied to production; disposable DB only; nothing pushed.
+
+Last updated: 2026-11-28
