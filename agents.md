@@ -10,9 +10,15 @@
 
 ### P0.01 - Repository Initialization
 - **Step:** Initialize git repository with proper configuration
-- **Commit:** Pending
+- **Commit:** e6c4572
 - **Tests:** Git init verified
 - **Decision:** Repository initialized
+
+### P0.02 - Constitution and Governance
+- **Step:** Create 00_CONSTITUTION.md and governance.md as repo root documents
+- **Commit:** e6c4572
+- **Tests:** File creation verified
+- **Decision:** Both files follow patterns from remotely-active repos
 
 ---
 

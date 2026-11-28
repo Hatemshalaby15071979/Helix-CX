@@ -1,0 +1,47 @@
+{% if customers %}
+    <tbody>
+        {% for customer in customers %}
+        <tr>
+            <td>{{ (customer.id|string)[:8] if customer.id else 'N/A' }}</td>
+            <td>
+                <strong>{{ customer.business_name or customer.name or 'N/A' }}</strong>
+                {% if customer.business_name and customer.name %}
+                <br><small class="text-muted">{{ customer.name }}</small>
+                {% endif %}
+            </td>
+            <td>
+                {% if customer.email %}
+                <a href="mailto:{{ customer.email }}" class="text-decoration-none">{{ customer.email }}</a>
+                {% else %}
+                <span class="text-muted">غير متوفر</span>
+                {% endif %}
+            </td>
+            <td>
+                <span class="badge bg-{{ 'primary' if customer.customer_type == 'VIP' else ('success' if customer.is_active else 'secondary') }}">
+                    {% if customer.customer_type == 'VIP' %}
+                        VIP
+                    {% elif customer.is_active %}
+                        نشط
+                    {% else %}
+                        غير نشط
+                    {% endif %}
+                </span>
+            </td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary" hx-get="/customers/{{ customer.id if customer.id else '' }}" hx-target="#modal-content" hx-trigger="click">
+                    <i class="bi bi-eye"></i> عرض
+                </button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+{% else %}
+    <tbody>
+        <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+                <i class="bi bi-people display-4 mb-2"></i>
+                <p class="mb-0">لا توجد بيانات العملاء</p>
+            </td>
+        </tr>
+    </tbody>
+{% endif %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">العملاء</h1>
+    <button class="btn btn-primary" hx-get="/customers/new" hx-target="#modal-content" hx-trigger="click">
+        <i class="bi bi-person-plus"></i> عميل جديد
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>الهوية</th>
+                    <th>اسم العملاء</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الحالة</th>
+                    <th class="text-end">الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody hx-swap="outerHTML" hx-get="/customers/list" hx-trigger="load" id="customers-table">
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">
+                        <i class="bi bi-hourglass-split display-4 mb-2"></i>
+                        <p class="mb-0">جاري التحميل...</p>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal container for HTMX dynamic content -->
+<div class="modal fade" id="content-modal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" id="modal-content">
+            <!-- Dynamic modal content loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}

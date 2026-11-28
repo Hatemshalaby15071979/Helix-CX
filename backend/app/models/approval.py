@@ -1,0 +1,135 @@
+"""Approval workflow model for agent tool use authorization."""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class ApprovalStatus(str):
+    """Approval status values."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
+
+
+class ApprovalPriority(str):
+    """Approval priority levels."""
+
+    CRITICAL = "critical"
+    HIGH = "high"
+    NORMAL = "normal"
+    LOW = "low"
+
+
+class Approval(Base):
+    """Approval model for agent tool use and action authorization."""
+
+    __tablename__ = "approvals"
+
+    __table_args__ = (
+        Index("ix_approvals_tenant_status", "tenant_id", "status"),
+        Index("ix_approvals_tenant_fingerprint", "tenant_id", "action_fingerprint"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+
+    # Requester info
+    requester_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
+    )
+
+    # Action details
+    # tool_use, api_call, etc.
+    action_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    action_description: Mapped[str] = mapped_column(Text, nullable=False)
+    action_details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+
+    # Binding to the exact action. The fingerprint covers the tool name and the
+    # canonicalised parameters, so an approval issued for one operation cannot
+    # authorise another. ``tool_parameters`` is the payload that will run; it is
+    # never re-read from the caller at execution time.
+    tool_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tool_parameters: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    action_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    # Approval status
+    status: Mapped[str] = mapped_column(String(20), default=ApprovalStatus.PENDING)
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_in_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Absolute expiry, computed when the request is raised. A relative value is
+    # ambiguous once the row has been stored.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Execution. ``executed_at`` is the replay guard: an approval authorises one
+    # execution, and the row is locked while it runs.
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    execution_interaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "interactions.id",
+            use_alter=True,
+            name="fk_approvals_execution_interaction_id_interactions",
+        ),
+        nullable=True,
+    )
+    before_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    after_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+    # Approver info
+    approver_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    approver_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Escalation
+    is_escalated: Mapped[bool] = mapped_column(Boolean, default=False)
+    escalation_level: Mapped[int] = mapped_column(Integer, default=0)
+    escalation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assigned_to_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+
+    # Priority
+    priority: Mapped[str] = mapped_column(String(20), default=ApprovalPriority.NORMAL)
+
+    # Metadata
+    review_required: Mapped[bool] = mapped_column(Boolean, default=True)
+    can_auto_approve: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Relationships
+    tenant = relationship("Tenant", back_populates="approvals")
+    requester = relationship(
+        "User", foreign_keys=[requester_id], back_populates="requested_approvals"
+    )
+    approver = relationship("User", foreign_keys=[approver_id], back_populates="approved_approvals")
+    interactions = relationship(
+        "Interaction", back_populates="approval", foreign_keys="Interaction.approval_id"
+    )
+
+    def to_dict(self) -> dict:
+        """Convert model to dictionary for API response."""
+        result = {}
+        for key, value in self.__dict__.items():
+            if not key.startswith("_"):
+                if hasattr(value, "isoformat"):
+                    result[key] = value.isoformat()
+                elif key == "id":
+                    result[key] = str(value)
+                else:
+                    result[key] = value
+        return result

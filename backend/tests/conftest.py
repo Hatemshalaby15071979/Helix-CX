@@ -1,0 +1,218 @@
+"""Test configuration and fixtures for Arabic ECC Backend."""
+
+import os
+import sys
+import uuid
+from collections.abc import AsyncGenerator
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+# Add parent directory to path for imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app.db import Base
+from app.models import Role, Tenant, User, UserRole
+
+# Test database URL - use sqlite in-memory for faster tests
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+
+
+@pytest_asyncio.fixture(scope="session")
+async def async_engine():
+    """Create async database engine for testing."""
+    engine = create_async_engine(
+        TEST_DATABASE_URL,
+        connect_args={"check_same_thread": False} if "sqlite" in TEST_DATABASE_URL else {},
+        poolclass=StaticPool,
+    )
+
+    # Create tables
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    yield engine
+
+    # Drop tables
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session(async_engine) -> AsyncGenerator[AsyncSession, None]:
+    """Create a database session for each test."""
+    async_session_factory = async_sessionmaker(
+        async_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    async with async_session_factory() as session:
+        yield session
+
+
+@pytest_asyncio.fixture
+async def test_user_for_auth(db_session: AsyncSession, test_tenant: Tenant, test_roles: dict):
+    """Create a test user with role for auth testing - returns dict-like with email attr."""
+    user = User(
+        email=f"test-{uuid.uuid4().hex[:8]}@example.com",
+        full_name="Test User",
+        password_hash="hashed_password_here",  # Placeholder - will be mocked in tests
+        tenant_id=test_tenant.id,
+        is_active=True,
+        is_verified=True,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    # Assign role through the mapped association so audit columns are set.
+    admin_role = test_roles.get("admin")
+    if admin_role:
+        db_session.add(UserRole(user_id=user.id, role_id=admin_role.id))
+    await db_session.commit()
+
+    # Refresh user to load roles relationship
+    await db_session.refresh(user)
+
+    # Create a simple object that has email attribute for test compatibility
+    class UserForAuth:
+        def __init__(self, user_obj):
+            self.id = user_obj.id
+            self.email = user_obj.email
+
+    return UserForAuth(user)
+
+
+@pytest.fixture
+def tenant_data():
+    """Sample tenant data for testing."""
+    return {
+        "name": "Test Organization",
+        "domain": "test.example.com",
+        "email": "admin@test.example.com",
+        "is_active": True,
+        "settings": {"test_mode": True},
+    }
+
+
+@pytest_asyncio.fixture
+async def test_tenant(db_session: AsyncSession):
+    """Create a test tenant."""
+    tenant = Tenant(
+        name="Test Tenant",
+        domain=f"test-{uuid.uuid4().hex[:8]}@example.com",
+        email=f"admin-{uuid.uuid4().hex[:8]}@test.example.com",
+        is_active=True,
+        settings={"test_mode": True},
+    )
+    db_session.add(tenant)
+    await db_session.commit()
+    return tenant
+
+
+@pytest_asyncio.fixture
+async def test_roles(db_session: AsyncSession):
+    """Create default roles for testing - uses merge for idempotency."""
+    roles = {}
+    for role_name, role_info in Role.ROLES.items():
+        # Query for existing role first
+        result = await db_session.execute(select(Role).where(Role.name == role_name))
+        existing_role = result.scalar_one_or_none()
+        if existing_role:
+            roles[role_name] = existing_role
+        else:
+            role = Role(
+                name=role_name,
+                description=role_info["description"],
+                is_system_role=True,
+                hierarchy=role_info["hierarchy"],
+                is_active=True,
+            )
+            db_session.add(role)
+            roles[role_name] = role
+
+    await db_session.commit()
+    return roles
+
+
+@pytest_asyncio.fixture
+async def test_user(db_session: AsyncSession, test_tenant: Tenant, test_roles: dict):
+    """Create a test user with role."""
+    user = User(
+        email=f"test-{uuid.uuid4().hex[:8]}@example.com",
+        full_name="Test User",
+        password_hash="hashed_password_here",  # Placeholder
+        tenant_id=test_tenant.id,
+        is_active=True,
+        is_verified=True,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    # Assign role through the mapped association so audit columns are set.
+    admin_role = test_roles.get("admin")
+    if admin_role:
+        db_session.add(UserRole(user_id=user.id, role_id=admin_role.id))
+    await db_session.commit()
+
+    # Refresh user to load roles relationship
+    await db_session.refresh(user)
+    return user
+
+
+@pytest_asyncio.fixture
+async def test_customer(db_session: AsyncSession, test_tenant: Tenant):
+    """Create a test customer."""
+    from app.models import Customer
+
+    customer = Customer(
+        tenant_id=test_tenant.id,
+        name="Test Customer",
+        email=f"customer-{uuid.uuid4().hex[:8]}@test.com",
+        phone=f"+1{uuid.uuid4().hex[:10]}",
+        customer_type="individual",
+        is_active=True,
+    )
+    db_session.add(customer)
+    await db_session.commit()
+    return customer
+
+
+@pytest_asyncio.fixture
+async def test_document(db_session: AsyncSession, test_tenant: Tenant):
+    """Create a test document."""
+    from app.models import Document
+
+    document = Document(
+        tenant_id=test_tenant.id,
+        title=f"Test Document {uuid.uuid4().hex[:8]}",
+        title_ar="وثيقة اختبار",
+        content="This is test content for the document.",
+        content_ar="هذا هو المحتوى للوثيقة.",
+        language="ar",
+    )
+    db_session.add(document)
+    await db_session.commit()
+    return document
+
+
+@pytest.fixture
+def mock_ollama_client():
+    """Create a mock Ollama client."""
+    client = MagicMock()
+    client.generate = AsyncMock(return_value={"response": "Mocked response"})
+    client.list_models = AsyncMock(return_value={"models": [{"name": "llama3.1:latest"}]})
+    return client
+
+
+@pytest.fixture
+def mock_http_client():
+    """Create a mock HTTP client."""
+    client = MagicMock()
+    client.get = AsyncMock()
+    client.post = AsyncMock()
+    client.close = AsyncMock()
+    return client

@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-11-27T11:02:06.215242+00:00",
+  "base_url": "http://127.0.0.1:11434",
+  "configured_model": "nomic-embed-text:latest",
+  "samples": {
+    "english": {
+      "dimensions": 768,
+      "l2_norm": 0.99999982,
+      "finite": true,
+      "first_three": [
+        0.00758,
+        0.059118,
+        -0.172027
+      ],
+      "char_length": 47
+    },
+    "arabic_msa": {
+      "dimensions": 768,
+      "l2_norm": 0.999999965,
+      "finite": true,
+      "first_three": [
+        0.038487,
+        0.020211,
+        -0.152479
+      ],
+      "char_length": 44
+    },
+    "arabic_dialect": {
+      "dimensions": 768,
+      "l2_norm": 1.000000375,
+      "finite": true,
+      "first_three": [
+        0.030717,
+        0.041723,
+        -0.145413
+      ],
+      "char_length": 40
+    }
+  },
+  "provider_version": "0.40.16",
+  "available_models": [
+    "nomic-embed-text:latest",
+    "qwen3.5:9b-heretic"
+  ],
+  "model_details": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "nomic-bert",
+    "families": [
+      "nomic-bert"
+    ],
+    "parameter_size": "137M",
+    "quantization_level": "F16"
+  },
+  "model_info_subset": {
+    "nomic-bert.context_length": 2048,
+    "nomic-bert.embedding_length": 768
+  },
+  "conclusion": {
+    "dimensions_consistent_across_languages": true,
+    "measured_dimensions": [
+      768
+    ],
+    "output_is_l2_normalised": true,
+    "declared_in_repo_before_fix": 1024,
+    "matches_declared": false
+  },
+  "status": "MEASURED"
+}

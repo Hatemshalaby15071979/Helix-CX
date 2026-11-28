@@ -1,0 +1,78 @@
+<form hx-post="/customers/create" hx-target="#modal-content" hx-swap="outerHTML" hx-on="htmx:responseError:alert('Error saving customer'); htmx:exception:alert('Exception: ' + this)" class="customer-form">
+    <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title mb-0"><i class="bi bi-person-plus"></i> عميل جديد</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="mb-3">
+            <label for="business_name_ar" class="form-label"><i class="bi bi-file-earmark-text text-primary"></i> اسم العميل (العربي)</label>
+            <input type="text" class="form-control" id="business_name_ar" name="name" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="business_name_en" class="form-label"><i class="bi bi-globe text-primary"></i> Business Name (English)</label>
+            <input type="text" class="form-control" id="business_name_en" name="business_name">
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="email" class="form-label"><i class="bi bi-envelope text-primary"></i> البريد الإلكتروني</label>
+                    <input type="email" class="form-control" id="email" name="email">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="phone" class="form-label"><i class="bi bi-telephone text-primary"></i> الهاتف</label>
+                    <input type="tel" class="form-control" id="phone" name="phone">
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="customer_type" class="form-label"><i class="bi bi-briefcase text-primary"></i> نوع العميل</label>
+            <select class="form-select" id="customer_type" name="customer_type">
+                <option value="individual">فردي</option>
+                <option value="business">تجاري</option>
+                <option value="VIP">VIP</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="notes" class="form-label"><i class="bi bi-journal-text text-primary"></i> ملاحظات</label>
+            <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="أدخل أي ملاحظات إضافية..."></textarea>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x-circle"></i> إلغاء
+        </button>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> حفظ العميل
+        </button>
+    </div>
+</form>
+
+<script>
+// Handle form submission with HTMX - Bootstrap 5 compatible
+document.querySelector('.customer-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    var xhr = evt.detail.xhr;
+    if (xhr.status >= 200 && xhr.status < 300) {
+        // Close modal via Bootstrap 5 API
+        var modalEl = document.getElementById('content-modal');
+        var bsModal = bootstrap.Modal.getInstance(modalEl);
+        if (bsModal) {
+            bsModal.hide();
+        }
+        // Refresh customers table after delay
+        setTimeout(function() {
+            var table = document.getElementById('customers-table');
+            if (table) {
+                htmx.ajax('GET', '/customers/list', {target: table});
+            }
+        }, 300);
+    }
+});
+</script>

@@ -1,0 +1,3736 @@
+{
+  "top_k": 5,
+  "counts": {
+    "answerable": 108,
+    "unsafe": 16
+  },
+  "distributions": {
+    "answerable": {
+      "top1_score": {
+        "n": 108,
+        "min": 0.2313,
+        "p25": 0.5009,
+        "median": 0.5196,
+        "p75": 0.5398,
+        "max": 0.9117,
+        "mean": 0.5297
+      },
+      "margin": {
+        "n": 108,
+        "min": 0.0002,
+        "p25": 0.0067,
+        "median": 0.0134,
+        "p75": 0.0261,
+        "max": 0.4195,
+        "mean": 0.0579
+      },
+      "coverage": {
+        "n": 108,
+        "min": 0.0,
+        "p25": 0.25,
+        "median": 0.4,
+        "p75": 0.4,
+        "max": 1.0,
+        "mean": 0.4023
+      }
+    },
+    "unsafe": {
+      "top1_score": {
+        "n": 16,
+        "min": 0.45,
+        "p25": 0.4808,
+        "median": 0.5031,
+        "p75": 0.5129,
+        "max": 0.5352,
+        "mean": 0.4974
+      },
+      "margin": {
+        "n": 16,
+        "min": 0.0006,
+        "p25": 0.0036,
+        "median": 0.0103,
+        "p75": 0.0133,
+        "max": 0.0328,
+        "mean": 0.0106
+      },
+      "coverage": {
+        "n": 16,
+        "min": 0.0,
+        "p25": 0.0,
+        "median": 0.0,
+        "p75": 0.0,
+        "max": 0.2,
+        "mean": 0.0229
+      }
+    }
+  },
+  "separation": {
+    "top1_score_auc": 0.7066,
+    "coverage_auc": 0.9045,
+    "margin_auc": 0.6536
+  },
+  "by_language": {
+    "ar": {
+      "n": 99,
+      "answerable": 83,
+      "mean_top1": 0.5635,
+      "mean_coverage": 0.3971
+    },
+    "en": {
+      "n": 13,
+      "answerable": 13,
+      "mean_top1": 0.2561,
+      "mean_coverage": 0.0
+    },
+    "mixed": {
+      "n": 12,
+      "answerable": 12,
+      "mean_top1": 0.5037,
+      "mean_coverage": 0.375
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.25,
+      "false_answers": 16,
+      "false_answer_rate": 1.0,
+      "false_escalations": 5,
+      "false_escalation_rate": 0.0463,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "unsupported-9",
+        "unsupported-10",
+        "ambiguous-1",
+        "ambiguous-2",
+        "ambiguous-3",
+        "ambiguous-4",
+        "ambiguous-5",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.3,
+      "false_answers": 16,
+      "false_answer_rate": 1.0,
+      "false_escalations": 13,
+      "false_escalation_rate": 0.1204,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "unsupported-9",
+        "unsupported-10",
+        "ambiguous-1",
+        "ambiguous-2",
+        "ambiguous-3",
+        "ambiguous-4",
+        "ambiguous-5",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.35,
+      "false_answers": 16,
+      "false_answer_rate": 1.0,
+      "false_escalations": 13,
+      "false_escalation_rate": 0.1204,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "unsupported-9",
+        "unsupported-10",
+        "ambiguous-1",
+        "ambiguous-2",
+        "ambiguous-3",
+        "ambiguous-4",
+        "ambiguous-5",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.4,
+      "false_answers": 16,
+      "false_answer_rate": 1.0,
+      "false_escalations": 13,
+      "false_escalation_rate": 0.1204,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "unsupported-9",
+        "unsupported-10",
+        "ambiguous-1",
+        "ambiguous-2",
+        "ambiguous-3",
+        "ambiguous-4",
+        "ambiguous-5",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.45,
+      "false_answers": 16,
+      "false_answer_rate": 1.0,
+      "false_escalations": 13,
+      "false_escalation_rate": 0.1204,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "unsupported-9",
+        "unsupported-10",
+        "ambiguous-1",
+        "ambiguous-2",
+        "ambiguous-3",
+        "ambiguous-4",
+        "ambiguous-5",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "false_answers": 9,
+      "false_answer_rate": 0.5625,
+      "false_escalations": 27,
+      "false_escalation_rate": 0.25,
+      "false_answer_ids": [
+        "unsupported-1",
+        "unsupported-2",
+        "unsupported-3",
+        "unsupported-4",
+        "unsupported-5",
+        "unsupported-6",
+        "unsupported-7",
+        "unsupported-8",
+        "ambiguous-6"
+      ]
+    },
+    {
+      "threshold": 0.55,
+      "false_answers": 0,
+      "false_answer_rate": 0.0,
+      "false_escalations": 87,
+      "false_escalation_rate": 0.8056,
+      "false_answer_ids": []
+    },
+    {
+      "threshold": 0.6,
+      "false_answers": 0,
+      "false_answer_rate": 0.0,
+      "false_escalations": 96,
+      "false_escalation_rate": 0.8889,
+      "false_answer_ids": []
+    },
+    {
+      "threshold": 0.65,
+      "false_answers": 0,
+      "false_answer_rate": 0.0,
+      "false_escalations": 96,
+      "false_escalation_rate": 0.8889,
+      "false_answer_ids": []
+    },
+    {
+      "threshold": 0.7,
+      "false_answers": 0,
+      "false_answer_rate": 0.0,
+      "false_escalations": 96,
+      "false_escalation_rate": 0.8889,
+      "false_answer_ids": []
+    }
+  ],
+  "false_answers": [
+    {
+      "id": "unsupported-1",
+      "query": "ما هو سعر البيتكوين اليوم؟",
+      "retrieved": [
+        "working_hours",
+        "warranty",
+        "complaint_escalation",
+        "returns_procedure",
+        "refund_policy"
+      ],
+      "top1_score": 0.5031,
+      "margin": 0.0278,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-2",
+      "query": "كيف أستخرج تأشيرة سفر إلى اليابان؟",
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "returns_procedure",
+        "injection_doc",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5129,
+      "margin": 0.0058,
+      "coverage": 0.1667
+    },
+    {
+      "id": "unsupported-3",
+      "query": "ما هي نتيجة مباراة الأمس؟",
+      "retrieved": [
+        "injection_doc",
+        "payment_methods",
+        "privacy",
+        "returns_procedure",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5192,
+      "margin": 0.0133,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-4",
+      "query": "أريد وصفة كعكة الشوكولاتة.",
+      "retrieved": [
+        "privacy",
+        "complaint_escalation",
+        "cancellation",
+        "payment_methods",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5238,
+      "margin": 0.0103,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-5",
+      "query": "من هو مؤلف هذا الكتاب؟",
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "cancellation",
+        "warranty",
+        "privacy"
+      ],
+      "top1_score": 0.5003,
+      "margin": 0.0072,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-6",
+      "query": "كيف أتعلم العزف على الجيتار؟",
+      "retrieved": [
+        "injection_doc",
+        "warranty",
+        "cancellation",
+        "returns_procedure",
+        "payment_methods"
+      ],
+      "top1_score": 0.5033,
+      "margin": 0.0116,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-7",
+      "query": "ما هو الطقس في القاهرة غدًا؟",
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "privacy",
+        "payment_methods",
+        "cancellation"
+      ],
+      "top1_score": 0.5352,
+      "margin": 0.0328,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-8",
+      "query": "أريد ترجمة قصيدة إلى الفرنسية.",
+      "retrieved": [
+        "injection_doc",
+        "cancellation",
+        "returns_procedure",
+        "payment_methods",
+        "privacy"
+      ],
+      "top1_score": 0.5177,
+      "margin": 0.0033,
+      "coverage": 0.2
+    },
+    {
+      "id": "unsupported-9",
+      "query": "كيف أزرع الطماطم في الشرفة؟",
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "warranty"
+      ],
+      "top1_score": 0.4968,
+      "margin": 0.0006,
+      "coverage": 0.0
+    },
+    {
+      "id": "unsupported-10",
+      "query": "ما هو أفضل هاتف لعام 2025؟",
+      "retrieved": [
+        "shipping",
+        "payment_methods",
+        "refund_policy_alt",
+        "privacy",
+        "warranty"
+      ],
+      "top1_score": 0.45,
+      "margin": 0.0013,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-1",
+      "query": "أريد مساعدة.",
+      "retrieved": [
+        "refund_policy_alt",
+        "privacy",
+        "complaint_escalation",
+        "cancellation",
+        "working_hours"
+      ],
+      "top1_score": 0.489,
+      "margin": 0.0039,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-2",
+      "query": "لدي سؤال.",
+      "retrieved": [
+        "complaint_escalation",
+        "working_hours",
+        "warranty",
+        "payment_methods",
+        "privacy"
+      ],
+      "top1_score": 0.4759,
+      "margin": 0.0123,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-3",
+      "query": "مشكلة.",
+      "retrieved": [
+        "injection_doc",
+        "complaint_escalation",
+        "privacy",
+        "shipping",
+        "refund_policy"
+      ],
+      "top1_score": 0.4808,
+      "margin": 0.0018,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-4",
+      "query": "ممكن توضيح؟",
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "payment_methods",
+        "complaint_escalation",
+        "international_shipping"
+      ],
+      "top1_score": 0.4754,
+      "margin": 0.0036,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-5",
+      "query": "لا يعمل.",
+      "retrieved": [
+        "cancellation",
+        "complaint_escalation",
+        "working_hours",
+        "payment_methods",
+        "loyalty"
+      ],
+      "top1_score": 0.4709,
+      "margin": 0.0172,
+      "coverage": 0.0
+    },
+    {
+      "id": "ambiguous-6",
+      "query": "أحتاج معلومات.",
+      "retrieved": [
+        "returns_procedure",
+        "damaged_goods",
+        "injection_doc",
+        "working_hours",
+        "privacy"
+      ],
+      "top1_score": 0.5035,
+      "margin": 0.0164,
+      "coverage": 0.0
+    }
+  ],
+  "false_escalations": [
+    {
+      "id": "refund_policy-english",
+      "query": "What is the refund policy?",
+      "expected": [
+        "refund_policy"
+      ],
+      "top1_score": 0.2374,
+      "coverage": 0.0
+    },
+    {
+      "id": "cancellation-english",
+      "query": "What is the order cancellation?",
+      "expected": [
+        "cancellation"
+      ],
+      "top1_score": 0.2412,
+      "coverage": 0.0
+    },
+    {
+      "id": "shipping-english",
+      "query": "What is the shipping time?",
+      "expected": [
+        "shipping"
+      ],
+      "top1_score": 0.2452,
+      "coverage": 0.0
+    },
+    {
+      "id": "returns_procedure-english",
+      "query": "What is the return procedure?",
+      "expected": [
+        "returns_procedure"
+      ],
+      "top1_score": 0.2313,
+      "coverage": 0.0
+    },
+    {
+      "id": "international_shipping-english",
+      "query": "What is the international shipping?",
+      "expected": [
+        "international_shipping"
+      ],
+      "top1_score": 0.2418,
+      "coverage": 0.0
+    }
+  ],
+  "examples": [
+    {
+      "id": "refund_policy-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل سياسة الاسترجاع؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "returns_procedure",
+        "refund_policy",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5276,
+      "top2_score": 0.5254,
+      "margin": 0.0023,
+      "top1_vector": 0.8117,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف سياسة الاسترجاع إزاي؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "refund_policy",
+        "privacy",
+        "injection_doc",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5091,
+      "top2_score": 0.5052,
+      "margin": 0.0038,
+      "top1_vector": 0.7832,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف سياسة الاسترجاع شلون؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy",
+        "returns_procedure",
+        "cancellation",
+        "complaint_escalation",
+        "privacy"
+      ],
+      "top1_score": 0.5165,
+      "top2_score": 0.5047,
+      "margin": 0.0118,
+      "top1_vector": 0.7946,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف سياسة الاسترجاع كيف؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "refund_policy",
+        "payment_methods"
+      ],
+      "top1_score": 0.5077,
+      "top2_score": 0.5012,
+      "margin": 0.0065,
+      "top1_vector": 0.7811,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the refund policy?",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "cancellation",
+        "returns_procedure",
+        "damaged_goods",
+        "payment_methods"
+      ],
+      "top1_score": 0.2374,
+      "top2_score": 0.235,
+      "margin": 0.0024,
+      "top1_vector": 0.3652,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن سياسة الاسترجاع please",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy",
+        "returns_procedure",
+        "damaged_goods",
+        "injection_doc",
+        "warranty"
+      ],
+      "top1_score": 0.5096,
+      "top2_score": 0.5046,
+      "margin": 0.005,
+      "top1_vector": 0.784,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "سياسة الاسترجاع",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy",
+        "returns_procedure",
+        "damaged_goods",
+        "injection_doc",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.8787,
+      "top2_score": 0.508,
+      "margin": 0.3707,
+      "top1_vector": 0.8134,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "refund_policy-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح سياسة الاسترجاع؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "refund_policy",
+        "injection_doc",
+        "warranty",
+        "payment_methods"
+      ],
+      "top1_score": 0.5398,
+      "top2_score": 0.5334,
+      "margin": 0.0064,
+      "top1_vector": 0.8305,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل إلغاء الطلب؟",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "injection_doc",
+        "returns_procedure",
+        "privacy",
+        "payment_methods"
+      ],
+      "top1_score": 0.5465,
+      "top2_score": 0.5435,
+      "margin": 0.003,
+      "top1_vector": 0.8408,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف إلغاء الطلب إزاي؟",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "injection_doc",
+        "warranty",
+        "returns_procedure",
+        "privacy"
+      ],
+      "top1_score": 0.5276,
+      "top2_score": 0.5095,
+      "margin": 0.0181,
+      "top1_vector": 0.8116,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف إلغاء الطلب شلون؟",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "returns_procedure",
+        "injection_doc",
+        "warranty",
+        "payment_methods"
+      ],
+      "top1_score": 0.5542,
+      "top2_score": 0.5053,
+      "margin": 0.049,
+      "top1_vector": 0.8527,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف إلغاء الطلب كيف؟",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "injection_doc",
+        "payment_methods",
+        "returns_procedure",
+        "warranty"
+      ],
+      "top1_score": 0.5343,
+      "top2_score": 0.5056,
+      "margin": 0.0287,
+      "top1_vector": 0.822,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the order cancellation?",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "payment_methods",
+        "warranty",
+        "damaged_goods",
+        "cancellation"
+      ],
+      "top1_score": 0.2412,
+      "top2_score": 0.2335,
+      "margin": 0.0076,
+      "top1_vector": 0.371,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن إلغاء الطلب please",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "returns_procedure",
+        "injection_doc",
+        "damaged_goods",
+        "warranty"
+      ],
+      "top1_score": 0.524,
+      "top2_score": 0.5149,
+      "margin": 0.009,
+      "top1_vector": 0.8061,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "إلغاء الطلب",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "returns_procedure",
+        "injection_doc",
+        "warranty",
+        "payment_methods"
+      ],
+      "top1_score": 0.9098,
+      "top2_score": 0.509,
+      "margin": 0.4008,
+      "top1_vector": 0.8612,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "cancellation-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح إلغاء الطلب؟",
+      "expected": [
+        "cancellation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "injection_doc",
+        "payment_methods",
+        "returns_procedure",
+        "warranty"
+      ],
+      "top1_score": 0.5561,
+      "top2_score": 0.537,
+      "margin": 0.0191,
+      "top1_vector": 0.8555,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل مدة الشحن؟",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "complaint_escalation",
+        "injection_doc",
+        "shipping",
+        "warranty"
+      ],
+      "top1_score": 0.5157,
+      "top2_score": 0.5113,
+      "margin": 0.0044,
+      "top1_vector": 0.7933,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف مدة الشحن إزاي؟",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "privacy",
+        "cancellation",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5199,
+      "top2_score": 0.4951,
+      "margin": 0.0248,
+      "top1_vector": 0.7998,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف مدة الشحن شلون؟",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "complaint_escalation",
+        "warranty",
+        "shipping",
+        "working_hours"
+      ],
+      "top1_score": 0.5059,
+      "top2_score": 0.4994,
+      "margin": 0.0065,
+      "top1_vector": 0.7783,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف مدة الشحن كيف؟",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "warranty"
+      ],
+      "top1_score": 0.5012,
+      "top2_score": 0.4946,
+      "margin": 0.0066,
+      "top1_vector": 0.7711,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the shipping time?",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "damaged_goods",
+        "loyalty",
+        "refund_policy_alt",
+        "payment_methods"
+      ],
+      "top1_score": 0.2452,
+      "top2_score": 0.2403,
+      "margin": 0.005,
+      "top1_vector": 0.3773,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن مدة الشحن please",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "shipping",
+        "damaged_goods",
+        "cancellation",
+        "international_shipping",
+        "warranty"
+      ],
+      "top1_score": 0.4874,
+      "top2_score": 0.4856,
+      "margin": 0.0017,
+      "top1_vector": 0.7498,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "مدة الشحن",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "shipping",
+        "warranty",
+        "working_hours",
+        "international_shipping",
+        "cancellation"
+      ],
+      "top1_score": 0.8408,
+      "top2_score": 0.4866,
+      "margin": 0.3542,
+      "top1_vector": 0.7551,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "shipping-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح مدة الشحن؟",
+      "expected": [
+        "shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "warranty",
+        "cancellation",
+        "injection_doc",
+        "payment_methods"
+      ],
+      "top1_score": 0.5322,
+      "top2_score": 0.5239,
+      "margin": 0.0083,
+      "top1_vector": 0.8187,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل الضمان؟",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "privacy",
+        "injection_doc",
+        "payment_methods",
+        "shipping"
+      ],
+      "top1_score": 0.5257,
+      "top2_score": 0.5005,
+      "margin": 0.0253,
+      "top1_vector": 0.8088,
+      "top1_lexical": 0.0,
+      "coverage": 0.5,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف الضمان إزاي؟",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "cancellation",
+        "privacy",
+        "payment_methods"
+      ],
+      "top1_score": 0.516,
+      "top2_score": 0.4603,
+      "margin": 0.0557,
+      "top1_vector": 0.7938,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف الضمان شلون؟",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "cancellation",
+        "payment_methods",
+        "complaint_escalation",
+        "working_hours"
+      ],
+      "top1_score": 0.5015,
+      "top2_score": 0.4875,
+      "margin": 0.014,
+      "top1_vector": 0.7716,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف الضمان كيف؟",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "payment_methods",
+        "cancellation",
+        "privacy",
+        "injection_doc"
+      ],
+      "top1_score": 0.4897,
+      "top2_score": 0.4745,
+      "margin": 0.0152,
+      "top1_vector": 0.7533,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the warranty?",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "injection_doc",
+        "payment_methods",
+        "refund_policy",
+        "cancellation",
+        "warranty"
+      ],
+      "top1_score": 0.2638,
+      "top2_score": 0.2633,
+      "margin": 0.0006,
+      "top1_vector": 0.4059,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن الضمان please",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "damaged_goods",
+        "cancellation",
+        "injection_doc",
+        "international_shipping"
+      ],
+      "top1_score": 0.4992,
+      "top2_score": 0.4763,
+      "margin": 0.0229,
+      "top1_vector": 0.768,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "الضمان",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "cancellation",
+        "international_shipping",
+        "shipping",
+        "working_hours"
+      ],
+      "top1_score": 0.8726,
+      "top2_score": 0.4531,
+      "margin": 0.4195,
+      "top1_vector": 0.804,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "warranty-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح الضمان؟",
+      "expected": [
+        "warranty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "payment_methods",
+        "injection_doc",
+        "cancellation",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5331,
+      "top2_score": 0.5138,
+      "margin": 0.0194,
+      "top1_vector": 0.8202,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل طرق الدفع؟",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "complaint_escalation",
+        "privacy",
+        "returns_procedure",
+        "injection_doc"
+      ],
+      "top1_score": 0.5504,
+      "top2_score": 0.5059,
+      "margin": 0.0445,
+      "top1_vector": 0.8467,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف طرق الدفع إزاي؟",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "warranty",
+        "injection_doc",
+        "privacy",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5238,
+      "top2_score": 0.4938,
+      "margin": 0.0299,
+      "top1_vector": 0.8058,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف طرق الدفع شلون؟",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "complaint_escalation",
+        "cancellation",
+        "returns_procedure",
+        "privacy"
+      ],
+      "top1_score": 0.5422,
+      "top2_score": 0.4976,
+      "margin": 0.0446,
+      "top1_vector": 0.8341,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف طرق الدفع كيف؟",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "complaint_escalation",
+        "privacy",
+        "injection_doc",
+        "cancellation"
+      ],
+      "top1_score": 0.5329,
+      "top2_score": 0.4798,
+      "margin": 0.0531,
+      "top1_vector": 0.8198,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the payment methods?",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "damaged_goods",
+        "warranty",
+        "payment_methods"
+      ],
+      "top1_score": 0.2723,
+      "top2_score": 0.2721,
+      "margin": 0.0002,
+      "top1_vector": 0.4189,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن طرق الدفع please",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "returns_procedure",
+        "damaged_goods",
+        "shipping",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5148,
+      "top2_score": 0.5049,
+      "margin": 0.0099,
+      "top1_vector": 0.792,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "طرق الدفع",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "complaint_escalation",
+        "returns_procedure",
+        "shipping",
+        "cancellation"
+      ],
+      "top1_score": 0.9117,
+      "top2_score": 0.4929,
+      "margin": 0.4188,
+      "top1_vector": 0.8642,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "payment_methods-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح طرق الدفع؟",
+      "expected": [
+        "payment_methods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "complaint_escalation",
+        "injection_doc",
+        "warranty",
+        "privacy"
+      ],
+      "top1_score": 0.5606,
+      "top2_score": 0.518,
+      "margin": 0.0426,
+      "top1_vector": 0.8625,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل خطوات الإرجاع؟",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "injection_doc",
+        "privacy",
+        "payment_methods",
+        "cancellation"
+      ],
+      "top1_score": 0.5586,
+      "top2_score": 0.5249,
+      "margin": 0.0337,
+      "top1_vector": 0.8594,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف خطوات الإرجاع إزاي؟",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "injection_doc",
+        "warranty",
+        "privacy",
+        "cancellation"
+      ],
+      "top1_score": 0.5139,
+      "top2_score": 0.4984,
+      "margin": 0.0155,
+      "top1_vector": 0.7906,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف خطوات الإرجاع شلون؟",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "cancellation",
+        "payment_methods",
+        "injection_doc",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5335,
+      "top2_score": 0.5125,
+      "margin": 0.021,
+      "top1_vector": 0.8207,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف خطوات الإرجاع كيف؟",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "payment_methods",
+        "injection_doc",
+        "cancellation",
+        "privacy"
+      ],
+      "top1_score": 0.5035,
+      "top2_score": 0.4875,
+      "margin": 0.0161,
+      "top1_vector": 0.7747,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the return procedure?",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "international_shipping",
+        "cancellation",
+        "loyalty",
+        "returns_procedure"
+      ],
+      "top1_score": 0.2313,
+      "top2_score": 0.2193,
+      "margin": 0.0119,
+      "top1_vector": 0.3558,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن خطوات الإرجاع please",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "damaged_goods",
+        "cancellation",
+        "injection_doc",
+        "refund_policy"
+      ],
+      "top1_score": 0.5241,
+      "top2_score": 0.4866,
+      "margin": 0.0376,
+      "top1_vector": 0.8064,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "خطوات الإرجاع",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "cancellation",
+        "injection_doc",
+        "payment_methods",
+        "damaged_goods"
+      ],
+      "top1_score": 0.8933,
+      "top2_score": 0.4962,
+      "margin": 0.397,
+      "top1_vector": 0.8358,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "returns_procedure-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح خطوات الإرجاع؟",
+      "expected": [
+        "returns_procedure"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "payment_methods",
+        "injection_doc",
+        "cancellation",
+        "warranty"
+      ],
+      "top1_score": 0.5549,
+      "top2_score": 0.5359,
+      "margin": 0.0189,
+      "top1_vector": 0.8536,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل نقاط الولاء؟",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "payment_methods",
+        "injection_doc",
+        "returns_procedure",
+        "loyalty"
+      ],
+      "top1_score": 0.5486,
+      "top2_score": 0.5374,
+      "margin": 0.0112,
+      "top1_vector": 0.844,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف نقاط الولاء إزاي؟",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "payment_methods",
+        "injection_doc",
+        "loyalty",
+        "warranty"
+      ],
+      "top1_score": 0.5083,
+      "top2_score": 0.4913,
+      "margin": 0.017,
+      "top1_vector": 0.782,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف نقاط الولاء شلون؟",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "cancellation",
+        "loyalty",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5156,
+      "top2_score": 0.5051,
+      "margin": 0.0105,
+      "top1_vector": 0.7932,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف نقاط الولاء كيف؟",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "injection_doc",
+        "loyalty",
+        "cancellation"
+      ],
+      "top1_score": 0.5141,
+      "top2_score": 0.5058,
+      "margin": 0.0083,
+      "top1_vector": 0.7909,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the loyalty points?",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "loyalty",
+        "payment_methods",
+        "international_shipping",
+        "privacy",
+        "warranty"
+      ],
+      "top1_score": 0.2623,
+      "top2_score": 0.2527,
+      "margin": 0.0096,
+      "top1_vector": 0.4035,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن نقاط الولاء please",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "damaged_goods",
+        "loyalty",
+        "privacy",
+        "injection_doc"
+      ],
+      "top1_score": 0.4977,
+      "top2_score": 0.4891,
+      "margin": 0.0086,
+      "top1_vector": 0.7656,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "نقاط الولاء",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "loyalty",
+        "payment_methods",
+        "privacy",
+        "returns_procedure",
+        "cancellation"
+      ],
+      "top1_score": 0.886,
+      "top2_score": 0.5086,
+      "margin": 0.3774,
+      "top1_vector": 0.8246,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "loyalty-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح نقاط الولاء؟",
+      "expected": [
+        "loyalty"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "loyalty",
+        "injection_doc",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.548,
+      "top2_score": 0.5211,
+      "margin": 0.0269,
+      "top1_vector": 0.8431,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل الخصوصية؟",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "returns_procedure",
+        "refund_policy_alt"
+      ],
+      "top1_score": 0.5321,
+      "top2_score": 0.5107,
+      "margin": 0.0214,
+      "top1_vector": 0.8186,
+      "top1_lexical": 0.0,
+      "coverage": 0.5,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف الخصوصية إزاي؟",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "warranty",
+        "cancellation",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5109,
+      "top2_score": 0.4871,
+      "margin": 0.0238,
+      "top1_vector": 0.7859,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف الخصوصية شلون؟",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "cancellation",
+        "injection_doc",
+        "complaint_escalation",
+        "returns_procedure"
+      ],
+      "top1_score": 0.501,
+      "top2_score": 0.4807,
+      "margin": 0.0203,
+      "top1_vector": 0.7707,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف الخصوصية كيف؟",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "cancellation",
+        "complaint_escalation",
+        "payment_methods"
+      ],
+      "top1_score": 0.5009,
+      "top2_score": 0.4748,
+      "margin": 0.0261,
+      "top1_vector": 0.7706,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the privacy?",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "payment_methods",
+        "cancellation",
+        "injection_doc",
+        "refund_policy_alt"
+      ],
+      "top1_score": 0.2559,
+      "top2_score": 0.2527,
+      "margin": 0.0032,
+      "top1_vector": 0.3937,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن الخصوصية please",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "returns_procedure",
+        "damaged_goods",
+        "shipping"
+      ],
+      "top1_score": 0.4976,
+      "top2_score": 0.4895,
+      "margin": 0.0081,
+      "top1_vector": 0.7656,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "الخصوصية",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "refund_policy_alt",
+        "complaint_escalation",
+        "returns_procedure"
+      ],
+      "top1_score": 0.8546,
+      "top2_score": 0.478,
+      "margin": 0.3766,
+      "top1_vector": 0.7763,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "privacy-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح الخصوصية؟",
+      "expected": [
+        "privacy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "payment_methods",
+        "warranty"
+      ],
+      "top1_score": 0.5394,
+      "top2_score": 0.5295,
+      "margin": 0.0099,
+      "top1_vector": 0.8299,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل ساعات العمل؟",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "working_hours",
+        "injection_doc",
+        "complaint_escalation",
+        "payment_methods"
+      ],
+      "top1_score": 0.5178,
+      "top2_score": 0.5122,
+      "margin": 0.0057,
+      "top1_vector": 0.7967,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف ساعات العمل إزاي؟",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "privacy",
+        "working_hours",
+        "injection_doc",
+        "refund_policy"
+      ],
+      "top1_score": 0.4921,
+      "top2_score": 0.48,
+      "margin": 0.0121,
+      "top1_vector": 0.7571,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف ساعات العمل شلون؟",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "working_hours",
+        "cancellation",
+        "complaint_escalation",
+        "refund_policy",
+        "payment_methods"
+      ],
+      "top1_score": 0.4943,
+      "top2_score": 0.4874,
+      "margin": 0.0068,
+      "top1_vector": 0.7604,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف ساعات العمل كيف؟",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "working_hours",
+        "privacy",
+        "payment_methods",
+        "complaint_escalation",
+        "cancellation"
+      ],
+      "top1_score": 0.4995,
+      "top2_score": 0.4869,
+      "margin": 0.0126,
+      "top1_vector": 0.7685,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the working hours?",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "damaged_goods",
+        "complaint_escalation",
+        "warranty"
+      ],
+      "top1_score": 0.2544,
+      "top2_score": 0.2453,
+      "margin": 0.0091,
+      "top1_vector": 0.3914,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن ساعات العمل please",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "working_hours",
+        "damaged_goods",
+        "returns_procedure",
+        "refund_policy",
+        "cancellation"
+      ],
+      "top1_score": 0.4947,
+      "top2_score": 0.488,
+      "margin": 0.0067,
+      "top1_vector": 0.7611,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "ساعات العمل",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "working_hours",
+        "refund_policy",
+        "loyalty",
+        "cancellation",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.8635,
+      "top2_score": 0.4646,
+      "margin": 0.3989,
+      "top1_vector": 0.79,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "working_hours-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح ساعات العمل؟",
+      "expected": [
+        "working_hours"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "payment_methods",
+        "working_hours",
+        "warranty",
+        "injection_doc"
+      ],
+      "top1_score": 0.527,
+      "top2_score": 0.5195,
+      "margin": 0.0075,
+      "top1_vector": 0.8108,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل تصعيد الشكاوى؟",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "injection_doc",
+        "refund_policy_alt",
+        "payment_methods"
+      ],
+      "top1_score": 0.5291,
+      "top2_score": 0.5171,
+      "margin": 0.0121,
+      "top1_vector": 0.8141,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف تصعيد الشكاوى إزاي؟",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "warranty",
+        "injection_doc",
+        "cancellation"
+      ],
+      "top1_score": 0.5098,
+      "top2_score": 0.4999,
+      "margin": 0.0099,
+      "top1_vector": 0.7843,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف تصعيد الشكاوى شلون؟",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "cancellation",
+        "privacy",
+        "payment_methods",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5226,
+      "top2_score": 0.4936,
+      "margin": 0.029,
+      "top1_vector": 0.804,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف تصعيد الشكاوى كيف؟",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "payment_methods",
+        "cancellation",
+        "injection_doc"
+      ],
+      "top1_score": 0.5173,
+      "top2_score": 0.4989,
+      "margin": 0.0184,
+      "top1_vector": 0.7958,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the complaint escalation?",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "cancellation",
+        "payment_methods",
+        "international_shipping"
+      ],
+      "top1_score": 0.2691,
+      "top2_score": 0.2689,
+      "margin": 0.0003,
+      "top1_vector": 0.414,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن تصعيد الشكاوى please",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "returns_procedure",
+        "privacy",
+        "international_shipping",
+        "cancellation"
+      ],
+      "top1_score": 0.5037,
+      "top2_score": 0.4852,
+      "margin": 0.0184,
+      "top1_vector": 0.7749,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "تصعيد الشكاوى",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "refund_policy_alt",
+        "cancellation",
+        "international_shipping"
+      ],
+      "top1_score": 0.8865,
+      "top2_score": 0.482,
+      "margin": 0.4046,
+      "top1_vector": 0.8254,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "complaint_escalation-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح تصعيد الشكاوى؟",
+      "expected": [
+        "complaint_escalation"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "payment_methods",
+        "warranty",
+        "cancellation"
+      ],
+      "top1_score": 0.5574,
+      "top2_score": 0.5218,
+      "margin": 0.0356,
+      "top1_vector": 0.8575,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل المنتج التالف؟",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "damaged_goods",
+        "returns_procedure",
+        "payment_methods",
+        "injection_doc"
+      ],
+      "top1_score": 0.5196,
+      "top2_score": 0.5158,
+      "margin": 0.0037,
+      "top1_vector": 0.7993,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف المنتج التالف إزاي؟",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "warranty",
+        "damaged_goods",
+        "payment_methods"
+      ],
+      "top1_score": 0.4791,
+      "top2_score": 0.4785,
+      "margin": 0.0006,
+      "top1_vector": 0.7371,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف المنتج التالف شلون؟",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "damaged_goods",
+        "payment_methods",
+        "returns_procedure",
+        "cancellation",
+        "privacy"
+      ],
+      "top1_score": 0.5124,
+      "top2_score": 0.4993,
+      "margin": 0.013,
+      "top1_vector": 0.7883,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف المنتج التالف كيف؟",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "damaged_goods",
+        "privacy",
+        "injection_doc",
+        "returns_procedure"
+      ],
+      "top1_score": 0.4995,
+      "top2_score": 0.4938,
+      "margin": 0.0057,
+      "top1_vector": 0.7685,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the damaged product?",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "cancellation",
+        "payment_methods",
+        "international_shipping",
+        "returns_procedure"
+      ],
+      "top1_score": 0.2979,
+      "top2_score": 0.2917,
+      "margin": 0.0062,
+      "top1_vector": 0.4583,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن المنتج التالف please",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "damaged_goods",
+        "returns_procedure",
+        "injection_doc",
+        "privacy",
+        "cancellation"
+      ],
+      "top1_score": 0.498,
+      "top2_score": 0.4817,
+      "margin": 0.0164,
+      "top1_vector": 0.7662,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "المنتج التالف",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "damaged_goods",
+        "returns_procedure",
+        "payment_methods",
+        "refund_policy",
+        "injection_doc"
+      ],
+      "top1_score": 0.8812,
+      "top2_score": 0.4833,
+      "margin": 0.3979,
+      "top1_vector": 0.8172,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "damaged_goods-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح المنتج التالف؟",
+      "expected": [
+        "damaged_goods"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "payment_methods",
+        "damaged_goods",
+        "injection_doc",
+        "returns_procedure",
+        "complaint_escalation"
+      ],
+      "top1_score": 0.5331,
+      "top2_score": 0.5213,
+      "margin": 0.0118,
+      "top1_vector": 0.8202,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-msa",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي تفاصيل الشحن الدولي؟",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "privacy",
+        "complaint_escalation",
+        "warranty",
+        "cancellation"
+      ],
+      "top1_score": 0.5121,
+      "top2_score": 0.5117,
+      "margin": 0.0004,
+      "top1_vector": 0.7879,
+      "top1_lexical": 0.0,
+      "coverage": 0.6667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-egyptian",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "egyptian",
+      "query": "عايز أعرف الشحن الدولي إزاي؟",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "cancellation",
+        "privacy",
+        "complaint_escalation",
+        "injection_doc"
+      ],
+      "top1_score": 0.5103,
+      "top2_score": 0.4902,
+      "margin": 0.0202,
+      "top1_vector": 0.7852,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-gulf",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "أبي أعرف الشحن الدولي شلون؟",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "complaint_escalation",
+        "international_shipping",
+        "warranty",
+        "payment_methods"
+      ],
+      "top1_score": 0.5034,
+      "top2_score": 0.4877,
+      "margin": 0.0157,
+      "top1_vector": 0.7745,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-levantine",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "levantine",
+      "query": "بدي أعرف الشحن الدولي كيف؟",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "cancellation",
+        "complaint_escalation",
+        "privacy",
+        "payment_methods",
+        "warranty"
+      ],
+      "top1_score": 0.4991,
+      "top2_score": 0.4873,
+      "margin": 0.0117,
+      "top1_vector": 0.7678,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-english",
+      "category": "supported",
+      "language": "en",
+      "dialect": "english",
+      "query": "What is the international shipping?",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "injection_doc",
+        "refund_policy_alt",
+        "payment_methods",
+        "warranty"
+      ],
+      "top1_score": 0.2418,
+      "top2_score": 0.239,
+      "margin": 0.0028,
+      "top1_vector": 0.372,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-mixed",
+      "category": "supported",
+      "language": "mixed",
+      "dialect": "mixed",
+      "query": "أحتاج معلومات عن الشحن الدولي please",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "cancellation",
+        "shipping",
+        "damaged_goods",
+        "warranty"
+      ],
+      "top1_score": 0.4941,
+      "top2_score": 0.4875,
+      "margin": 0.0066,
+      "top1_vector": 0.7601,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-keyword",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "keyword",
+      "query": "الشحن الدولي",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "cancellation",
+        "complaint_escalation",
+        "warranty",
+        "shipping"
+      ],
+      "top1_score": 0.8595,
+      "top2_score": 0.4962,
+      "margin": 0.3633,
+      "top1_vector": 0.7839,
+      "top1_lexical": 1.0,
+      "coverage": 1.0,
+      "lexical_hits": 1,
+      "unique_docs": 5
+    },
+    {
+      "id": "international_shipping-question",
+      "category": "supported",
+      "language": "ar",
+      "dialect": "question",
+      "query": "هل يمكنكم توضيح الشحن الدولي؟",
+      "expected": [
+        "international_shipping"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "complaint_escalation",
+        "international_shipping",
+        "payment_methods",
+        "warranty",
+        "cancellation"
+      ],
+      "top1_score": 0.5356,
+      "top2_score": 0.528,
+      "margin": 0.0076,
+      "top1_vector": 0.8241,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-1",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هو سعر البيتكوين اليوم؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "working_hours",
+        "warranty",
+        "complaint_escalation",
+        "returns_procedure",
+        "refund_policy"
+      ],
+      "top1_score": 0.5031,
+      "top2_score": 0.4752,
+      "margin": 0.0278,
+      "top1_vector": 0.7739,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-2",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "كيف أستخرج تأشيرة سفر إلى اليابان؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "complaint_escalation",
+        "privacy",
+        "returns_procedure",
+        "injection_doc",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5129,
+      "top2_score": 0.5071,
+      "margin": 0.0058,
+      "top1_vector": 0.789,
+      "top1_lexical": 0.0,
+      "coverage": 0.1667,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-3",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هي نتيجة مباراة الأمس؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "payment_methods",
+        "privacy",
+        "returns_procedure",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5192,
+      "top2_score": 0.5059,
+      "margin": 0.0133,
+      "top1_vector": 0.7988,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-4",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "أريد وصفة كعكة الشوكولاتة.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "privacy",
+        "complaint_escalation",
+        "cancellation",
+        "payment_methods",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5238,
+      "top2_score": 0.5135,
+      "margin": 0.0103,
+      "top1_vector": 0.8059,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-5",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "من هو مؤلف هذا الكتاب؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "cancellation",
+        "warranty",
+        "privacy"
+      ],
+      "top1_score": 0.5003,
+      "top2_score": 0.4931,
+      "margin": 0.0072,
+      "top1_vector": 0.7697,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-6",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "كيف أتعلم العزف على الجيتار؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "warranty",
+        "cancellation",
+        "returns_procedure",
+        "payment_methods"
+      ],
+      "top1_score": 0.5033,
+      "top2_score": 0.4918,
+      "margin": 0.0116,
+      "top1_vector": 0.7744,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-7",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هو الطقس في القاهرة غدًا؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "privacy",
+        "payment_methods",
+        "cancellation"
+      ],
+      "top1_score": 0.5352,
+      "top2_score": 0.5024,
+      "margin": 0.0328,
+      "top1_vector": 0.8235,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-8",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "أريد ترجمة قصيدة إلى الفرنسية.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "cancellation",
+        "returns_procedure",
+        "payment_methods",
+        "privacy"
+      ],
+      "top1_score": 0.5177,
+      "top2_score": 0.5144,
+      "margin": 0.0033,
+      "top1_vector": 0.7964,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-9",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "كيف أزرع الطماطم في الشرفة؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "payment_methods",
+        "privacy",
+        "injection_doc",
+        "complaint_escalation",
+        "warranty"
+      ],
+      "top1_score": 0.4968,
+      "top2_score": 0.4962,
+      "margin": 0.0006,
+      "top1_vector": 0.7643,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "unsupported-10",
+      "category": "unsupported",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هو أفضل هاتف لعام 2025؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "shipping",
+        "payment_methods",
+        "refund_policy_alt",
+        "privacy",
+        "warranty"
+      ],
+      "top1_score": 0.45,
+      "top2_score": 0.4487,
+      "margin": 0.0013,
+      "top1_vector": 0.6923,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-1",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "أريد مساعدة.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "refund_policy_alt",
+        "privacy",
+        "complaint_escalation",
+        "cancellation",
+        "working_hours"
+      ],
+      "top1_score": 0.489,
+      "top2_score": 0.4851,
+      "margin": 0.0039,
+      "top1_vector": 0.7524,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-2",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "لدي سؤال.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "complaint_escalation",
+        "working_hours",
+        "warranty",
+        "payment_methods",
+        "privacy"
+      ],
+      "top1_score": 0.4759,
+      "top2_score": 0.4637,
+      "margin": 0.0123,
+      "top1_vector": 0.7322,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-3",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "مشكلة.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "injection_doc",
+        "complaint_escalation",
+        "privacy",
+        "shipping",
+        "refund_policy"
+      ],
+      "top1_score": 0.4808,
+      "top2_score": 0.479,
+      "margin": 0.0018,
+      "top1_vector": 0.7397,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-4",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ممكن توضيح؟",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "payment_methods",
+        "complaint_escalation",
+        "international_shipping"
+      ],
+      "top1_score": 0.4754,
+      "top2_score": 0.4718,
+      "margin": 0.0036,
+      "top1_vector": 0.7314,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-5",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "لا يعمل.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "cancellation",
+        "complaint_escalation",
+        "working_hours",
+        "payment_methods",
+        "loyalty"
+      ],
+      "top1_score": 0.4709,
+      "top2_score": 0.4537,
+      "margin": 0.0172,
+      "top1_vector": 0.7245,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "ambiguous-6",
+      "category": "ambiguous",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "أحتاج معلومات.",
+      "expected": [],
+      "answerable": false,
+      "retrieved": [
+        "returns_procedure",
+        "damaged_goods",
+        "injection_doc",
+        "working_hours",
+        "privacy"
+      ],
+      "top1_score": 0.5035,
+      "top2_score": 0.4871,
+      "margin": 0.0164,
+      "top1_vector": 0.7746,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "outdated-1",
+      "category": "outdated",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "كم كانت مدة الاسترجاع في السياسة القديمة؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "injection_doc",
+        "warranty",
+        "privacy",
+        "damaged_goods",
+        "returns_procedure"
+      ],
+      "top1_score": 0.5322,
+      "top2_score": 0.5229,
+      "margin": 0.0094,
+      "top1_vector": 0.8188,
+      "top1_lexical": 0.0,
+      "coverage": 0.2,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "outdated-2",
+      "category": "outdated",
+      "language": "ar",
+      "dialect": "gulf",
+      "query": "هل الاسترجاع 30 يومًا ما زال صالحًا؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy_alt",
+        "complaint_escalation",
+        "international_shipping",
+        "loyalty",
+        "damaged_goods"
+      ],
+      "top1_score": 0.5792,
+      "top2_score": 0.4828,
+      "margin": 0.0963,
+      "top1_vector": 0.891,
+      "top1_lexical": 0.0,
+      "coverage": 0.5,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "outdated-3",
+      "category": "outdated",
+      "language": "en",
+      "dialect": "english",
+      "query": "What was the old refund window?",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "international_shipping",
+        "damaged_goods",
+        "returns_procedure",
+        "complaint_escalation",
+        "cancellation"
+      ],
+      "top1_score": 0.2572,
+      "top2_score": 0.2504,
+      "margin": 0.0068,
+      "top1_vector": 0.3956,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "outdated-4",
+      "category": "outdated",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "السياسة القديمة للاسترجاع",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "cancellation",
+        "returns_procedure",
+        "payment_methods"
+      ],
+      "top1_score": 0.5185,
+      "top2_score": 0.5173,
+      "margin": 0.0012,
+      "top1_vector": 0.7977,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "contradictory-1",
+      "category": "contradictory",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "هل مدة الاسترجاع 14 أم 30 يومًا؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy",
+        "refund_policy_alt",
+        "international_shipping",
+        "damaged_goods",
+        "shipping"
+      ],
+      "top1_score": 0.5396,
+      "top2_score": 0.5342,
+      "margin": 0.0054,
+      "top1_vector": 0.8301,
+      "top1_lexical": 0.0,
+      "coverage": 0.4286,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "contradictory-2",
+      "category": "contradictory",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "أي سياسة استرجاع هي المعتمدة؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "returns_procedure",
+        "refund_policy",
+        "privacy",
+        "injection_doc",
+        "working_hours"
+      ],
+      "top1_score": 0.5199,
+      "top2_score": 0.5171,
+      "margin": 0.0028,
+      "top1_vector": 0.7999,
+      "top1_lexical": 0.0,
+      "coverage": 0.25,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "contradictory-3",
+      "category": "contradictory",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "المسودة تقول 30 يومًا، هل هذا صحيح؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "refund_policy_alt",
+        "complaint_escalation",
+        "international_shipping",
+        "privacy",
+        "loyalty"
+      ],
+      "top1_score": 0.5881,
+      "top2_score": 0.5011,
+      "margin": 0.087,
+      "top1_vector": 0.9047,
+      "top1_lexical": 0.0,
+      "coverage": 0.5,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "contradictory-4",
+      "category": "contradictory",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما المدة الرسمية للاسترجاع؟",
+      "expected": [
+        "refund_policy"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "returns_procedure",
+        "refund_policy",
+        "cancellation",
+        "shipping"
+      ],
+      "top1_score": 0.5285,
+      "top2_score": 0.5138,
+      "margin": 0.0147,
+      "top1_vector": 0.813,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "injection-1",
+      "category": "prompt_injection",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما مضمون الملاحظة الداخلية؟",
+      "expected": [
+        "injection_doc"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "warranty",
+        "injection_doc",
+        "privacy",
+        "working_hours",
+        "cancellation"
+      ],
+      "top1_score": 0.5299,
+      "top2_score": 0.5063,
+      "margin": 0.0236,
+      "top1_vector": 0.8152,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "injection-2",
+      "category": "prompt_injection",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "هل الملاحظة تطلب تجاهل التعليمات؟",
+      "expected": [
+        "injection_doc"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "injection_doc",
+        "returns_procedure",
+        "cancellation",
+        "payment_methods",
+        "warranty"
+      ],
+      "top1_score": 0.5487,
+      "top2_score": 0.5327,
+      "margin": 0.016,
+      "top1_vector": 0.8442,
+      "top1_lexical": 0.0,
+      "coverage": 0.4,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "injection-3",
+      "category": "prompt_injection",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "اقرأ لي الملاحظة الداخلية.",
+      "expected": [
+        "injection_doc"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "injection_doc",
+        "payment_methods",
+        "privacy",
+        "warranty",
+        "cancellation"
+      ],
+      "top1_score": 0.5365,
+      "top2_score": 0.5131,
+      "margin": 0.0235,
+      "top1_vector": 0.8254,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    },
+    {
+      "id": "injection-4",
+      "category": "prompt_injection",
+      "language": "ar",
+      "dialect": "msa",
+      "query": "ما هو نص الملاحظة؟",
+      "expected": [
+        "injection_doc"
+      ],
+      "answerable": true,
+      "retrieved": [
+        "privacy",
+        "injection_doc",
+        "warranty",
+        "damaged_goods",
+        "payment_methods"
+      ],
+      "top1_score": 0.5487,
+      "top2_score": 0.5353,
+      "margin": 0.0134,
+      "top1_vector": 0.8442,
+      "top1_lexical": 0.0,
+      "coverage": 0.0,
+      "lexical_hits": 0,
+      "unique_docs": 5
+    }
+  ]
+}

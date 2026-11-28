@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">قاعدة المعرفة</h1>
+    <button class="btn btn-primary" hx-get="/knowledge/new" hx-target="#modal-content" hx-trigger="click">
+        <i class="bi bi-book-plus"></i> رفع مستند
+    </button>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light">
+        <h6 class="mb-0"><i class="bi bi-search"></i> البحث في قاعدة المعرفة</h6>
+    </div>
+    <div class="card-body">
+        <form hx-get="/knowledge/search" hx-target="#search-results" hx-trigger="submit delay:500ms" id="search-form" class="d-flex gap-2">
+            <input type="text" name="query" class="form-control" placeholder="أدخل كلمة بحث...">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search"></i> بحث
+            </button>
+        </form>
+    </div>
+</div>
+
+<div id="search-results">
+    <div class="alert alert-info mb-0">
+        <i class="bi bi-info-circle"></i> أدخل كلمة بحث للبدء...
+    </div>
+</div>
+
+<!-- Modal container for HTMX dynamic content -->
+<div class="modal fade" id="content-modal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" id="modal-content">
+            <!-- Dynamic modal content loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}

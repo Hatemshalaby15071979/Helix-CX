@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row align-items-start">
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0"><i class="bi bi-chat-dots"></i> المحادثات الأخيرة</h5>
+            </div>
+            <div class="card-body">
+                {% if conversations %}
+                <div class="list-group list-group-flush">
+                    {% for conversation in conversations %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ conversation.summary or conversation.channel or 'محادثة' }}</strong>
+                            <span class="badge bg-secondary">{{ conversation.status }}</span>
+                        </div>
+                        <small class="text-muted">
+                            {{ conversation.language }} · {{ conversation.started_at }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-chat-quote display-4 mb-2"></i>
+                    <p class="mb-0">لا توجد محادثات حديثة</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0"><i class="bi bi-lightning"></i> إجراءات سريعة</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary w-100" hx-get="/customers/new" hx-target="#modal-content" hx-trigger="click">
+                        <i class="bi bi-person-plus"></i> عميل جديد
+                    </button>
+                    <button class="btn btn-outline-success w-100" hx-get="/knowledge/new" hx-target="#modal-content" hx-trigger="click">
+                        <i class="bi bi-book-plus"></i> رفع مستند
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Generic Modal -->
+<div class="modal fade" id="content-modal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" id="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalLabel">Loading...</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="modal-body">
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

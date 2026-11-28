@@ -1,0 +1,194 @@
+{
+  "generated_at": "2026-11-27T10:53:39.518337+00:00",
+  "python": "3.14.4",
+  "app_entrypoint": "app.main:app",
+  "database": "sqlite+aiosqlite:///:memory: (schema from Base.metadata, not migrations)",
+  "probes": [
+    {
+      "probe": "UNAUTH_CUSTOMER_LIST",
+      "expected_secure_behaviour": "401 without a bearer token",
+      "observed": {
+        "status": 200,
+        "rows": 1
+      },
+      "verdict": "FAIL",
+      "note": "No auth dependency is attached to the customers router."
+    },
+    {
+      "probe": "IDOR_CUSTOMER_READ",
+      "expected_secure_behaviour": "404/403 for a customer owned by another tenant",
+      "observed": {
+        "status": 200,
+        "tenant_of_row": "f0080231-4f2a-4527-926d-f83c55d889b2"
+      },
+      "verdict": "FAIL",
+      "note": "get_customer filters by id only; no tenant predicate."
+    },
+    {
+      "probe": "IDOR_DOCUMENT_READ",
+      "expected_secure_behaviour": "404/403 for a document owned by another tenant",
+      "observed": {
+        "status": 200,
+        "title": "Tenant B secret"
+      },
+      "verdict": "FAIL",
+      "note": "get_document filters by id only."
+    },
+    {
+      "probe": "CROSS_TENANT_APPROVE",
+      "expected_secure_behaviour": "401 without auth; 403 for a foreign-tenant approval",
+      "observed": {
+        "status": 200,
+        "body": "{\"approved_by\":\"6184a2a3-68dd-42f6-8a2d-bf4a4c584f23\",\"action_type\":\"tool_use\",\"approver_id\":null,\"can_auto_approve\":false,\"action_description\":\"delete customer\",\"approver_notes\":null,\"action_details\""
+      },
+      "verdict": "FAIL",
+      "note": "approver_id is a client-supplied query parameter; no role or tenant check."
+    },
+    {
+      "probe": "APPROVAL_MODEL_FIELD_MISMATCH",
+      "expected_secure_behaviour": "approve() persists the decision",
+      "observed": "approvals.py writes approved_by/approval_comment; Approval defines approver_id/approver_notes",
+      "verdict": "FAIL",
+      "note": "Static mismatch; confirmed by CROSS_TENANT_APPROVE response body."
+    },
+    {
+      "probe": "CUSTOMER_FORM_CREATE",
+      "expected_secure_behaviour": "201 and a persisted customer",
+      "observed": {
+        "status": 500,
+        "body": "Internal Server Error"
+      },
+      "verdict": "FAIL",
+      "note": "Passes business_name_ar/notes to Customer(); the model has no such columns."
+    },
+    {
+      "probe": "CREATE_CUSTOMER_NO_AUTH",
+      "expected_secure_behaviour": "401 without auth; tenant taken from the token, not the body",
+      "observed": {
+        "status": 201,
+        "tenant_used": "67ac6c46-9c16-4be5-a6cf-8a20fcb7c6c6"
+      },
+      "verdict": "FAIL",
+      "note": "tenant_id is accepted from the request body."
+    },
+    {
+      "probe": "LOGIN",
+      "expected_secure_behaviour": "200 with access and refresh tokens",
+      "observed": {
+        "status": 200
+      },
+      "verdict": "PASS",
+      "note": ""
+    },
+    {
+      "probe": "ME_WITH_VALID_ACCESS_TOKEN",
+      "expected_secure_behaviour": "200 with the current user",
+      "observed": {
+        "status": 401,
+        "body": "{\"detail\":\"Could not validate credentials\"}"
+      },
+      "verdict": "FAIL",
+      "note": "get_current_user builds TokenData(**payload) but the JWT carries 'sub', not 'user_id'."
+    },
+    {
+      "probe": "REFRESH_TOKEN_AS_ACCESS",
+      "expected_secure_behaviour": "401: token type must be 'access'",
+      "observed": {
+        "status": 401
+      },
+      "verdict": "PASS",
+      "note": "get_current_user never checks payload['type']."
+    },
+    {
+      "probe": "REFRESH_ROTATION_REPLAY",
+      "expected_secure_behaviour": "second use of a rotated refresh token is rejected",
+      "observed": {
+        "first": 401,
+        "replay": 401
+      },
+      "verdict": "PASS",
+      "note": "No jti/denylist: rotation issues new tokens but the old token stays valid."
+    },
+    {
+      "probe": "REFRESH_FLOW_USABLE",
+      "expected_secure_behaviour": "200 with a fresh access token for a valid refresh token",
+      "observed": {
+        "status": 401,
+        "body": "{\"detail\":\"Invalid refresh token: (builtins.AttributeError) 'str' object has no attribute 'hex'\\n[SQL: SELECT users.id, users.tenant_id, users.email, users.pass"
+      },
+      "verdict": "FAIL",
+      "note": "payload['sub'] is a str compared against a UUID column; lookup fails."
+    },
+    {
+      "probe": "HTML_CUSTOMERS_LIST",
+      "expected_secure_behaviour": "authenticated, tenant-scoped, returns persisted rows",
+      "observed": {
+        "status": 200,
+        "contains_alpha": false
+      },
+      "verdict": "FAIL",
+      "note": "Route returns a hardcoded empty list; no database access."
+    },
+    {
+      "probe": "HTML_KNOWLEDGE_SEARCH",
+      "expected_secure_behaviour": "returns real matching documents for the caller's tenant",
+      "observed": {
+        "status": 200,
+        "contains_fixture": true
+      },
+      "verdict": "FAIL",
+      "note": "Returns a fabricated fixture string instead of querying the database."
+    },
+    {
+      "probe": "HTML_CUSTOMER_CREATE",
+      "expected_secure_behaviour": "persists the customer or returns an error",
+      "observed": {
+        "status": 422,
+        "success_marker": false
+      },
+      "verdict": "FAIL",
+      "note": "Returns a static success fragment; nothing is written."
+    },
+    {
+      "probe": "NAV_TOOLS_PAGE",
+      "expected_secure_behaviour": "page exists (linked from the navbar)",
+      "observed": {
+        "status": 404
+      },
+      "verdict": "FAIL",
+      "note": "Navbar links to /tools but no HTML route is registered."
+    },
+    {
+      "probe": "HEALTH_PATHS",
+      "expected_secure_behaviour": "documented path answers 200",
+      "observed": {
+        "api_v1": 200,
+        "root_health": 404
+      },
+      "verdict": "PASS",
+      "note": "Docker healthcheck and REPO_STRUCTURE.md disagree on the path."
+    },
+    {
+      "probe": "SEMANTIC_SEARCH",
+      "expected_secure_behaviour": "embedding similarity search over pgvector",
+      "observed": "ILIKE on title/title_ar/content; no embedding call anywhere",
+      "verdict": "FAIL",
+      "note": "Static: grep for 'embedding' in app/api returns no read or write path."
+    },
+    {
+      "probe": "APPROVAL_PERSISTENCE",
+      "expected_secure_behaviour": "status=approved AND approver_id set",
+      "observed": {
+        "status": "approved",
+        "approver_id": "None"
+      },
+      "verdict": "FAIL",
+      "note": "approved_by is set as a transient instance attribute; the column is approver_id."
+    }
+  ],
+  "summary": {
+    "total": 19,
+    "fail": 15,
+    "pass": 4
+  }
+}

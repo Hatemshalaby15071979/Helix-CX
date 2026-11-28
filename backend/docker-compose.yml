@@ -1,0 +1,123 @@
+# Arabic ECC Backend - Docker Compose
+# Usage: docker-compose up -d
+# Env vars: Set in .env file or override with environment:
+
+version: "3.8"
+
+services:
+  # Database with pgvector extension for RAG
+  db:
+    image: pgvector/pgvector:15-pg15
+    container_name: arabic-ecc-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ecc_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecc_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-arabic_ecc}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ecc_admin} -d ${POSTGRES_DB:-arabic_ecc}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecc-network
+    restart: unless-stopped
+
+  # Backend API server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arabic-ecc-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecc_admin}:${POSTGRES_PASSWORD:-ecc_secure_password}@db:5432/${POSTGRES_DB:-arabic_ecc}
+      # Security
+      SECRET_KEY: ${SECRET_KEY:-change-this-in-production}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_MINUTES: ${REFRESH_TOKEN_EXPIRE_MINUTES:-10080}
+      # Ollama LLM
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+      # Environment
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-true}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app:ro
+      - ./logs:/app/logs
+    networks:
+      - ecc-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis cache for sessions and rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: arabic-ecc-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - ecc-network
+    restart: unless-stopped
+
+  # Ollama LLM inference server
+  ollama:
+    image: ollama/ollama:latest
+    container_name: arabic-ecc-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ecc-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Optional: pgAdmin for database administration
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: arabic-ecc-pgadmin
+    depends_on:
+      - db
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@arabic-ecc.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - ecc-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  ollama_models:
+  pgadmin_data:
+
+networks:
+  ecc-network:
+    driver: bridge

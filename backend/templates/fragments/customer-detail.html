@@ -1,0 +1,14 @@
+<div class="modal-header bg-primary text-white">
+    <h5 class="modal-title mb-0"><i class="bi bi-person"></i> {{ customer.business_name or customer.name or 'عميل' }}</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">الاسم</dt><dd class="col-sm-8">{{ customer.name or 'غير متوفر' }}</dd>
+        <dt class="col-sm-4">الاسم التجاري</dt><dd class="col-sm-8">{{ customer.business_name or 'غير متوفر' }}</dd>
+        <dt class="col-sm-4">البريد</dt><dd class="col-sm-8">{{ customer.email or 'غير متوفر' }}</dd>
+        <dt class="col-sm-4">الهاتف</dt><dd class="col-sm-8">{{ customer.phone or 'غير متوفر' }}</dd>
+        <dt class="col-sm-4">النوع</dt><dd class="col-sm-8">{{ customer.customer_type }}</dd>
+        <dt class="col-sm-4">الحالة</dt><dd class="col-sm-8">{{ customer.status }}</dd>
+    </dl>
+</div>

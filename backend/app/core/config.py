@@ -1,0 +1,175 @@
+"""Application configuration using Pydantic Settings."""
+
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# A value that must never reach production. Anything shorter than 32 characters
+# is also rejected there: HS256 keys below that size are brute-forceable.
+PLACEHOLDER_SECRETS = frozenset(
+    {
+        "change-this-in-production",
+        "changeme",
+        "secret",
+        "secret-key",
+        "your-secret-key",
+    }
+)
+MIN_SECRET_LENGTH = 32
+
+
+class Settings(BaseSettings):
+    """Application settings."""
+
+    model_config = SettingsConfigDict(
+        case_sensitive=False,
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
+    # Database
+    DATABASE_URL: str = Field(
+        default="postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp",
+        description="PostgreSQL database URL",
+    )
+
+    # Redis
+    REDIS_URL: str = Field(
+        default="redis://localhost:6379/0",
+        description="Redis URL for caching and sessions",
+    )
+
+    # Ollama LLM
+    OLLAMA_BASE_URL: str = Field(
+        default="http://localhost:11434",
+        description="Ollama base URL for local LLM inference",
+    )
+    EMBEDDING_MODEL: str = Field(
+        default="nomic-embed-text:latest", description="Embedding model name"
+    )
+    # The chat model must exist on the provider: without it every answer
+    # attempt ends in ``provider_unavailable``. The default names the model
+    # that is actually pulled in this deployment (qwen3.5, 9B, Arabic-capable,
+    # 768-dim compatible with the embedding side's context). Verified against
+    # the running provider on 2026-11-27.
+    CHAT_MODEL: str = Field(
+        default="qwen3.5:9b-heretic", description="Chat model name"
+    )
+    CHAT_PROBE_ON_STARTUP: bool = Field(
+        default=True,
+        description="Verify the chat model is present on the provider at startup",
+    )
+
+    # Embeddings
+    # 768 is the measured output size of nomic-embed-text:latest (nomic-bert,
+    # 137M params, F16). Verified against the running provider on 2026-11-27:
+    # scripts/audit/evidence/embedding_provider_probe.json
+    EMBEDDING_DIMENSIONS: int = Field(
+        default=768,
+        description="Output dimensionality of EMBEDDING_MODEL; must match every vector column",
+    )
+    EMBEDDING_TIMEOUT_SECONDS: float = Field(
+        default=60.0, description="Per-request timeout for the embedding provider"
+    )
+    EMBEDDING_BATCH_SIZE: int = Field(
+        default=16, description="Number of texts sent per embedding request"
+    )
+    EMBEDDING_NORM_TOLERANCE: float = Field(
+        default=1e-3,
+        description="Allowed deviation from unit L2 norm before the client normalises explicitly",
+    )
+    EMBEDDING_PROBE_ON_STARTUP: bool = Field(
+        default=True,
+        description="Verify provider dimensionality at startup and refuse to run on mismatch",
+    )
+
+    # Security
+    SECRET_KEY: str = Field(
+        default="change-this-in-production", description="Secret key for JWT signing"
+    )
+    JWT_ALGORITHM: str = Field(default="HS256", description="JWT signing algorithm")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(
+        default=30, description="Access token expiration in minutes"
+    )
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(
+        default=7, description="Refresh token expiration in days"
+    )
+
+    # Brute-force protection
+    MAX_FAILED_LOGINS: int = Field(
+        default=5, description="Failed attempts before an account is locked"
+    )
+    LOCKOUT_MINUTES: int = Field(default=15, description="Lockout duration in minutes")
+
+    # Tenant
+    DEFAULT_TENANT_ID: str | None = Field(
+        default=None, description="Default tenant ID for single-tenant mode"
+    )
+
+    # Environment
+    ENVIRONMENT: str = Field(
+        default="development",
+        description="Environment (development, staging, production)",
+    )
+    DEBUG: bool = Field(default=True, description="Debug mode")
+
+    # API
+    API_V1_STR: str = "/api/v1"
+    PROJECT_NAME: str = "AICCP"
+
+    # CORS
+    BACKEND_CORS_ORIGINS: list[str] = [
+        "http://localhost",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8000",
+    ]
+
+    # Server
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() == "production"
+
+    @field_validator("JWT_ALGORITHM")
+    @classmethod
+    def _reject_alg_none(cls, value: str) -> str:
+        # "none" would accept unsigned tokens; only HMAC algorithms are allowed.
+        if value.lower() not in {"hs256", "hs384", "hs512"}:
+            raise ValueError("JWT_ALGORITHM must be one of HS256, HS384, HS512")
+        return value.upper()
+
+    @field_validator("EMBEDDING_DIMENSIONS")
+    @classmethod
+    def _positive_dimensions(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("EMBEDDING_DIMENSIONS must be positive")
+        return value
+
+    @model_validator(mode="after")
+    def _production_guardrails(self) -> "Settings":
+        """Refuse to start production with development defaults.
+
+        These are the settings that turn a demo into an incident: a guessable
+        signing key, wildcard CORS, or debug tracebacks in HTTP responses.
+        """
+        if not self.is_production:
+            return self
+
+        if self.SECRET_KEY.strip().lower() in PLACEHOLDER_SECRETS:
+            raise ValueError(
+                "SECRET_KEY is a placeholder; set a unique value before running in production"
+            )
+        if len(self.SECRET_KEY) < MIN_SECRET_LENGTH:
+            raise ValueError(
+                f"SECRET_KEY must be at least {MIN_SECRET_LENGTH} characters in production"
+            )
+        if "*" in self.BACKEND_CORS_ORIGINS:
+            raise ValueError("BACKEND_CORS_ORIGINS must not contain '*' in production")
+        if self.DEBUG:
+            raise ValueError("DEBUG must be false in production")
+        return self
+
+
+settings = Settings()

@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-11-27T11:04:21.865493+00:00",
+  "dsn": "postgresql://postgres:***@127.0.0.1:5433/helix",
+  "expected_dimensions": 768,
+  "pgvector_version": "0.8.7",
+  "postgres_version": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu",
+  "inserted": 4,
+  "insert_dimensions": 768,
+  "ranking": {
+    "ar_refund_query": [
+      {
+        "id": "ar_refund",
+        "cosine_similarity": 0.8021
+      },
+      {
+        "id": "ar_shipping",
+        "cosine_similarity": 0.6758
+      },
+      {
+        "id": "en_shipping",
+        "cosine_similarity": 0.3823
+      }
+    ],
+    "en_shipping_query": [
+      {
+        "id": "en_shipping",
+        "cosine_similarity": 0.7525
+      },
+      {
+        "id": "en_refund",
+        "cosine_similarity": 0.5513
+      },
+      {
+        "id": "ar_shipping",
+        "cosine_similarity": 0.3662
+      }
+    ],
+    "ar_dialect_query": [
+      {
+        "id": "ar_refund",
+        "cosine_similarity": 0.771
+      },
+      {
+        "id": "ar_shipping",
+        "cosine_similarity": 0.7515
+      },
+      {
+        "id": "en_refund",
+        "cosine_similarity": 0.384
+      }
+    ]
+  },
+  "wrong_dimension_rejected": true,
+  "wrong_dimension_error": "expected 1024 dimensions, not 768",
+  "recall_top1_correct": {
+    "ar_refund_query": true,
+    "en_shipping_query": true,
+    "ar_dialect_query": true
+  },
+  "status": "MEASURED"
+}

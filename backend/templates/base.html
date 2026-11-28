@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helix-CX - Arabic Enterprise Contact Centre AI Platform</title>
+    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+    <!-- Toast notification container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="notification-toast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-headset-microphone"></i> Helix-CX</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> لوحة التحكم</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/customers"><i class="bi bi-people"></i> العملاء</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/knowledge"><i class="bi bi-book"></i> قاعدة المعرفة</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/tools"><i class="bi bi-tools"></i> الأدوات</a></li>
+                </ul>
+                {% if principal %}
+                <div class="d-flex align-items-center gap-3">
+                    <span class="navbar-text small">{{ principal.user.email }}</span>
+                    <form method="post" action="/logout" class="mb-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> خروج</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mt-4 mb-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toast notification helper
+        function showToast(message, type = 'success') {
+            const toastEl = document.getElementById('notification-toast');
+            const toastBody = document.getElementById('toast-message');
+            toastBody.textContent = message;
+            toastEl.className = 'toast align-items-center text-bg-' + type + ' border-0';
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        // Modal helper for HTMX
+        document.body.addEventListener('htmx:afterSwap', function(e) {
+            const target = e.detail.target;
+            if (target && target.id === 'modal-content') {
+                const modalEl = document.getElementById('content-modal');
+                const bsModal = new bootstrap.Modal(modalEl);
+                bsModal.show();
+            }
+        });
+    </script>
+</body>
+</html>

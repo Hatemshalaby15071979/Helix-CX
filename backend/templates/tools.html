@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="mb-4">الأدوات</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>الأداة</th>
+                        <th>النوع</th>
+                        <th>الصلاحية</th>
+                        <th>الموافقة</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tool in tools %}
+                    <tr>
+                        <td>
+                            <strong>{{ tool.name }}</strong>
+                            <br><small class="text-muted">{{ tool.description }}</small>
+                        </td>
+                        <td><span class="badge bg-{{ 'warning text-dark' if tool.kind == 'write' else 'info text-dark' }}">{{ tool.kind }}</span></td>
+                        <td><code>{{ tool.permission }}</code></td>
+                        <td>{{ 'مطلوبة' if tool.requires_approval else 'لا' }}</td>
+                        <td>
+                            {% if tool.enabled %}
+                            <span class="badge bg-success">متاحة</span>
+                            {% else %}
+                            <span class="badge bg-secondary">عبر الموافقة فقط</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

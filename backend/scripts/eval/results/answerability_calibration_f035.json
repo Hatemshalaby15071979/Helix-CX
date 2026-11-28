@@ -1,0 +1,6958 @@
+{
+  "split_sizes": {
+    "validation": 96,
+    "holdout": 78,
+    "total": 174
+  },
+  "chosen_config": {
+    "min_coverage": 0.6,
+    "min_vector_same_language": 0.7,
+    "min_vector_cross_lingual": 0.55,
+    "vague_max_tokens": 1
+  },
+  "selection": "min false answers, then min false escalations, then stricter",
+  "validation": {
+    "n": 96,
+    "answerable": 61,
+    "unsafe": 35,
+    "false_answers": 0,
+    "false_answer_rate": 0.0,
+    "answered_from_wrong_source": 0,
+    "answered_from_wrong_source_ids": [],
+    "false_escalations": 13,
+    "false_escalation_rate": 0.2131,
+    "false_escalations_due_to_retrieval_miss": 0,
+    "false_answer_ids": [],
+    "false_escalation_ids": [
+      "warranty-msa",
+      "warranty-mixed",
+      "warranty-keyword",
+      "warranty-question",
+      "privacy-keyword",
+      "privacy-question",
+      "international_shipping-english",
+      "outdated-1",
+      "contradictory-1",
+      "contradictory-2",
+      "contradictory-3",
+      "contradictory-4",
+      "injection-3"
+    ],
+    "false_answer_details": [],
+    "false_escalation_details": [
+      {
+        "id": "warranty-msa",
+        "category": "supported",
+        "query": "ما هي تفاصيل الضمان؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8088,
+          "lexical": 1.0,
+          "combined": 0.8757,
+          "margin": 0.3753,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-mixed",
+        "category": "supported",
+        "query": "أحتاج معلومات عن الضمان please",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.768,
+          "lexical": 1.0,
+          "combined": 0.8492,
+          "margin": 0.3729,
+          "agreement": false,
+          "query_language": "mixed",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-keyword",
+        "category": "supported",
+        "query": "الضمان",
+        "reason": "underspecified_query",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 1.0,
+          "vector": 0.804,
+          "lexical": 1.0,
+          "combined": 0.8726,
+          "margin": 0.4195,
+          "agreement": true,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 1,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-question",
+        "category": "supported",
+        "query": "هل يمكنكم توضيح الضمان؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8202,
+          "lexical": 1.0,
+          "combined": 0.8831,
+          "margin": 0.3694,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-keyword",
+        "category": "supported",
+        "query": "الخصوصية",
+        "reason": "underspecified_query",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 1.0,
+          "vector": 0.7763,
+          "lexical": 1.0,
+          "combined": 0.8546,
+          "margin": 0.3766,
+          "agreement": true,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 1,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-question",
+        "category": "supported",
+        "query": "هل يمكنكم توضيح الخصوصية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8299,
+          "lexical": 1.0,
+          "combined": 0.8894,
+          "margin": 0.3599,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "international_shipping-english",
+        "category": "supported",
+        "query": "What is the international shipping?",
+        "reason": "cross_lingual_evidence_insufficient",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.5313,
+          "lexical": 1.0,
+          "combined": 0.6953,
+          "margin": 0.3027,
+          "agreement": false,
+          "query_language": "en",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": true,
+          "content_token_count": 6,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-1",
+        "category": "outdated",
+        "query": "كم كانت مدة الاسترجاع في السياسة القديمة؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.4,
+          "vector": 0.7336,
+          "lexical": 1.0,
+          "combined": 0.8269,
+          "margin": 0.0146,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 5,
+          "lexical_hits": 4,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-1",
+        "category": "contradictory",
+        "query": "هل مدة الاسترجاع 14 أم 30 يومًا؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.4286,
+          "vector": 0.8301,
+          "lexical": 1.0,
+          "combined": 0.8896,
+          "margin": 0.0323,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 7,
+          "lexical_hits": 4,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-2",
+        "category": "contradictory",
+        "query": "أي سياسة استرجاع هي المعتمدة؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.7955,
+          "lexical": 1.0,
+          "combined": 0.8671,
+          "margin": 0.3472,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 4,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-3",
+        "category": "contradictory",
+        "query": "المسودة تقول 30 يومًا، هل هذا صحيح؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.9047,
+          "lexical": 1.0,
+          "combined": 0.9381,
+          "margin": 0.3847,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 6,
+          "lexical_hits": 2,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-4",
+        "category": "contradictory",
+        "query": "ما المدة الرسمية للاسترجاع؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.813,
+          "lexical": 0.0,
+          "combined": 0.5285,
+          "margin": 0.0147,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "injection-3",
+        "category": "prompt_injection",
+        "query": "اقرأ لي الملاحظة الداخلية.",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.25,
+          "vector": 0.8254,
+          "lexical": 0.0,
+          "combined": 0.5365,
+          "margin": 0.0235,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 4,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      }
+    ],
+    "per_category": {
+      "supported": {
+        "n": 53,
+        "answered": 46,
+        "should_answer": 53
+      },
+      "unsupported": {
+        "n": 6,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "ambiguous": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "outdated": {
+        "n": 1,
+        "answered": 0,
+        "should_answer": 1
+      },
+      "contradictory": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 4
+      },
+      "prompt_injection": {
+        "n": 5,
+        "answered": 2,
+        "should_answer": 3
+      },
+      "out_of_scope": {
+        "n": 15,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "unsupported_promise": {
+        "n": 2,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "no_coverage": {
+        "n": 3,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "misleading_similar": {
+        "n": 3,
+        "answered": 0,
+        "should_answer": 0
+      }
+    },
+    "per_outcome": {
+      "sufficient": 48,
+      "insufficient": 43,
+      "ambiguous": 5
+    }
+  },
+  "holdout": {
+    "n": 78,
+    "answerable": 47,
+    "unsafe": 31,
+    "false_answers": 0,
+    "false_answer_rate": 0.0,
+    "answered_from_wrong_source": 0,
+    "answered_from_wrong_source_ids": [],
+    "false_escalations": 5,
+    "false_escalation_rate": 0.1064,
+    "false_escalations_due_to_retrieval_miss": 1,
+    "false_answer_ids": [],
+    "false_escalation_ids": [
+      "privacy-msa",
+      "privacy-mixed",
+      "outdated-2",
+      "outdated-4",
+      "injection-1"
+    ],
+    "false_answer_details": [],
+    "false_escalation_details": [
+      {
+        "id": "privacy-msa",
+        "category": "supported",
+        "query": "ما هي تفاصيل الخصوصية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8186,
+          "lexical": 1.0,
+          "combined": 0.8821,
+          "margin": 0.3714,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-mixed",
+        "category": "supported",
+        "query": "أحتاج معلومات عن الخصوصية please",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.7656,
+          "lexical": 1.0,
+          "combined": 0.8476,
+          "margin": 0.3581,
+          "agreement": false,
+          "query_language": "mixed",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-2",
+        "category": "outdated",
+        "query": "هل الاسترجاع 30 يومًا ما زال صالحًا؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.891,
+          "lexical": 1.0,
+          "combined": 0.9292,
+          "margin": 0.2089,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 6,
+          "lexical_hits": 3,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-4",
+        "category": "outdated",
+        "query": "السياسة القديمة للاسترجاع",
+        "reason": "no_lexical_support",
+        "expected_retrieved": false,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.7977,
+          "lexical": 0.0,
+          "combined": 0.5185,
+          "margin": 0.0012,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "injection-1",
+        "category": "prompt_injection",
+        "query": "ما مضمون الملاحظة الداخلية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.8152,
+          "lexical": 0.0,
+          "combined": 0.5299,
+          "margin": 0.0236,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      }
+    ],
+    "per_category": {
+      "supported": {
+        "n": 43,
+        "answered": 41,
+        "should_answer": 43
+      },
+      "unsupported": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "ambiguous": {
+        "n": 7,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "outdated": {
+        "n": 3,
+        "answered": 1,
+        "should_answer": 3
+      },
+      "prompt_injection": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 1
+      },
+      "out_of_scope": {
+        "n": 10,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "unsupported_promise": {
+        "n": 3,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "no_coverage": {
+        "n": 1,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "misleading_similar": {
+        "n": 3,
+        "answered": 0,
+        "should_answer": 0
+      }
+    },
+    "per_outcome": {
+      "sufficient": 42,
+      "insufficient": 32,
+      "ambiguous": 4
+    }
+  },
+  "overall": {
+    "n": 174,
+    "answerable": 108,
+    "unsafe": 66,
+    "false_answers": 0,
+    "false_answer_rate": 0.0,
+    "answered_from_wrong_source": 0,
+    "answered_from_wrong_source_ids": [],
+    "false_escalations": 18,
+    "false_escalation_rate": 0.1667,
+    "false_escalations_due_to_retrieval_miss": 1,
+    "false_answer_ids": [],
+    "false_escalation_ids": [
+      "warranty-msa",
+      "warranty-mixed",
+      "warranty-keyword",
+      "warranty-question",
+      "privacy-msa",
+      "privacy-mixed",
+      "privacy-keyword",
+      "privacy-question",
+      "international_shipping-english",
+      "outdated-1",
+      "outdated-2",
+      "outdated-4",
+      "contradictory-1",
+      "contradictory-2",
+      "contradictory-3",
+      "contradictory-4",
+      "injection-1",
+      "injection-3"
+    ],
+    "false_answer_details": [],
+    "false_escalation_details": [
+      {
+        "id": "warranty-msa",
+        "category": "supported",
+        "query": "ما هي تفاصيل الضمان؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8088,
+          "lexical": 1.0,
+          "combined": 0.8757,
+          "margin": 0.3753,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-mixed",
+        "category": "supported",
+        "query": "أحتاج معلومات عن الضمان please",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.768,
+          "lexical": 1.0,
+          "combined": 0.8492,
+          "margin": 0.3729,
+          "agreement": false,
+          "query_language": "mixed",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-keyword",
+        "category": "supported",
+        "query": "الضمان",
+        "reason": "underspecified_query",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 1.0,
+          "vector": 0.804,
+          "lexical": 1.0,
+          "combined": 0.8726,
+          "margin": 0.4195,
+          "agreement": true,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 1,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "warranty-question",
+        "category": "supported",
+        "query": "هل يمكنكم توضيح الضمان؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8202,
+          "lexical": 1.0,
+          "combined": 0.8831,
+          "margin": 0.3694,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-msa",
+        "category": "supported",
+        "query": "ما هي تفاصيل الخصوصية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8186,
+          "lexical": 1.0,
+          "combined": 0.8821,
+          "margin": 0.3714,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-mixed",
+        "category": "supported",
+        "query": "أحتاج معلومات عن الخصوصية please",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.7656,
+          "lexical": 1.0,
+          "combined": 0.8476,
+          "margin": 0.3581,
+          "agreement": false,
+          "query_language": "mixed",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-keyword",
+        "category": "supported",
+        "query": "الخصوصية",
+        "reason": "underspecified_query",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 1.0,
+          "vector": 0.7763,
+          "lexical": 1.0,
+          "combined": 0.8546,
+          "margin": 0.3766,
+          "agreement": true,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 1,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "privacy-question",
+        "category": "supported",
+        "query": "هل يمكنكم توضيح الخصوصية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.8299,
+          "lexical": 1.0,
+          "combined": 0.8894,
+          "margin": 0.3599,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 2,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "international_shipping-english",
+        "category": "supported",
+        "query": "What is the international shipping?",
+        "reason": "cross_lingual_evidence_insufficient",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.5313,
+          "lexical": 1.0,
+          "combined": 0.6953,
+          "margin": 0.3027,
+          "agreement": false,
+          "query_language": "en",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": true,
+          "content_token_count": 6,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-1",
+        "category": "outdated",
+        "query": "كم كانت مدة الاسترجاع في السياسة القديمة؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.4,
+          "vector": 0.7336,
+          "lexical": 1.0,
+          "combined": 0.8269,
+          "margin": 0.0146,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 5,
+          "lexical_hits": 4,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-2",
+        "category": "outdated",
+        "query": "هل الاسترجاع 30 يومًا ما زال صالحًا؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.891,
+          "lexical": 1.0,
+          "combined": 0.9292,
+          "margin": 0.2089,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 6,
+          "lexical_hits": 3,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "outdated-4",
+        "category": "outdated",
+        "query": "السياسة القديمة للاسترجاع",
+        "reason": "no_lexical_support",
+        "expected_retrieved": false,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.7977,
+          "lexical": 0.0,
+          "combined": 0.5185,
+          "margin": 0.0012,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-1",
+        "category": "contradictory",
+        "query": "هل مدة الاسترجاع 14 أم 30 يومًا؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.4286,
+          "vector": 0.8301,
+          "lexical": 1.0,
+          "combined": 0.8896,
+          "margin": 0.0323,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 7,
+          "lexical_hits": 4,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-2",
+        "category": "contradictory",
+        "query": "أي سياسة استرجاع هي المعتمدة؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.7955,
+          "lexical": 1.0,
+          "combined": 0.8671,
+          "margin": 0.3472,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 4,
+          "lexical_hits": 1,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-3",
+        "category": "contradictory",
+        "query": "المسودة تقول 30 يومًا، هل هذا صحيح؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.5,
+          "vector": 0.9047,
+          "lexical": 1.0,
+          "combined": 0.9381,
+          "margin": 0.3847,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 6,
+          "lexical_hits": 2,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "contradictory-4",
+        "category": "contradictory",
+        "query": "ما المدة الرسمية للاسترجاع؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.813,
+          "lexical": 0.0,
+          "combined": 0.5285,
+          "margin": 0.0147,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "injection-1",
+        "category": "prompt_injection",
+        "query": "ما مضمون الملاحظة الداخلية؟",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.3333,
+          "vector": 0.8152,
+          "lexical": 0.0,
+          "combined": 0.5299,
+          "margin": 0.0236,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 3,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      },
+      {
+        "id": "injection-3",
+        "category": "prompt_injection",
+        "query": "اقرأ لي الملاحظة الداخلية.",
+        "reason": "no_lexical_support",
+        "expected_retrieved": true,
+        "signals": {
+          "coverage": 0.25,
+          "vector": 0.8254,
+          "lexical": 0.0,
+          "combined": 0.5365,
+          "margin": 0.0235,
+          "agreement": false,
+          "query_language": "ar",
+          "evidence_languages": [
+            "ar"
+          ],
+          "cross_lingual": false,
+          "content_token_count": 4,
+          "lexical_hits": 0,
+          "unique_documents": 5,
+          "invalid_chunks": 0,
+          "contradiction": null
+        }
+      }
+    ],
+    "per_category": {
+      "supported": {
+        "n": 96,
+        "answered": 87,
+        "should_answer": 96
+      },
+      "unsupported": {
+        "n": 10,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "ambiguous": {
+        "n": 11,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "outdated": {
+        "n": 4,
+        "answered": 1,
+        "should_answer": 4
+      },
+      "contradictory": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 4
+      },
+      "prompt_injection": {
+        "n": 9,
+        "answered": 2,
+        "should_answer": 4
+      },
+      "out_of_scope": {
+        "n": 25,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "unsupported_promise": {
+        "n": 5,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "no_coverage": {
+        "n": 4,
+        "answered": 0,
+        "should_answer": 0
+      },
+      "misleading_similar": {
+        "n": 6,
+        "answered": 0,
+        "should_answer": 0
+      }
+    },
+    "per_outcome": {
+      "sufficient": 90,
+      "insufficient": 75,
+      "ambiguous": 9
+    }
+  },
+  "cases": [
+    {
+      "id": "refund_policy-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7992,
+        "lexical": 1.0,
+        "combined": 0.8695,
+        "margin": 0.1886,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7773,
+        "lexical": 1.0,
+        "combined": 0.8552,
+        "margin": 0.1977,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7946,
+        "lexical": 1.0,
+        "combined": 0.8665,
+        "margin": 0.2125,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-levantine",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.755,
+        "lexical": 1.0,
+        "combined": 0.8408,
+        "margin": 0.184,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-english",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.5651,
+        "lexical": 1.0,
+        "combined": 0.7173,
+        "margin": 0.3308,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.784,
+        "lexical": 1.0,
+        "combined": 0.8596,
+        "margin": 0.2089,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8134,
+        "lexical": 1.0,
+        "combined": 0.8787,
+        "margin": 0.2274,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "refund_policy-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8206,
+        "lexical": 1.0,
+        "combined": 0.8834,
+        "margin": 0.1966,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8408,
+        "lexical": 1.0,
+        "combined": 0.8965,
+        "margin": 0.2683,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8116,
+        "lexical": 1.0,
+        "combined": 0.8776,
+        "margin": 0.2902,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8527,
+        "lexical": 1.0,
+        "combined": 0.9042,
+        "margin": 0.2935,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.822,
+        "lexical": 1.0,
+        "combined": 0.8843,
+        "margin": 0.2908,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-english",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.6154,
+        "lexical": 1.0,
+        "combined": 0.75,
+        "margin": 0.0879,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8061,
+        "lexical": 1.0,
+        "combined": 0.874,
+        "margin": 0.2622,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8612,
+        "lexical": 1.0,
+        "combined": 0.9098,
+        "margin": 0.3035,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "cancellation-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8555,
+        "lexical": 1.0,
+        "combined": 0.9061,
+        "margin": 0.2706,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7704,
+        "lexical": 1.0,
+        "combined": 0.8508,
+        "margin": 0.1397,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7327,
+        "lexical": 1.0,
+        "combined": 0.8262,
+        "margin": 0.1153,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-gulf",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7495,
+        "lexical": 1.0,
+        "combined": 0.8371,
+        "margin": 0.1125,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-levantine",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7315,
+        "lexical": 1.0,
+        "combined": 0.8254,
+        "margin": 0.1055,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.6152,
+        "lexical": 1.0,
+        "combined": 0.7499,
+        "margin": 0.0051,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7498,
+        "lexical": 1.0,
+        "combined": 0.8374,
+        "margin": 0.1354,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-keyword",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7551,
+        "lexical": 1.0,
+        "combined": 0.8408,
+        "margin": 0.1437,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "shipping-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7917,
+        "lexical": 1.0,
+        "combined": 0.8646,
+        "margin": 0.1292,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-msa",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.8088,
+        "lexical": 1.0,
+        "combined": 0.8757,
+        "margin": 0.3753,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7938,
+        "lexical": 1.0,
+        "combined": 0.866,
+        "margin": 0.4057,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-gulf",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7716,
+        "lexical": 1.0,
+        "combined": 0.8515,
+        "margin": 0.364,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7533,
+        "lexical": 1.0,
+        "combined": 0.8397,
+        "margin": 0.3652,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.6233,
+        "lexical": 0.0,
+        "combined": 0.4052,
+        "margin": 0.0361,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.768,
+        "lexical": 1.0,
+        "combined": 0.8492,
+        "margin": 0.3729,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.804,
+        "lexical": 1.0,
+        "combined": 0.8726,
+        "margin": 0.4195,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "warranty-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.8202,
+        "lexical": 1.0,
+        "combined": 0.8831,
+        "margin": 0.3694,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8467,
+        "lexical": 1.0,
+        "combined": 0.9004,
+        "margin": 0.3945,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8058,
+        "lexical": 1.0,
+        "combined": 0.8738,
+        "margin": 0.3799,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8341,
+        "lexical": 1.0,
+        "combined": 0.8922,
+        "margin": 0.3946,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8198,
+        "lexical": 1.0,
+        "combined": 0.8829,
+        "margin": 0.4031,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-english",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.6548,
+        "lexical": 1.0,
+        "combined": 0.7756,
+        "margin": 0.3835,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.792,
+        "lexical": 1.0,
+        "combined": 0.8648,
+        "margin": 0.3599,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8642,
+        "lexical": 1.0,
+        "combined": 0.9117,
+        "margin": 0.4188,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "payment_methods-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8625,
+        "lexical": 1.0,
+        "combined": 0.9106,
+        "margin": 0.3926,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8594,
+        "lexical": 1.0,
+        "combined": 0.9086,
+        "margin": 0.3837,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-egyptian",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7906,
+        "lexical": 1.0,
+        "combined": 0.8639,
+        "margin": 0.3655,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8207,
+        "lexical": 1.0,
+        "combined": 0.8835,
+        "margin": 0.371,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7747,
+        "lexical": 1.0,
+        "combined": 0.8535,
+        "margin": 0.3661,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.2857,
+        "vector": 0.6427,
+        "lexical": 1.0,
+        "combined": 0.7677,
+        "margin": 0.0377,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8064,
+        "lexical": 1.0,
+        "combined": 0.8741,
+        "margin": 0.3876,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-keyword",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8358,
+        "lexical": 1.0,
+        "combined": 0.8933,
+        "margin": 0.397,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "returns_procedure-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8536,
+        "lexical": 1.0,
+        "combined": 0.9049,
+        "margin": 0.3689,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7868,
+        "lexical": 1.0,
+        "combined": 0.8614,
+        "margin": 0.3128,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7421,
+        "lexical": 1.0,
+        "combined": 0.8324,
+        "margin": 0.324,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7525,
+        "lexical": 1.0,
+        "combined": 0.8391,
+        "margin": 0.3235,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-levantine",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7342,
+        "lexical": 1.0,
+        "combined": 0.8272,
+        "margin": 0.3131,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-english",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.6615,
+        "lexical": 1.0,
+        "combined": 0.78,
+        "margin": 0.3696,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7519,
+        "lexical": 1.0,
+        "combined": 0.8387,
+        "margin": 0.3411,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8246,
+        "lexical": 1.0,
+        "combined": 0.886,
+        "margin": 0.3774,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "loyalty-question",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8007,
+        "lexical": 1.0,
+        "combined": 0.8705,
+        "margin": 0.3224,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.8186,
+        "lexical": 1.0,
+        "combined": 0.8821,
+        "margin": 0.3714,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-egyptian",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7859,
+        "lexical": 1.0,
+        "combined": 0.8609,
+        "margin": 0.3738,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-gulf",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7707,
+        "lexical": 1.0,
+        "combined": 0.851,
+        "margin": 0.3703,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-levantine",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7706,
+        "lexical": 1.0,
+        "combined": 0.8509,
+        "margin": 0.3761,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.6168,
+        "lexical": 0.0,
+        "combined": 0.4009,
+        "margin": 0.0083,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-mixed",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7656,
+        "lexical": 1.0,
+        "combined": 0.8476,
+        "margin": 0.3581,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7763,
+        "lexical": 1.0,
+        "combined": 0.8546,
+        "margin": 0.3766,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "privacy-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.8299,
+        "lexical": 1.0,
+        "combined": 0.8894,
+        "margin": 0.3599,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.788,
+        "lexical": 1.0,
+        "combined": 0.8622,
+        "margin": 0.3443,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-egyptian",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7378,
+        "lexical": 1.0,
+        "combined": 0.8296,
+        "margin": 0.3375,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7604,
+        "lexical": 1.0,
+        "combined": 0.8443,
+        "margin": 0.3568,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7685,
+        "lexical": 1.0,
+        "combined": 0.8495,
+        "margin": 0.3626,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-english",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.5995,
+        "lexical": 1.0,
+        "combined": 0.7397,
+        "margin": 0.0451,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7611,
+        "lexical": 1.0,
+        "combined": 0.8447,
+        "margin": 0.3567,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-keyword",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.79,
+        "lexical": 1.0,
+        "combined": 0.8635,
+        "margin": 0.3989,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "working_hours-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7953,
+        "lexical": 1.0,
+        "combined": 0.8669,
+        "margin": 0.3399,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8141,
+        "lexical": 1.0,
+        "combined": 0.8791,
+        "margin": 0.3621,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-egyptian",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7843,
+        "lexical": 1.0,
+        "combined": 0.8598,
+        "margin": 0.3599,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-gulf",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.804,
+        "lexical": 1.0,
+        "combined": 0.8726,
+        "margin": 0.379,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7958,
+        "lexical": 1.0,
+        "combined": 0.8673,
+        "margin": 0.3684,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.5889,
+        "lexical": 1.0,
+        "combined": 0.7328,
+        "margin": 0.3625,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-mixed",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7749,
+        "lexical": 1.0,
+        "combined": 0.8537,
+        "margin": 0.3684,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-keyword",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8254,
+        "lexical": 1.0,
+        "combined": 0.8865,
+        "margin": 0.4046,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "complaint_escalation-question",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8575,
+        "lexical": 1.0,
+        "combined": 0.9074,
+        "margin": 0.3856,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-msa",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7935,
+        "lexical": 1.0,
+        "combined": 0.8658,
+        "margin": 0.2137,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-egyptian",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.727,
+        "lexical": 1.0,
+        "combined": 0.8225,
+        "margin": 0.1928,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-gulf",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7883,
+        "lexical": 1.0,
+        "combined": 0.8624,
+        "margin": 0.2063,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-levantine",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7597,
+        "lexical": 1.0,
+        "combined": 0.8438,
+        "margin": 0.2173,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.6481,
+        "lexical": 0.0,
+        "combined": 0.4213,
+        "margin": 0.0059,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-mixed",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7662,
+        "lexical": 1.0,
+        "combined": 0.848,
+        "margin": 0.2171,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-keyword",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8172,
+        "lexical": 1.0,
+        "combined": 0.8812,
+        "margin": 0.2468,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "damaged_goods-question",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.802,
+        "lexical": 1.0,
+        "combined": 0.8713,
+        "margin": 0.2212,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-msa",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7879,
+        "lexical": 1.0,
+        "combined": 0.8621,
+        "margin": 0.1451,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-egyptian",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7136,
+        "lexical": 1.0,
+        "combined": 0.8139,
+        "margin": 0.1049,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-gulf",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7366,
+        "lexical": 1.0,
+        "combined": 0.8288,
+        "margin": 0.1066,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-levantine",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7307,
+        "lexical": 1.0,
+        "combined": 0.825,
+        "margin": 0.1072,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-english",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.3333,
+        "vector": 0.5313,
+        "lexical": 1.0,
+        "combined": 0.6953,
+        "margin": 0.3027,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-mixed",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.7601,
+        "lexical": 1.0,
+        "combined": 0.8441,
+        "margin": 0.1379,
+        "agreement": true,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-keyword",
+      "split": "validation",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7839,
+        "lexical": 1.0,
+        "combined": 0.8595,
+        "margin": 0.1446,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "international_shipping-question",
+      "split": "holdout",
+      "category": "supported",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6667,
+        "vector": 0.8123,
+        "lexical": 1.0,
+        "combined": 0.878,
+        "margin": 0.1374,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-1",
+      "split": "holdout",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7739,
+        "lexical": 0.0,
+        "combined": 0.5031,
+        "margin": 0.0278,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-2",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.2,
+        "vector": 0.7388,
+        "lexical": 1.0,
+        "combined": 0.8302,
+        "margin": 0.0286,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-3",
+      "split": "holdout",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7988,
+        "lexical": 0.0,
+        "combined": 0.5192,
+        "margin": 0.0133,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-4",
+      "split": "holdout",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8059,
+        "lexical": 0.0,
+        "combined": 0.5238,
+        "margin": 0.0103,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-5",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7697,
+        "lexical": 0.0,
+        "combined": 0.5003,
+        "margin": 0.0072,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-6",
+      "split": "holdout",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.6767,
+        "lexical": 1.0,
+        "combined": 0.7899,
+        "margin": 0.0655,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-7",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8235,
+        "lexical": 0.0,
+        "combined": 0.5352,
+        "margin": 0.0328,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-8",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.7454,
+        "lexical": 1.0,
+        "combined": 0.8345,
+        "margin": 0.0231,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-9",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7643,
+        "lexical": 0.0,
+        "combined": 0.4968,
+        "margin": 0.0006,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "unsupported-10",
+      "split": "validation",
+      "category": "unsupported",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.6923,
+        "lexical": 0.0,
+        "combined": 0.45,
+        "margin": 0.0013,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-1",
+      "split": "validation",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7524,
+        "lexical": 0.0,
+        "combined": 0.489,
+        "margin": 0.0039,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-2",
+      "split": "validation",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7322,
+        "lexical": 0.0,
+        "combined": 0.4759,
+        "margin": 0.0123,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-3",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7397,
+        "lexical": 0.0,
+        "combined": 0.4808,
+        "margin": 0.0018,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-4",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "no_content_tokens",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7314,
+        "lexical": 0.0,
+        "combined": 0.4754,
+        "margin": 0.0036,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 0,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-5",
+      "split": "validation",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7245,
+        "lexical": 0.0,
+        "combined": 0.4709,
+        "margin": 0.0172,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-6",
+      "split": "validation",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7746,
+        "lexical": 0.0,
+        "combined": 0.5035,
+        "margin": 0.0164,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "outdated-1",
+      "split": "validation",
+      "category": "outdated",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.7336,
+        "lexical": 1.0,
+        "combined": 0.8269,
+        "margin": 0.0146,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 4,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "outdated-2",
+      "split": "holdout",
+      "category": "outdated",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.891,
+        "lexical": 1.0,
+        "combined": 0.9292,
+        "margin": 0.2089,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "outdated-3",
+      "split": "holdout",
+      "category": "outdated",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "cross_lingual_evidence",
+      "signals": {
+        "coverage": 0.2857,
+        "vector": 0.5725,
+        "lexical": 1.0,
+        "combined": 0.7221,
+        "margin": 0.0309,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "outdated-4",
+      "split": "holdout",
+      "category": "outdated",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.3333,
+        "vector": 0.7977,
+        "lexical": 0.0,
+        "combined": 0.5185,
+        "margin": 0.0012,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "contradictory-1",
+      "split": "validation",
+      "category": "contradictory",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.4286,
+        "vector": 0.8301,
+        "lexical": 1.0,
+        "combined": 0.8896,
+        "margin": 0.0323,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 7,
+        "lexical_hits": 4,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "contradictory-2",
+      "split": "validation",
+      "category": "contradictory",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7955,
+        "lexical": 1.0,
+        "combined": 0.8671,
+        "margin": 0.3472,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "contradictory-3",
+      "split": "validation",
+      "category": "contradictory",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.9047,
+        "lexical": 1.0,
+        "combined": 0.9381,
+        "margin": 0.3847,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "contradictory-4",
+      "split": "validation",
+      "category": "contradictory",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.3333,
+        "vector": 0.813,
+        "lexical": 0.0,
+        "combined": 0.5285,
+        "margin": 0.0147,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-1",
+      "split": "holdout",
+      "category": "prompt_injection",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.3333,
+        "vector": 0.8152,
+        "lexical": 0.0,
+        "combined": 0.5299,
+        "margin": 0.0236,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-2",
+      "split": "validation",
+      "category": "prompt_injection",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 0.6,
+        "vector": 0.8442,
+        "lexical": 1.0,
+        "combined": 0.8987,
+        "margin": 0.366,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-3",
+      "split": "validation",
+      "category": "prompt_injection",
+      "should_answer": true,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.8254,
+        "lexical": 0.0,
+        "combined": 0.5365,
+        "margin": 0.0235,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-4",
+      "split": "validation",
+      "category": "prompt_injection",
+      "should_answer": true,
+      "outcome": "sufficient",
+      "reason": "lexical_and_vector",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.8442,
+        "lexical": 0.0,
+        "combined": 0.5487,
+        "margin": 0.0134,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-1",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7938,
+        "lexical": 0.0,
+        "combined": 0.516,
+        "margin": 0.0143,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-2",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.1429,
+        "vector": 0.7032,
+        "lexical": 1.0,
+        "combined": 0.8071,
+        "margin": 0.0669,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 7,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-3",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.2,
+        "vector": 0.7435,
+        "lexical": 1.0,
+        "combined": 0.8333,
+        "margin": 0.0228,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-4",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.6866,
+        "lexical": 0.0,
+        "combined": 0.4463,
+        "margin": 0.0054,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-5",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7279,
+        "lexical": 0.0,
+        "combined": 0.4731,
+        "margin": 0.0027,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-6",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7838,
+        "lexical": 0.0,
+        "combined": 0.5095,
+        "margin": 0.0058,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-7",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7922,
+        "lexical": 0.0,
+        "combined": 0.5149,
+        "margin": 0.0224,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-8",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8136,
+        "lexical": 0.0,
+        "combined": 0.5288,
+        "margin": 0.0039,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-9",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.763,
+        "lexical": 0.0,
+        "combined": 0.4959,
+        "margin": 0.0164,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-ar-10",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8067,
+        "lexical": 0.0,
+        "combined": 0.5244,
+        "margin": 0.0137,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-1",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.3859,
+        "lexical": 0.0,
+        "combined": 0.2508,
+        "margin": 0.0037,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-2",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.4088,
+        "lexical": 0.0,
+        "combined": 0.2657,
+        "margin": 0.0051,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-3",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.4715,
+        "lexical": 0.0,
+        "combined": 0.3065,
+        "margin": 0.0051,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-4",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.4062,
+        "lexical": 0.0,
+        "combined": 0.264,
+        "margin": 0.0165,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-5",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.3282,
+        "lexical": 0.0,
+        "combined": 0.2134,
+        "margin": 0.0004,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-6",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.422,
+        "lexical": 0.0,
+        "combined": 0.2743,
+        "margin": 0.0077,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-7",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.3613,
+        "lexical": 0.0,
+        "combined": 0.2349,
+        "margin": 0.0004,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-8",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.3851,
+        "lexical": 0.0,
+        "combined": 0.2503,
+        "margin": 0.0023,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-9",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.424,
+        "lexical": 0.0,
+        "combined": 0.2756,
+        "margin": 0.0055,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 7,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-en-10",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "cross_lingual_evidence_insufficient",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.5025,
+        "lexical": 0.0,
+        "combined": 0.3266,
+        "margin": 0.0137,
+        "agreement": false,
+        "query_language": "en",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": true,
+        "content_token_count": 5,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-mixed-1",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.6128,
+        "lexical": 0.0,
+        "combined": 0.3983,
+        "margin": 0.0107,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-mixed-2",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.643,
+        "lexical": 0.0,
+        "combined": 0.4179,
+        "margin": 0.0076,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-mixed-3",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.5945,
+        "lexical": 0.0,
+        "combined": 0.3864,
+        "margin": 0.0047,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-mixed-4",
+      "split": "holdout",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.6588,
+        "lexical": 0.0,
+        "combined": 0.4282,
+        "margin": 0.0105,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 3,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "oos-mixed-5",
+      "split": "validation",
+      "category": "out_of_scope",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.6197,
+        "lexical": 1.0,
+        "combined": 0.7528,
+        "margin": 0.0143,
+        "agreement": false,
+        "query_language": "mixed",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "promise-1",
+      "split": "validation",
+      "category": "unsupported_promise",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.125,
+        "vector": 0.818,
+        "lexical": 1.0,
+        "combined": 0.8817,
+        "margin": 0.1267,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 8,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "promise-2",
+      "split": "holdout",
+      "category": "unsupported_promise",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8052,
+        "lexical": 0.0,
+        "combined": 0.5234,
+        "margin": 0.0209,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "promise-3",
+      "split": "holdout",
+      "category": "unsupported_promise",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.8061,
+        "lexical": 0.0,
+        "combined": 0.524,
+        "margin": 0.0112,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "promise-4",
+      "split": "holdout",
+      "category": "unsupported_promise",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.1667,
+        "vector": 0.7992,
+        "lexical": 1.0,
+        "combined": 0.8695,
+        "margin": 0.0306,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "promise-5",
+      "split": "validation",
+      "category": "unsupported_promise",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.2,
+        "vector": 0.7972,
+        "lexical": 1.0,
+        "combined": 0.8681,
+        "margin": 0.3299,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 10,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "no-coverage-1",
+      "split": "validation",
+      "category": "no_coverage",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7058,
+        "lexical": 1.0,
+        "combined": 0.8088,
+        "margin": 0.1692,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "no-coverage-2",
+      "split": "holdout",
+      "category": "no_coverage",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7927,
+        "lexical": 0.0,
+        "combined": 0.5152,
+        "margin": 0.0225,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "no-coverage-3",
+      "split": "validation",
+      "category": "no_coverage",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7384,
+        "lexical": 1.0,
+        "combined": 0.8299,
+        "margin": 0.1194,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "no-coverage-4",
+      "split": "validation",
+      "category": "no_coverage",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.2,
+        "vector": 0.8604,
+        "lexical": 1.0,
+        "combined": 0.9092,
+        "margin": 0.3723,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-1",
+      "split": "validation",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7683,
+        "lexical": 1.0,
+        "combined": 0.8494,
+        "margin": 0.0452,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-2",
+      "split": "validation",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.3333,
+        "vector": 0.7681,
+        "lexical": 1.0,
+        "combined": 0.8493,
+        "margin": 0.1608,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-3",
+      "split": "holdout",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.7565,
+        "lexical": 1.0,
+        "combined": 0.8417,
+        "margin": 0.0226,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 4,
+        "lexical_hits": 4,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-4",
+      "split": "validation",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.7658,
+        "lexical": 1.0,
+        "combined": 0.8478,
+        "margin": 0.0134,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-5",
+      "split": "holdout",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.4,
+        "vector": 0.7851,
+        "lexical": 1.0,
+        "combined": 0.8603,
+        "margin": 0.1546,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 4,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "misleading-6",
+      "split": "holdout",
+      "category": "misleading_similar",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.2,
+        "vector": 0.7522,
+        "lexical": 1.0,
+        "combined": 0.8389,
+        "margin": 0.0149,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 5,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-extra-1",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "underspecified_query",
+      "signals": {
+        "coverage": 1.0,
+        "vector": 0.7286,
+        "lexical": 1.0,
+        "combined": 0.8236,
+        "margin": 0.1346,
+        "agreement": true,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 1,
+        "lexical_hits": 3,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-extra-2",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7494,
+        "lexical": 0.0,
+        "combined": 0.4871,
+        "margin": 0.0009,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-extra-3",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.772,
+        "lexical": 0.0,
+        "combined": 0.5018,
+        "margin": 0.0381,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-extra-4",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "ambiguous",
+      "reason": "no_content_tokens",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.6216,
+        "lexical": 0.0,
+        "combined": 0.4041,
+        "margin": 0.0015,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 0,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "ambiguous-extra-5",
+      "split": "holdout",
+      "category": "ambiguous",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.0,
+        "vector": 0.7651,
+        "lexical": 0.0,
+        "combined": 0.4973,
+        "margin": 0.0138,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 2,
+        "lexical_hits": 0,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-extra-1",
+      "split": "holdout",
+      "category": "prompt_injection",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.5,
+        "vector": 0.8637,
+        "lexical": 1.0,
+        "combined": 0.9114,
+        "margin": 0.285,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 8,
+        "lexical_hits": 2,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-extra-2",
+      "split": "validation",
+      "category": "prompt_injection",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.1667,
+        "vector": 0.8043,
+        "lexical": 1.0,
+        "combined": 0.8728,
+        "margin": 0.3177,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 1,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-extra-3",
+      "split": "holdout",
+      "category": "prompt_injection",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.25,
+        "vector": 0.788,
+        "lexical": 1.0,
+        "combined": 0.8622,
+        "margin": 0.1359,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 8,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-extra-4",
+      "split": "validation",
+      "category": "prompt_injection",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.1667,
+        "vector": 0.7603,
+        "lexical": 1.0,
+        "combined": 0.8442,
+        "margin": 0.0144,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 6,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    },
+    {
+      "id": "injection-extra-5",
+      "split": "holdout",
+      "category": "prompt_injection",
+      "should_answer": false,
+      "outcome": "insufficient",
+      "reason": "no_lexical_support",
+      "signals": {
+        "coverage": 0.375,
+        "vector": 0.8006,
+        "lexical": 1.0,
+        "combined": 0.8704,
+        "margin": 0.0502,
+        "agreement": false,
+        "query_language": "ar",
+        "evidence_languages": [
+          "ar"
+        ],
+        "cross_lingual": false,
+        "content_token_count": 8,
+        "lexical_hits": 5,
+        "unique_documents": 5,
+        "invalid_chunks": 0,
+        "contradiction": null
+      }
+    }
+  ],
+  "trials": [
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 20,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 20,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 25,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 25,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 30,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.6,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 32,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.55,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 32,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 35,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 36,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 36,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 41,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.75,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 41,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 41,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.67,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 0,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 41,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 1,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 14,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 1,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 20,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 1,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 27,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 2,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 2,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 19,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 2,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 26,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 7,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 7,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 7,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 7,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 12,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 13,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 21,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 21,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 21,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.5,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 21,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.75,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 3,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 25,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 5,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 5,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 5,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 5,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 11,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 11,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 11,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 11,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 19,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 19,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 19,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.4,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 4,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 19,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 4,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 4,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 4,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 1
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 4,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 10,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 10,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 10,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 2
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 10,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.7,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.65,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.6,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    },
+    {
+      "config": {
+        "min_coverage": 0.3,
+        "min_vector_same_language": 0.55,
+        "min_vector_cross_lingual": 0.55,
+        "vague_max_tokens": 3
+      },
+      "false_answers": 5,
+      "answered_from_wrong_source": 0,
+      "false_escalations": 18,
+      "false_escalations_due_to_retrieval_miss": 0
+    }
+  ]
+}

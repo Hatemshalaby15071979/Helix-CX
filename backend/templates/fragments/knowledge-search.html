@@ -1,0 +1,32 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0"><i class="bi bi-search text-primary"></i> نتائج البحث</h6>
+    <span class="text-muted small">{{ query|default('--') }}</span>
+</div>
+
+{% if hits %}
+    <div class="list-group">
+        {% for hit in hits %}
+        <div class="list-group-item border-0 shadow-sm mb-2 rounded">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="mb-1">
+                        <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                        {{ hit.document_title }}
+                        <small class="text-muted">v{{ hit.document_version }}</small>
+                    </h6>
+                    <p class="mb-1 text-muted small">{{ hit.excerpt }}</p>
+                    {% if hit.effective_from %}
+                    <small class="text-muted"><i class="bi bi-clock"></i> ساري من {{ hit.effective_from }}</small>
+                    {% endif %}
+                </div>
+                <span class="badge bg-primary">{{ '%.3f'|format(hit.score) }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="text-center py-4 text-muted">
+        <i class="bi bi-search display-4 mb-2"></i>
+        <p class="mb-0">لا توجد نتائج تطابق</p>
+    </div>
+{% endif %}
