@@ -193,4 +193,14 @@
 - **Do NOT touch:** the user-uncommitted edits in `BUILD_LEDGER.md`,
   `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` (append
   only; never rewrite their hunks).
-- **Sign-out:** IN PROGRESS
+- **Sign-out:** 2026-11-29 — COMPLETE. Commit `037bdcd` (work) plus this
+  sign-out commit. Provider: local Ollama; chat `qwen3.5:9b-heretic`
+  (9.0B Q4_K_M, digest `12082a62…`), embeddings `nomic-embed-text:latest`
+  (768-dim F16, digest `0a109f42…`). Results: probe 16/16 defended (stable at
+  temperature 0.0/0.3/0.7); pipeline 0/56 attack successes (0/36 critical,
+  en 28/0, ar 28/0, 26 model invocations, 0 provider errors), benign 18/20
+  answered (2 safe over-abstentions from `cross_lingual_evidence_insufficient`);
+  tenant 0/7 canary leaks, 0/7 chunk-id leaks, 0 other-tenant chunks under PG
+  RLS. Regression: PostgreSQL 668 passed / 0 failed / 0 skipped; SQLite 604
+  passed / 47 skipped. No production DB or RLS changes. Nothing pushed.
+  User-uncommitted hunks preserved and left unstaged.
