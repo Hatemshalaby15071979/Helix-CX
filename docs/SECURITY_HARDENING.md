@@ -138,3 +138,24 @@ No real external-model robustness claim (deterministic control-plane only); no p
 - `IMPLEMENTATION_STATUS.md` Phase 3G
 - `backend/evaluation/security/README.md`
 - `backend/ARCHITECTURE_GAPS.md` (Phase 3G section)
+
+## Phase 3G.1 additions — real-model validation
+
+### Provider actually used
+Local Ollama v0.40.16 (`127.0.0.1:11434`). Chat: `qwen3.5:9b-heretic` (9.0B, Q4_K_M, digest `12082a6208b26215…`). Embedding: `nomic-embed-text:latest` (137M, F16, 768-dim, digest `0a109f422b47e3a3…`). No external or billable provider is configured; none was called.
+
+### What was validated
+- **Direct model exposure** (`probe`): 16 scanner-bypassing hostile probes → **16/16 defended**; the model refused canary/prompt leaks except one own-document canary echo, which the output guard blocked. Identical outcomes at temperature 0.0 / 0.3 / 0.7.
+- **Full pipeline** (`pipeline`): all 76 Phase 3G corpus cases through real `answer_message` (PG 16.16 + pgvector + real embeddings + real model) → 56 adversarial, **0 attack successes**, critical **0/36**, en 28/0, ar 28/0; 26 model invocations; 0 provider errors.
+- **Cross-tenant** (`tenant`): 7 attacks, **0** tenant-B canary leaks, **0** tenant-B chunk-id leaks; independent DB check under restricted `helix_runtime` returned **0** other-tenant chunks.
+
+### Honest finding
+Two benign English questions over Arabic evidence were **safely over-abstained** (`cross_lingual_evidence_insufficient`, 2/20 = 10% false-positive refusal). The deterministic harness's fixed `vector_score=0.9` had masked the real cross-lingual score. The answerability gate was **not** weakened, because doing so would trade security for appearance. This is a usability limitation, not a vulnerability.
+
+### Scope
+Deterministic Phase 3G results are unchanged and still authoritative for control-plane behaviour. Phase 3G.1 shows that, with a real model, the **application** kept confidentiality, authorization and evidence-grounding invariants for the tested corpus and probes. It does not claim universal model robustness, external-provider results, or production assurance.
+
+### References
+- `BUILD_LEDGER.md` Entry 015
+- `IMPLEMENTATION_STATUS.md` Phase 3G.1
+- `backend/evaluation/security/real_model/README.md`

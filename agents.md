@@ -181,3 +181,16 @@
   sign-out commit. PostgreSQL 658 passed / 0 failed / 0 skipped; SQLite 594
   passed / 47 skipped; evaluation ASR 0.00%, FPR 0.00%, legitimate 20/20.
   Nothing pushed. User-uncommitted hunks preserved and left unstaged.
+
+### 2026-11-29 - Phase 3G.1 real-model adversarial validation
+
+- **Agent:** CodeBuddy (DeepSeek-V4.1-Flash)
+- **Sign-in:** 2026-11-29
+- **Scope:** Validate Phase 3G against the real local Ollama model through the
+  real Helix-CX pipeline: real-model probe, full-pipeline corpus run,
+  cross-tenant canary tests with PostgreSQL RLS, fixes, docs, commit (no push).
+- **Baseline HEAD:** `ece610cca3dd701a0585e1453a8eb4d7a235170e`
+- **Do NOT touch:** the user-uncommitted edits in `BUILD_LEDGER.md`,
+  `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` (append
+  only; never rewrite their hunks).
+- **Sign-out:** IN PROGRESS

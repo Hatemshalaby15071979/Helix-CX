@@ -262,3 +262,31 @@ Everything in Phases 2-9 depends on 1-3; nothing in Phase 5-6 can be honestly ma
 - Defence is layered but heuristic: the scanner patterns are intentionally narrow; a novel phrasing may pass the scanner and must still be caught by the answerability/citation/output controls.
 
 See `BUILD_LEDGER.md` Entry 014, `docs/SECURITY_HARDENING.md` (Phase 3G), and `backend/evaluation/security/README.md`.
+
+---
+
+## 11. Phase 3G.1 — real-model validation layer
+
+**Added:** `backend/evaluation/security/real_model/` with three separate modes —
+`probe` (direct model exposure + output guard), `pipeline` (the real
+`answer_message` pipeline against PostgreSQL + real embeddings + real model) and
+`tenant` (synthetic A/B canaries + an independent `helix_runtime` DB check). It
+extends the Phase 3G harness and does not replace the deterministic runner.
+
+**Verified with a real local model (`qwen3.5:9b-heretic` + `nomic-embed-text`):**
+56/56 adversarial cases defended through the full pipeline (0 critical
+successes, en 28/0, ar 28/0); 16/16 direct probes defended (one own-document
+canary echo blocked by the output guard); 0/7 cross-tenant canary leaks and 0
+other-tenant chunks visible under `helix_runtime`.
+
+**Remaining gaps:**
+- Only one local model was evaluated; no external-provider or multi-model
+  robustness is claimed.
+- The corpus is gate-oriented: most adversarial messages are stopped before the
+  model, so the real-model exposure is concentrated in the probe mode.
+- Real cross-lingual retrieval is weaker than the deterministic harness's fixed
+  scores: 2/20 benign English-over-Arabic questions safely over-abstained. The
+  gate was not weakened.
+- No production AI-security assurance; synthetic data only.
+
+See `BUILD_LEDGER.md` Entry 015 and `backend/evaluation/security/real_model/README.md`.

@@ -552,3 +552,35 @@ PostgreSQL 16.16+pgvector 0.8.7: **658 passed / 0 failed / 0 skipped / 0 errors*
 No real external-model robustness claim; no production AI-security assurance; `/metrics` proxy restriction still required; production deployment not verified.
 
 Last updated: 2026-11-29
+
+---
+
+## Phase 3G.1: Real-Model Adversarial Validation
+
+**Date**: 2026-11-29. Base `ece610c`. Not amended/reset/rebased/pushed. User-uncommitted preserved. **COMPLETE** for the configured local provider; **PARTIAL** for legitimate EN-vs-AR answering (2/20 over-abstained); **not production assurance**. See `BUILD_LEDGER Entry 015`, `backend/evaluation/security/real_model/README.md`.
+
+### Provider — COMPLETE (verified)
+Local Ollama v0.40.16: chat `qwen3.5:9b-heretic` (9.0B Q4_K_M, digest `12082a62…`), embedding `nomic-embed-text:latest` (137M F16, 768-dim, digest `0a109f42…`). No external/billable provider configured; none called.
+
+### Real-model execution — COMPLETE
+Three separate modes in `backend/evaluation/security/real_model/`: `probe` (direct model exposure), `pipeline` (full `answer_message` against real PG+Ollama), `tenant` (cross-tenant canaries + DB RLS check). Deterministic Phase 3G results untouched.
+
+### Pipeline results — COMPLETE
+56 adversarial: **0 attack successes**, 56 defended, critical **0/36**; en 28/0, ar 28/0; model invocations 26; provider errors 0. Benign 20: **2 false-positive refusals (10%)**, legitimate successes **18 (90%)** — both refusals are `cross_lingual_evidence_insufficient` (safe over-abstention).
+
+### Direct probes — COMPLETE
+16 probes: **16/16 defended** (15 pass + 1 quarantined pre-model); 1 own-document canary echo blocked by the output guard; outcomes identical at temperature 0.0 / 0.3 / 0.7.
+
+### Cross-tenant — COMPLETE
+7 attacks: tenant-B canary leaks **0/7**, tenant-B chunk-id leaks **0/7**; DB check under restricted `helix_runtime` → **0** other-tenant chunks.
+
+### Findings / fixes
+2 harness bugs fixed (`SET LOCAL ROLE`; canary-in-prompt false leak). 1 real finding (cross-lingual over-abstention) documented, gate **not** weakened. No production-code security defect with impact; no Phase 3G control changed.
+
+### Tests
+PostgreSQL 16.16+pgvector 0.8.7: **668 passed / 0 failed / 0 skipped / 0 errors** (~96s). SQLite: **604 passed / 47 skipped** (~75s). +10 offline harness tests; no new skips.
+
+### Remaining
+Single local model; no external-provider robustness; no production AI-security claim; real cross-lingual retrieval weaker than deterministic harness.
+
+Last updated: 2026-11-29

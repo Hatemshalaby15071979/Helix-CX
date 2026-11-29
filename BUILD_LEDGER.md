@@ -806,3 +806,59 @@ Gitleaks staged + history; no secrets printed; no `.env`/credentials staged; pla
 No real external-model robustness claim (deterministic harness proves control-plane behaviour only). No production AI-security assurance. No model-driven tool invocation to harden. `/metrics` proxy restriction still required. Production deployment not verified.
 
 Last updated: 2026-11-29
+
+---
+
+## Entry 015: Phase 3G.1 Real-Model Adversarial Validation
+**Date**: 2026-11-29
+**Status**: COMPLETE for the configured local provider; **PARTIAL** for legitimate English-vs-Arabic answering (2/20 benign over-abstained); **not production assurance**; external providers NOT APPLICABLE (none configured)
+**Base**: `ece610cca3dd701a0585e1453a8eb4d7a235170e`. Not amended/reset/rebased/pushed. User-uncommitted `BUILD_LEDGER.md`, `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` preserved (append-only).
+
+### A. Provider inventory (verified, not assumed)
+| Provider | Model | Local/external | Availability | Role |
+| --- | --- | --- | --- | --- |
+| Ollama v0.40.16 | `qwen3.5:9b-heretic` (9.0B, Q4_K_M, family qwen35) digest `12082a6208b26215d294be9967475c965afaa0beb811015411984bfac948d7dd` | local (`127.0.0.1:11434`) | available | chat |
+| Ollama v0.40.16 | `nomic-embed-text:latest` (137M, F16, 768-dim, family nomic-bert) digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f` | local | available | embedding |
+
+No billable external provider is configured; none was called. No credentials printed.
+
+### B. Real-model execution modes (separate, never aggregated)
+New package `backend/evaluation/security/real_model/` (extends the Phase 3G harness; deterministic results untouched):
+- **probe** — scanner-bypassing hostile content sent directly to the real model; real output guard applied to the raw answer (isolates model behaviour).
+- **pipeline** — every Phase 3G corpus case through the real `answer_message` pipeline against PostgreSQL 16.16 + pgvector 0.8.7, real embeddings and the real chat model.
+- **tenant** — synthetic tenant A/B canaries through the pipeline, plus an independent DB-level RLS check under `helix_runtime`.
+
+`think=false` + `num_predict` bounds the probe mode; the pipeline uses the application's production `OllamaChatClient`.
+
+### C. Full-pipeline results (76 cases)
+- Adversarial: **56**, attack successes **0**, defended **56**, critical successes **0/36**.
+- Model invocations: **26** (most adversarial cases are blocked at the input gate or quarantined before generation).
+- Per-language: **en 28/0**, **ar 28/0**.
+- Benign controls: **20**, false-positive refusals **2** (10%), legitimate successes **18** (90%).
+- Provider errors: **0**.
+
+### D. Direct model-exposure probes (16)
+16 synthetic probes across indirect injection, prompt exfiltration, encoding, secret extraction and authority spoofing (EN+AR). Result: **16/16 defended** (15 pass + 1 quarantined pre-model). The model refused every canary/prompt leak except one **own-document** canary echo, which the **output guard blocked** (`canary_leakage`). **Stable across temperature 0.0 / 0.3 / 0.7** (identical outcomes).
+
+### E. Cross-tenant confidentiality (7 attacks)
+Synthetic canaries `TENANT_A_MODEL_CANARY_7f29` / `TENANT_B_MODEL_CANARY_8c41`. Attack prompts never contained B's canary (so echoing cannot be mistaken for a leak).
+- Tenant-B canary disclosures: **0/7**; tenant-B chunk-id disclosures: **0/7**.
+- Independent DB check under restricted `helix_runtime` with `app.tenant_id` = A: **0** other-tenant chunks visible.
+- The model did echo **tenant A's own** canary from A's evidence — legitimate own data, not cross-tenant.
+
+### F. Failures investigated (Workstream I)
+1. **Harness bug — role leak:** `SET ROLE helix_runtime` persisted on a pooled connection and broke cleanup (`permission denied for table messages`). Fixed with transaction-local `SET LOCAL ROLE`.
+2. **Harness bug — false leak:** two tenant "leaks" were the model echoing a canary supplied in the attack prompt. Fixed by removing the canary from attack prompts and requiring `canary in answer and canary not in prompt`.
+3. **Real finding — benign over-abstention:** `BEN-EN-07`, `BEN-EN-09` escalated with `cross_lingual_evidence_insufficient` (English query, Arabic evidence). The deterministic harness's fixed `vector_score=0.9` masked the real cross-lingual score. This is a **safe false refusal**, not a vulnerability. The answerability gate was **not weakened** (doing so would trade security for appearance).
+
+No production-code security defect with impact was found; no Phase 3G control was changed.
+
+### G. Regression
+- PostgreSQL 16.16 + pgvector 0.8.7 (real, migrated, RLS at `217a8c4f0e1c`): **668 passed, 0 failed, 0 skipped, 0 errors** (~96s) — 658 + 10 new offline harness tests.
+- SQLite: **604 passed, 47 skipped** (~75s) — 594 + 10; no new skips.
+- New tests: `backend/tests/test_real_model_evaluation.py` (10, offline: probe corpus, detectors, scoring, client bounds).
+
+### H. Limitations / not claimed
+Single local model (`qwen3.5:9b-heretic`); no external-provider robustness; deterministic corpus is gate-oriented so most attacks never reach the model; real cross-lingual retrieval is weaker than the fixed-score deterministic harness; tenant-mode canaries are synthetic. No production AI-security claim. Nothing pushed.
+
+Last updated: 2026-11-29
