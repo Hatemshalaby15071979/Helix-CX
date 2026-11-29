@@ -154,3 +154,27 @@
 ### P9.03 - GitHub Release
 - **Description:** v0.1.0 with artifacts and reports
 - **Status:** Pending
+
+---
+
+## Agent Activity Log
+
+> Coordination log so concurrent agents can see who is working on what and
+> avoid duplicate work. Add one entry per session: sign-in (scope), and update
+> it on sign-out (result / status). Keep entries short.
+
+### 2026-11-29 - Phase 3G completion (AI security hardening)
+
+- **Agent:** CodeBuddy (DeepSeek-V4.1-Flash)
+- **Sign-in:** 2026-11-29
+- **Scope:** Finish the unfinished Phase 3G work started in a prior session that
+  hit its token limit: fix the remaining failing Phase 3G tests, run the full
+  SQLite + PostgreSQL suites, run the adversarial evaluation harness, update
+  documentation (BUILD_LEDGER Entry 014, IMPLEMENTATION_STATUS,
+  docs/SECURITY_HARDENING.md, evaluation + architecture docs), and commit
+  (no push).
+- **Baseline HEAD:** 17a8d41c2a8301a65c44c0aef92601773902f04c
+- **Do NOT touch:** the user-uncommitted edits in `BUILD_LEDGER.md`,
+  `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` (append
+  only; never rewrite their hunks).
+- **Sign-out:** IN PROGRESS

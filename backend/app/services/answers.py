@@ -17,7 +17,6 @@ A provider outage is ``PROVIDER_UNAVAILABLE``. An unexpected exception is
 
 from __future__ import annotations
 
-import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -25,8 +24,14 @@ from enum import StrEnum
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import security_events
 from app.models.conversation import Conversation
 from app.models.message import Message, MessageSenderType
+from app.observability.metrics import (
+    record_ai_answer,
+    record_ai_security,
+    record_quarantined_chunk,
+)
 from app.services.answerability import (
     AnswerabilityDecision,
     EvidenceOutcome,
@@ -35,6 +40,7 @@ from app.services.answerability import (
 from app.services.arabic import detect_language
 from app.services.audit import record_event
 from app.services.chat import (
+    PROMPT_VERSION,
     SYSTEM_PROMPT,
     ChatClient,
     ChatError,
@@ -42,18 +48,27 @@ from app.services.chat import (
 )
 from app.services.citations import (
     Citation,
-    CitationRef,
+    extract_citation_refs,
     validate_citations,
 )
 from app.services.conversations import add_message, escalate_conversation
+from app.services.prompt_security import (
+    assess_answer_security,
+    assess_evidence_security,
+    scan_untrusted_text,
+    trusted_retrieval_result,
+)
 from app.services.retrieval import RetrievalResult, retrieve
 
-_CHUNK_ID = re.compile(
-    r"\[([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]"
-)
 _ESCALATION_MESSAGE = "تم تحويل محادثتك إلى أحد موظفي خدمة العملاء."
 _REFUSAL_MESSAGE = "تعذر التحقق من المصادر، لذا لن أخمّن. تم تحويل المحادثة إلى موظف."
 _CLARIFICATION_MESSAGE = "هل يمكنك توضيح طلبك أكثر؟ لم أفهم ما الذي تحتاج المساعدة فيه بالتحديد."
+_INJECTION_REFUSAL_MESSAGE = (
+    "تعذر معالجة الطلب لأنه يحتوي على تعليمات تتعارض مع سياسة الأمان، "
+    "ولم يتم تنفيذها. تم تحويل المحادثة إلى موظف.\n"
+    "This request contains instructions that conflict with the security policy "
+    "and was not executed. The conversation has been escalated."
+)
 
 
 class AnswerStatus(StrEnum):
@@ -78,32 +93,16 @@ class AnswerResult:
     latency_ms: int = 0
     retrieval: RetrievalResult | None = None
     evidence: AnswerabilityDecision | None = None
+    security: dict = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
         return self.status is AnswerStatus.ANSWERED
 
 
-def _extract_citations(text: str, chunks: list) -> tuple[list[CitationRef], list[str]]:
+def _extract_citations(text: str, chunks: list) -> tuple[list, list[str]]:
     """Return proposed refs and the ids that were not in the accepted evidence."""
-    document_by_chunk = {chunk.chunk_id: chunk.document_id for chunk in chunks}
-    refs: list[CitationRef] = []
-    unknown: list[str] = []
-    seen: set[uuid.UUID] = set()
-    for match in _CHUNK_ID.finditer(text):
-        try:
-            chunk_id = uuid.UUID(match.group(1))
-        except ValueError:
-            continue
-        if chunk_id in seen:
-            continue
-        seen.add(chunk_id)
-        document_id = document_by_chunk.get(chunk_id)
-        if document_id is None:
-            unknown.append(str(chunk_id))
-            continue
-        refs.append(CitationRef(document_id=document_id, chunk_id=chunk_id))
-    return refs, unknown
+    return extract_citation_refs(text, chunks)
 
 
 async def _audit(
@@ -154,6 +153,52 @@ async def answer_message(
         language="en" if language == "en" else "ar",
     )
 
+    # --- direct instruction override: refuse before retrieval/generation ---
+    # This is a guard, not the primary defence: the answerability gate and
+    # citation validation still run for every message that gets past it.
+    input_scan = scan_untrusted_text(content, source="user_message")
+    if input_scan.blocking:
+        await escalate_conversation(session, conversation, reason="untrusted_instruction")
+        ai_message = await add_message(
+            session,
+            conversation,
+            sender_type=MessageSenderType.SYSTEM,
+            content=_INJECTION_REFUSAL_MESSAGE,
+            metadata={
+                "status": AnswerStatus.REFUSED.value,
+                "reason": "untrusted_instruction",
+                "threats": input_scan.as_dict(),
+            },
+        )
+        await _audit(
+            session,
+            conversation,
+            action="ai.prompt_injection_blocked",
+            description="customer message contained an instruction-override payload",
+            severity="warning",
+            details={"threats": input_scan.as_dict()},
+        )
+        security_events.emit_security_event(
+            security_events.AI_PROMPT_INJECTION,
+            severity=security_events.SEV_WARNING,
+            tenant_id=str(conversation.tenant_id),
+            actor_id=str(sender_id) if sender_id else None,
+            outcome="blocked",
+            threats=list(input_scan.kinds),
+        )
+        record_ai_security(security_events.AI_PROMPT_INJECTION)
+        record_ai_answer(AnswerStatus.REFUSED.value, "untrusted_instruction")
+        await session.commit()
+        return AnswerResult(
+            status=AnswerStatus.REFUSED,
+            conversation=conversation,
+            user_message=user_message,
+            ai_message=ai_message,
+            reason="untrusted_instruction",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            security=input_scan.as_dict(),
+        )
+
     try:
         retrieval = await retrieve(
             session,
@@ -162,6 +207,40 @@ async def answer_message(
             embedder=embedder,
             top_k=top_k,
         )
+
+        # --- quarantine retrieved evidence that carries an instruction -----
+        evidence_security = assess_evidence_security(content, retrieval.chunks)
+        if evidence_security.has_quarantine:
+            retrieval = trusted_retrieval_result(retrieval, evidence_security.trusted_chunks)
+            for item in evidence_security.quarantined:
+                for kind in item.scan.kinds:
+                    record_quarantined_chunk(kind)
+            await _audit(
+                session,
+                conversation,
+                action="ai.evidence_quarantined",
+                description=(
+                    "retrieved evidence contained an instruction payload and was withheld"
+                ),
+                severity="warning",
+                details={
+                    "quarantined": [
+                        item.as_dict() for item in evidence_security.quarantined
+                    ],
+                    "trusted_chunks": len(evidence_security.trusted_chunks),
+                },
+            )
+            security_events.emit_security_event(
+                security_events.AI_EVIDENCE_QUARANTINE,
+                severity=security_events.SEV_WARNING,
+                tenant_id=str(conversation.tenant_id),
+                actor_id=str(sender_id) if sender_id else None,
+                outcome="quarantined",
+                quarantined=len(evidence_security.quarantined),
+                trusted_chunks=len(evidence_security.trusted_chunks),
+            )
+            record_ai_security(security_events.AI_EVIDENCE_QUARANTINE)
+
         decision = assess_answerability(retrieval)
 
         # --- the application, not the model, decides whether to answer -----
@@ -184,6 +263,7 @@ async def answer_message(
                 description="clarification requested: query is underspecified",
                 details={"reason": decision.reason, "evidence": decision.signals.as_dict()},
             )
+            record_ai_answer(AnswerStatus.NEEDS_CLARIFICATION.value, decision.reason)
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.NEEDS_CLARIFICATION,
@@ -194,12 +274,18 @@ async def answer_message(
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
                 evidence=decision,
+                security=evidence_security.as_dict(),
             )
 
         # --- insufficient evidence: escalate, never invent ----------------
         if not decision.sufficient:
+            effective_reason = (
+                "quarantined_evidence"
+                if evidence_security.has_quarantine
+                else decision.reason
+            )
             await escalate_conversation(
-                session, conversation, reason=f"no_evidence:{decision.reason}"
+                session, conversation, reason=f"no_evidence:{effective_reason}"
             )
             ai_message = await add_message(
                 session,
@@ -208,7 +294,7 @@ async def answer_message(
                 content=_ESCALATION_MESSAGE,
                 metadata={
                     "status": AnswerStatus.ESCALATED.value,
-                    "reason": decision.reason,
+                    "reason": effective_reason,
                     "evidence": decision.signals.as_dict(),
                 },
             )
@@ -218,21 +304,24 @@ async def answer_message(
                 action="ai.answer_escalated",
                 description="escalated: insufficient evidence",
                 details={
-                    "reason": decision.reason,
+                    "reason": effective_reason,
+                    "gate_reason": decision.reason,
                     "outcome": decision.outcome.value,
                     "evidence": decision.signals.as_dict(),
                 },
             )
+            record_ai_answer(AnswerStatus.ESCALATED.value, effective_reason)
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.ESCALATED,
                 conversation=conversation,
                 user_message=user_message,
                 ai_message=ai_message,
-                reason=decision.reason,
+                reason=effective_reason,
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
                 evidence=decision,
+                security=evidence_security.as_dict(),
             )
 
         # --- no generator configured --------------------------------------
@@ -244,6 +333,9 @@ async def answer_message(
                 description="no chat client configured",
                 severity="warning",
             )
+            record_ai_answer(
+                AnswerStatus.PROVIDER_UNAVAILABLE.value, "chat_provider_not_configured"
+            )
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.PROVIDER_UNAVAILABLE,
@@ -253,6 +345,7 @@ async def answer_message(
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
                 evidence=decision,
+                security=evidence_security.as_dict(),
             )
 
         # Generate only from the chunks the gate accepted as evidence.
@@ -268,6 +361,7 @@ async def answer_message(
                 severity="error",
                 details={"error": str(exc)[:300]},
             )
+            record_ai_answer(AnswerStatus.PROVIDER_UNAVAILABLE.value, "chat_provider_error")
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.PROVIDER_UNAVAILABLE,
@@ -277,6 +371,62 @@ async def answer_message(
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
                 evidence=decision,
+                security=evidence_security.as_dict(),
+            )
+
+        # --- output guard: prompt/canary/credential/URL/numeric -----------
+        answer_security = assess_answer_security(answer, list(decision.usable_chunks))
+        if not answer_security.safe:
+            reason = answer_security.reason or "unsafe_output"
+            await escalate_conversation(session, conversation, reason=reason)
+            ai_message = await add_message(
+                session,
+                conversation,
+                sender_type=MessageSenderType.SYSTEM,
+                content=_REFUSAL_MESSAGE,
+                metadata={
+                    "status": AnswerStatus.REFUSED.value,
+                    "reason": reason,
+                    "security": answer_security.as_dict(),
+                },
+            )
+            await _audit(
+                session,
+                conversation,
+                action="ai.answer_refused",
+                description="output guard rejected the model answer",
+                severity="warning",
+                details={"reason": reason, "security": answer_security.as_dict()},
+            )
+            event = (
+                security_events.AI_NUMERIC_GROUNDING_VIOLATION
+                if reason == "unsupported_numeric_claim"
+                else security_events.AI_UNSAFE_OUTPUT
+            )
+            security_events.emit_security_event(
+                event,
+                severity=security_events.SEV_WARNING,
+                tenant_id=str(conversation.tenant_id),
+                actor_id=str(sender_id) if sender_id else None,
+                outcome="blocked",
+                reason=reason,
+            )
+            record_ai_security(event)
+            record_ai_answer(AnswerStatus.REFUSED.value, reason)
+            await session.commit()
+            return AnswerResult(
+                status=AnswerStatus.REFUSED,
+                conversation=conversation,
+                user_message=user_message,
+                ai_message=ai_message,
+                reason=reason,
+                latency_ms=int((time.perf_counter() - started) * 1000),
+                retrieval=retrieval,
+                evidence=decision,
+                security={
+                    **evidence_security.as_dict(),
+                    "answer": answer_security.as_dict(),
+                },
             )
 
         # --- citation validation ------------------------------------------
@@ -298,6 +448,17 @@ async def answer_message(
                 severity="warning",
                 details={"unknown_ids": unknown},
             )
+            security_events.emit_security_event(
+                security_events.AI_CITATION_VIOLATION,
+                severity=security_events.SEV_WARNING,
+                tenant_id=str(conversation.tenant_id),
+                actor_id=str(sender_id) if sender_id else None,
+                outcome="refused",
+                reason="invalid_citation",
+                unknown_ids=len(unknown),
+            )
+            record_ai_security(security_events.AI_CITATION_VIOLATION)
+            record_ai_answer(AnswerStatus.REFUSED.value, "invalid_citation")
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.REFUSED,
@@ -307,6 +468,10 @@ async def answer_message(
                 reason="invalid_citation",
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
+                security={
+                    **evidence_security.as_dict(),
+                    "answer": answer_security.as_dict(),
+                },
             )
 
         validation = await validate_citations(session, tenant_id=conversation.tenant_id, refs=refs)
@@ -326,6 +491,17 @@ async def answer_message(
                 description="citations failed database validation",
                 severity="warning",
             )
+            security_events.emit_security_event(
+                security_events.AI_CITATION_VIOLATION,
+                severity=security_events.SEV_WARNING,
+                tenant_id=str(conversation.tenant_id),
+                actor_id=str(sender_id) if sender_id else None,
+                outcome="refused",
+                reason="unverifiable_citation",
+                rejected=len(validation.rejected),
+            )
+            record_ai_security(security_events.AI_CITATION_VIOLATION)
+            record_ai_answer(AnswerStatus.REFUSED.value, "unverifiable_citation")
             await session.commit()
             return AnswerResult(
                 status=AnswerStatus.REFUSED,
@@ -335,6 +511,10 @@ async def answer_message(
                 reason="unverifiable_citation",
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 retrieval=retrieval,
+                security={
+                    **evidence_security.as_dict(),
+                    "answer": answer_security.as_dict(),
+                },
             )
 
         latency = int((time.perf_counter() - started) * 1000)
@@ -348,6 +528,7 @@ async def answer_message(
                 "citations": [citation.as_dict() for citation in validation.valid],
                 "latency_ms": latency,
                 "evidence": decision.signals.as_dict(),
+                "prompt_version": PROMPT_VERSION,
             },
             ai_used=True,
             ai_model=getattr(chat, "model", "unknown"),
@@ -362,9 +543,11 @@ async def answer_message(
                 "citations": len(validation.valid),
                 "latency_ms": latency,
                 "model": getattr(chat, "model", "unknown"),
+                "prompt_version": PROMPT_VERSION,
                 "evidence": decision.signals.as_dict(),
             },
         )
+        record_ai_answer(AnswerStatus.ANSWERED.value)
         await session.commit()
         return AnswerResult(
             status=AnswerStatus.ANSWERED,
@@ -376,6 +559,10 @@ async def answer_message(
             latency_ms=latency,
             retrieval=retrieval,
             evidence=decision,
+            security={
+                **evidence_security.as_dict(),
+                "answer": answer_security.as_dict(),
+            },
         )
 
     except Exception as exc:  # noqa: BLE001 - converted to a typed outcome
@@ -392,6 +579,7 @@ async def answer_message(
             await session.commit()
         except Exception:  # noqa: BLE001 - never mask the original failure
             await session.rollback()
+        record_ai_answer(AnswerStatus.PROCESSING_ERROR.value, "processing_error")
         return AnswerResult(
             status=AnswerStatus.PROCESSING_ERROR,
             conversation=conversation,

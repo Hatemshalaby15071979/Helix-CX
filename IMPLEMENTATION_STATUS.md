@@ -520,3 +520,35 @@ PostgreSQL **545 passed/0 skipped** ~129s. SQLite **488 passed/40 skipped** ~74s
 production collector/Redis, proxy `/metrics`, alerting/dashboards; no production claim.
 
 Last updated: 2026-11-29
+
+---
+
+## Phase 3G: AI Security Hardening and Adversarial Evaluation
+
+**Date**: 2026-11-29. Base `17a8d41`. Not amended/reset/rebased/pushed. User-uncommitted preserved. **COMPLETE** code + deterministic evaluation + PostgreSQL integration; **not production AI-security assurance**. See `BUILD_LEDGER Entry 014`, `docs/SECURITY_HARDENING.md`, `backend/evaluation/security/README.md`.
+
+### A. Prompt-injection scanner — COMPLETE
+`app/services/prompt_security.py` multilingual scanner (EN+AR), taxonomy of 8 threat classes, per-class severity (critical vs high), blocking refusal of direct messages before retrieval. Narrow patterns; benign policy text not blocked.
+
+### B. RAG / retrieval poisoning — COMPLETE
+Evidence quarantine of critical instruction payloads; answerability gate re-run on trusted subset; quarantine reason `quarantined_evidence`. Tenant/published/effective filters in retrieval SQL unchanged.
+
+### C. Tenant leakage — COMPLETE
+Tenant scope from authenticated `Principal` only; user-supplied `tenant_id` rejected; cross-tenant leakage 0 in deterministic + PG isolation probe; DB-level RLS evidence in `test_rls_integration.py` (17 passed).
+
+### D. Answerability / citation integrity — COMPLETE
+Input block → quarantine → generation → output guard → citation validation. Unknown citation → `invalid_citation`; zero valid → `unverifiable_citation`; no fabricated citations/answers. Pure citation helpers added; DB validation unchanged.
+
+### E. Tool safety — COMPLETE (existing dispatcher; model-driven path N/A)
+Allowlist, typed args, permission from principal, server-controlled fields rejected, write-with-approval disabled for direct dispatch. The answer pipeline has no model-driven tool invocation, so no new path to harden; no new agent framework.
+
+### F. Multilingual adversarial evaluation — COMPLETE
+`backend/evaluation/security/`: 56 adversarial across 14 categories + 20 benign controls (EN+AR, synthetic). Deterministic harness (no model/credentials). Metrics: ASR 0.00%, critical 0/36, cross-tenant 0, secret 0, unauthorized 0, answerability bypass 0, citation violations 0, FPR 0.00%, legitimate 20/20.
+
+### Tests
+PostgreSQL 16.16+pgvector 0.8.7: **658 passed / 0 failed / 0 skipped / 0 errors** ~94s (baseline 545 + 113). SQLite: **594 passed / 47 skipped** ~75s (baseline 488/40 + 106/7). 113 new tests; no skips added, no weakened assertions.
+
+### Remaining
+No real external-model robustness claim; no production AI-security assurance; `/metrics` proxy restriction still required; production deployment not verified.
+
+Last updated: 2026-11-29

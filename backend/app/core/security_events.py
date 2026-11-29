@@ -24,6 +24,13 @@ CROSS_TENANT_ACCESS_ATTEMPT = "cross_tenant.access_attempt"
 ADMIN_SECURITY_ACTION = "admin.security_action"
 RATE_LIMIT_VIOLATION = "rate_limit.violation"
 
+# AI pipeline controls (Phase 3G).
+AI_PROMPT_INJECTION = "ai.prompt_injection"
+AI_EVIDENCE_QUARANTINE = "ai.evidence_quarantine"
+AI_UNSAFE_OUTPUT = "ai.unsafe_output"
+AI_CITATION_VIOLATION = "ai.citation_violation"
+AI_NUMERIC_GROUNDING_VIOLATION = "ai.numeric_grounding_violation"
+
 SEV_INFO = "info"
 SEV_WARNING = "warning"
 SEV_ERROR = "error"
@@ -42,6 +49,11 @@ _DEFAULT_SEVERITY = {
     CROSS_TENANT_ACCESS_ATTEMPT: SEV_CRITICAL,
     ADMIN_SECURITY_ACTION: SEV_WARNING,
     RATE_LIMIT_VIOLATION: SEV_WARNING,
+    AI_PROMPT_INJECTION: SEV_WARNING,
+    AI_EVIDENCE_QUARANTINE: SEV_WARNING,
+    AI_UNSAFE_OUTPUT: SEV_WARNING,
+    AI_CITATION_VIOLATION: SEV_WARNING,
+    AI_NUMERIC_GROUNDING_VIOLATION: SEV_WARNING,
 }
 
 

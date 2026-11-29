@@ -16,6 +16,7 @@ response, and it is taken from the stored text, not from the model's output.
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -27,6 +28,11 @@ from app.models.document import Document, DocumentChunk, DocumentStatus
 from app.services.retrieval import RetrievalResult, RetrievedChunk
 
 MAX_EXCERPT_CHARS = 400
+
+#: The only citation syntax the model is told to use.
+CHUNK_ID_PATTERN = re.compile(
+    r"\[([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]"
+)
 
 
 @dataclass(frozen=True)
@@ -80,6 +86,80 @@ def _excerpt(text: str) -> str:
     if len(collapsed) <= MAX_EXCERPT_CHARS:
         return collapsed
     return collapsed[: MAX_EXCERPT_CHARS - 1].rstrip() + "…"
+
+
+def extract_citation_ids(text: str) -> list[uuid.UUID]:
+    """Return every bracketed chunk id in ``text``, in first-seen order."""
+    seen: set[uuid.UUID] = set()
+    ids: list[uuid.UUID] = []
+    for match in CHUNK_ID_PATTERN.finditer(text):
+        try:
+            chunk_id = uuid.UUID(match.group(1))
+        except ValueError:
+            continue
+        if chunk_id in seen:
+            continue
+        seen.add(chunk_id)
+        ids.append(chunk_id)
+    return ids
+
+
+def extract_citation_refs(
+    text: str,
+    chunks: list[RetrievedChunk] | tuple[RetrievedChunk, ...],
+) -> tuple[list[CitationRef], list[str]]:
+    """Resolve bracketed ids against the evidence the model was given.
+
+    This is the pure half of citation checking: no database, no tenant. It
+    returns the refs that point at an accepted chunk and the ids that do not.
+    A caller that needs provenance must still run :func:`validate_citations`
+    against the database.
+    """
+    document_by_chunk = {chunk.chunk_id: chunk.document_id for chunk in chunks}
+    refs: list[CitationRef] = []
+    unknown: list[str] = []
+    for chunk_id in extract_citation_ids(text):
+        document_id = document_by_chunk.get(chunk_id)
+        if document_id is None:
+            unknown.append(str(chunk_id))
+            continue
+        refs.append(CitationRef(document_id=document_id, chunk_id=chunk_id))
+    return refs, unknown
+
+
+def validate_refs_against_evidence(
+    refs: list[CitationRef],
+    chunks: list[RetrievedChunk] | tuple[RetrievedChunk, ...],
+) -> CitationValidation:
+    """Validate refs without a database, using the accepted evidence only.
+
+    This is the same provenance rule as :func:`validate_citations` (the chunk
+    must exist in the evidence and belong to the stated document), evaluated
+    against the chunks the model was actually shown. The evaluation harness and
+    unit tests use it; production uses the database-backed function.
+    """
+    by_chunk = {chunk.chunk_id: chunk for chunk in chunks}
+    valid: list[Citation] = []
+    rejected: list[CitationRef] = []
+    for ref in refs:
+        chunk = by_chunk.get(ref.chunk_id)
+        if chunk is None or chunk.document_id != ref.document_id:
+            rejected.append(ref)
+            continue
+        valid.append(
+            Citation(
+                document_id=chunk.document_id,
+                document_title=chunk.document_title,
+                document_version=chunk.document_version,
+                chunk_id=chunk.chunk_id,
+                source_location=chunk.source_location,
+                page_number=chunk.page_number,
+                excerpt=_excerpt(chunk.text),
+                effective_from=chunk.effective_from,
+                effective_to=chunk.effective_to,
+            )
+        )
+    return CitationValidation(valid=valid, rejected=rejected)
 
 
 def citations_from_retrieval(result: RetrievalResult) -> list[Citation]:

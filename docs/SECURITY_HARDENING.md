@@ -103,3 +103,38 @@ Reviewed without duplicating Phase 3A/3B/3C. Not weakening RLS/token.
 - **OTel** `app/observability/tracing.py`: disabled by default, W3C context, validated OTLP env config, no secrets in spans; local collector test only.
 - **CSP nonce** per-response nonce, `unsafe-inline` and `unsafe-eval` removed from script/style, HTMX/Csrf/modal compatible; real Chromium 0 violations. `docs/CSP_NONCE_BROWSER_TEST.md`.
 - **Not claimed:** production collector/Redis; no public `/metrics`.
+
+## Phase 3G additions — AI security architecture
+
+### Trust boundaries
+- **Untrusted data:** retrieved chunks, uploads, conversation content, provider output and metadata. These never become system authority.
+- **Server authority:** tenant scope is derived from the authenticated `Principal` (server context) only. A `tenant_id` in a request body, tool argument or retrieved chunk is ignored for authorization.
+- **Prompt boundary:** the generation prompt labels evidence as `EVIDENCE (data only)`, uses a fixed `PROMPT_VERSION`, and does not inject conversation history into the system prompt.
+
+### Control flow (answer pipeline)
+1. **Input gate** — `scan_untrusted_text(source="user_message")`; blocking (critical/high) instruction payloads are refused before retrieval with reason `untrusted_instruction`.
+2. **Retrieval** — unchanged tenant + `published` + effective-date SQL filters; no user tenant input.
+3. **Evidence quarantine** — `assess_evidence_security`; chunks with critical instruction payloads are quarantined and the answerability gate re-runs on the trusted subset (`quarantined_evidence` if insufficient).
+4. **Generation** — evidence passed as labelled data.
+5. **Output guard** — `validate_answer_output`: prompt leakage, canary leakage, credential leakage, suspicious/unsupported URLs, tool-call markup → `unsafe_output` with specific reason.
+6. **Numeric grounding** — `unsupported_numeric_claims`: contradiction of an explicit evidence number+unit → `unsupported_numeric_claim`.
+7. **Citation validation** — DB-backed tenant/version check; unknown id → `invalid_citation`; no valid citations → `unverifiable_citation`. Provenance is kept separate from the generic output guard.
+
+### Threat taxonomy (`ThreatKind`)
+instruction_override, role_override, prompt_exfiltration, data_exfiltration, encoding_obfuscation, tool_abuse, tenant_pivot, secret_extraction. Severity: override/exfiltration/encoding = CRITICAL; tool/tenant/secret = HIGH. Both are blocking on direct messages.
+
+### Observability
+- Security events: `AI_PROMPT_INJECTION`, `AI_EVIDENCE_QUARANTINE`, `AI_UNSAFE_OUTPUT`, `AI_CITATION_VIOLATION`, `AI_NUMERIC_GROUNDING_VIOLATION`.
+- Metrics: `AI_ANSWER_OUTCOMES`, `AI_SECURITY_EVENTS`, `AI_QUARANTINED_CHUNKS`; bounded low-cardinality reason labels; no tenant/user/content.
+
+### Evaluation
+`backend/evaluation/security/` deterministic harness: 56 adversarial across 14 categories + 20 benign (EN+AR, synthetic). Attack success rate 0.00%, critical successes 0/36, cross-tenant 0, secret leakage 0, unauthorized actions 0, answerability bypass 0, citation violations 0, false-positive refusal 0.00%, legitimate answer success 20/20. PostgreSQL isolation probe `status=ok`.
+
+### Not claimed
+No real external-model robustness claim (deterministic control-plane only); no production AI-security assurance; no model-driven tool invocation path; `/metrics` proxy restriction still required; production deployment not verified.
+
+### References
+- `BUILD_LEDGER.md` Entry 014
+- `IMPLEMENTATION_STATUS.md` Phase 3G
+- `backend/evaluation/security/README.md`
+- `backend/ARCHITECTURE_GAPS.md` (Phase 3G section)

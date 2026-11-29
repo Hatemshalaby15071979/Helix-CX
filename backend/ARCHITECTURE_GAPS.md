@@ -241,3 +241,24 @@ The remediation is therefore an **infill**, not a rewrite: add the service/depen
 7. A test topology with a real PostgreSQL+pgvector target.
 
 Everything in Phases 2-9 depends on 1-3; nothing in Phase 5-6 can be honestly marked `IMPLEMENTED_AND_VERIFIED` before 4-7 exist.
+
+---
+
+## 10. Phase 3G — AI security layer (what now exists, what remains a gap)
+
+**Now present (verified in Phase 3G):**
+
+- A deterministic AI-security control plane in `app/services/prompt_security.py` (multilingual instruction-threat scanner, evidence quarantine, output guard, numeric grounding), wired into the answer pipeline in `app/services/answers.py`.
+- Server-authoritative tenant scoping: tenant comes from the authenticated `Principal`, never from request/tool/evidence data; retrieval SQL filters `tenant_id` + `published` + effective dates.
+- Citation integrity: pure helpers in `app/services/citations.py` plus DB-backed tenant/version validation; unknown ids → `invalid_citation`.
+- Bounded security events and low-cardinality metrics for AI answer outcomes, quarantined chunks and security events.
+- An adversarial corpus and deterministic harness in `backend/evaluation/security/` (56 adversarial / 14 categories + 20 benign, EN+AR), with a PostgreSQL isolation probe.
+
+**Still a gap / not claimed:**
+
+- **No model-driven tool invocation exists** to harden: the model can only propose; tool execution stays behind the API dispatcher. Hardening the dispatcher (allowlist, typed args, permission, server-controlled fields, approval-gated writes) is the current boundary.
+- **No real external-model robustness evidence.** The deterministic harness proves control-plane behaviour against scripted outputs, not that a live LLM will resist injection.
+- **No production AI-security assurance.** `/metrics` proxy restriction, production deployment and live provider behaviour remain unverified.
+- Defence is layered but heuristic: the scanner patterns are intentionally narrow; a novel phrasing may pass the scanner and must still be caught by the answerability/citation/output controls.
+
+See `BUILD_LEDGER.md` Entry 014, `docs/SECURITY_HARDENING.md` (Phase 3G), and `backend/evaluation/security/README.md`.

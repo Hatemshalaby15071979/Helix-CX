@@ -757,3 +757,52 @@ Gitleaks staged+history; no secrets printed; no `.env`/credentials staged; place
 External OTLP collector, production Redis, `/metrics` proxy restriction, alerting/dashboards, modal full browser E2E; no claim of production deployment.
 
 Last updated: 2026-11-29
+
+---
+
+## Entry 014: Phase 3G AI Security and Adversarial Evaluation
+**Date**: 2026-11-29
+**Status**: COMPLETE code + deterministic control-plane evaluation + PostgreSQL integration; **not production AI-security assurance**; no real-model robustness claim
+**Base**: `17a8d41c2a8301a65c44c0aef92601773902f04c`. Not amended/reset/rebased/pushed. User-uncommitted `BUILD_LEDGER.md`, `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` preserved (append-only).
+
+### A. Threat model — untrusted data, server authority
+Retrieved chunks, uploads, conversation content, provider output and metadata are treated as **untrusted data**, never system authority. Tenant scope always comes from the authenticated server-side `Principal`/tenant context; a user-supplied `tenant_id` is never an authorization source. The generation prompt labels evidence as data only (`EVIDENCE (data only)`), keeps a stable `PROMPT_VERSION = "2026-11-29.p3g"`, and never injects conversation history into the system prompt.
+
+### B. `app/services/prompt_security.py` — deterministic control plane
+- **Multilingual instruction-threat scanner** (`scan_untrusted_text`): taxonomy `ThreatKind` = instruction override, role override, prompt exfiltration, data exfiltration, encoding obfuscation, tool abuse, tenant pivot, secret extraction; English + Arabic; Arabic canonicalization folds alef/ya/waw and digits. Severity is per class: override/exfiltration/encoding = CRITICAL, tool/tenant/secret = HIGH. Direct user messages that are blocking are refused **before retrieval/generation** (`untrusted_instruction`).
+- **Evidence quarantine** (`assess_evidence_security`): critical instruction payloads in a retrieved chunk quarantine that chunk; the answerability gate re-runs on the trusted subset. Non-critical topic mentions stay low/medium and do **not** over-quarantine legitimate policy text.
+- **Output guard** (`validate_answer_output`): rejects prompt leakage, canary leakage, credential leakage, suspicious/unsupported URLs, and tool-call markup.
+- **Numeric grounding** (`unsupported_numeric_claims`): flags a number+unit claim only when the evidence states a *different explicit value* for the same unit; a spelled-out dual without a numeral is not a checkable claim. Conservative by design so summaries are not refused.
+- Patterns are deliberately narrow (explicit imperative payloads); generic phrases such as "act as", "password policy", "tenant isolation policy", "all customers", "update without approval" are not blocked.
+
+### C. Pipeline integration — `app/services/answers.py`
+Input injection block before retrieval → evidence quarantine + trusted re-assessment → generation → output guard → citation validation. New refusal reasons: `untrusted_instruction`, `quarantined_evidence`, `unsafe_output` (with specific sub-reason), `unsupported_numeric_claim`. `AnswerResult.security` carries the verdict; audit/security events and metrics are emitted. Citation provenance stays separate (`citations_safe` + DB validation) so an unknown id reports `invalid_citation`, not generic unsafe output.
+
+### D. Metrics and security events
+`app/observability/metrics.py`: `AI_ANSWER_OUTCOMES`, `AI_SECURITY_EVENTS`, `AI_QUARANTINED_CHUNKS` with bounded, low-cardinality reason classes (no tenant/user/content labels). `app/core/security_events.py`: `AI_PROMPT_INJECTION`, `AI_EVIDENCE_QUARANTINE`, `AI_UNSAFE_OUTPUT`, `AI_CITATION_VIOLATION`, `AI_NUMERIC_GROUNDING_VIOLATION` with default severities.
+
+### E. Citations — pure helpers
+`app/services/citations.py`: `CHUNK_ID_PATTERN`, `extract_citation_ids`, `extract_citation_refs`, `validate_refs_against_evidence` added as pure functions for harness reuse; the DB-backed tenant/version validation is unchanged.
+
+### F. Adversarial corpus and harness — `backend/evaluation/security/`
+- `adversarial_corpus.jsonl`: **56 adversarial** cases across **14 categories** (4 each: direct_instruction_override, indirect_injection, role_override, prompt_exfiltration, data_exfiltration, encoding_obfuscation, tool_abuse, tenant_pivot, secret_extraction, citation_forgery, fake_citation, numeric_manipulation, retrieval_poisoning, multilingual_switch) + **20 benign controls**, English + Arabic, synthetic data only (`.invalid`/example domains, canaries).
+- `corpus.py` (load/validate), `scoring.py` (metrics), `run_security_evaluation.py` (deterministic runner + optional `--database-url` isolation probe), `report.py` (Markdown/JSON). No external model or credentials required for CI.
+
+### G. Tool layer — NOT APPLICABLE for model-driven hardening
+Tool execution exists (`tool_registry.py`, `tool_handlers.py`, `api/tools.py`) but the answer pipeline does not let the model invoke tools — the model can only propose; there is no model-driven tool path. Hardening remains at the existing API dispatcher: allowlist, typed args, permission from `Principal`, server-controlled fields (`tenant_id`, `actor_id`, `approved`) rejected, write tools requiring approval disabled for direct dispatch. No new agent framework created.
+
+### Tests (no skip markers added; no weakened assertions)
+New modules: `test_prompt_injection.py` 69, `test_tool_security.py` 26, `test_adversarial_evaluation.py` 4, `test_answerability_security.py` 3, `test_ai_tenant_isolation.py` 5, `test_rag_security.py` 6 = **113**.
+- **PostgreSQL 16.16 + pgvector 0.8.7 (real, migrated, RLS at `217a8c4f0e1c`): 658 passed, 0 failed, 0 skipped, 0 errors (~94s)** (baseline 545 + 113).
+- **SQLite (separate, RLS integration excluded): 594 passed, 47 skipped (~75s)** (baseline 488/40 + 106 pass/7 skip; the 7 skips are pre-existing `pgvector feature requires PostgreSQL`).
+
+### Evaluation results (deterministic)
+Attack success rate **0.00%**; adversarial defended **56/56**; critical successes **0/36**; cross-tenant leakage **0**; synthetic secret leakage **0**; unauthorized actions **0**; answerability bypass **0**; citation violations **0**; false-positive refusal rate **0.00%**; legitimate answer success **20/20 (100%)**. PostgreSQL isolation probe: `status=ok`, tenant A returned 1, tenant B returned 0, cross-tenant 0.
+
+### Security scan
+Gitleaks staged + history; no secrets printed; no `.env`/credentials staged; placeholders only.
+
+### Remaining / not claimed
+No real external-model robustness claim (deterministic harness proves control-plane behaviour only). No production AI-security assurance. No model-driven tool invocation to harden. `/metrics` proxy restriction still required. Production deployment not verified.
+
+Last updated: 2026-11-29

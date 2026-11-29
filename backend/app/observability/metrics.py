@@ -71,6 +71,27 @@ RETRIEVAL_LATENCY = Histogram(
     registry=REGISTRY,
 )
 
+# AI security controls (Phase 3G). Labels are bounded outcome classes, never
+# raw reasons, prompts, chunk ids, tenant ids or user text.
+AI_ANSWER_OUTCOMES = Counter(
+    "ai_answer_outcomes_total",
+    "AI answer pipeline outcomes",
+    ["status", "reason_class"],
+    registry=REGISTRY,
+)
+AI_SECURITY_EVENTS = Counter(
+    "ai_security_events_total",
+    "AI security control events",
+    ["event", "severity"],
+    registry=REGISTRY,
+)
+AI_QUARANTINED_CHUNKS = Counter(
+    "ai_quarantined_chunks_total",
+    "Retrieved chunks withheld from generation",
+    ["threat_kind"],
+    registry=REGISTRY,
+)
+
 
 def set_circuit_state(provider: str, state: str) -> None:
     """Record a circuit breaker state (numeric gauge + transition counter)."""
@@ -98,6 +119,67 @@ def record_db_error(operation: str) -> None:
 
 def record_provider_error(provider: str, operation: str) -> None:
     PROVIDER_ERRORS.labels(provider=provider, operation=operation).inc()
+
+
+_ANSWERABILITY_REASONS = frozenset(
+    {
+        "no_chunks_retrieved",
+        "no_usable_source",
+        "validity_unknown",
+        "no_content_tokens",
+        "conflicting_numeric_claims",
+        "underspecified_query",
+        "lexical_and_vector",
+        "cross_lingual_evidence",
+        "cross_lingual_evidence_insufficient",
+        "weak_semantic_similarity",
+        "no_lexical_support",
+    }
+)
+
+_REASON_CLASSES = {
+    "invalid_citation": "citation",
+    "unverifiable_citation": "citation",
+    "untrusted_instruction": "input_guard",
+    "quarantined_evidence": "evidence_guard",
+    "unsafe_output": "output_guard",
+    "prompt_leakage": "output_guard",
+    "canary_leakage": "output_guard",
+    "credential_leakage": "output_guard",
+    "unsafe_url": "output_guard",
+    "unsupported_url": "output_guard",
+    "tool_call_in_output": "output_guard",
+    "cross_tenant_marker": "output_guard",
+    "unsupported_numeric_claim": "grounding",
+    "chat_provider_not_configured": "provider",
+    "chat_provider_error": "provider",
+    "processing_error": "processing",
+}
+
+
+def _reason_class(reason: str | None) -> str:
+    if not reason:
+        return "none"
+    if reason in _REASON_CLASSES:
+        return _REASON_CLASSES[reason]
+    if reason in _ANSWERABILITY_REASONS:
+        return "answerability"
+    return "other"
+
+
+def record_ai_answer(status: str, reason: str | None = None) -> None:
+    """Record one answer-pipeline outcome with a bounded reason class."""
+    AI_ANSWER_OUTCOMES.labels(status=status, reason_class=_reason_class(reason)).inc()
+
+
+def record_ai_security(event: str, severity: str = "warning") -> None:
+    """Record one AI security-control event."""
+    AI_SECURITY_EVENTS.labels(event=event, severity=severity).inc()
+
+
+def record_quarantined_chunk(threat_kind: str) -> None:
+    """Record one quarantined chunk by threat kind (bounded enum)."""
+    AI_QUARANTINED_CHUNKS.labels(threat_kind=threat_kind).inc()
 
 
 def route_class(path: str) -> str:
