@@ -11,10 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-# Install pgvector extension for RAG
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-15-pgvector \
-    && rm -rf /var/lib/apt/lists/*
+# pgvector extension is created in the PostgreSQL server by the Alembic
+# migration (CREATE EXTENSION IF NOT EXISTS vector); not needed in this image.
 
 # Create non-root user
 RUN useradd -m -u 1000 appuser
@@ -35,6 +33,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY app/ ./app/
 COPY alembic/ ./alembic/
 COPY alembic.ini ./
+# Server-rendered templates + self-hosted vendored assets are required at runtime.
+COPY templates/ ./templates/
+COPY static/ ./static/
 
 # Change ownership to non-root user
 RUN chown -R appuser:appuser /app
@@ -56,7 +57,7 @@ EXPOSE 8000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" || exit 1
 
 # Default command (can be overridden)
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

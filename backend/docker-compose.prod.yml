@@ -1,0 +1,126 @@
+# Arabic ECC Backend — PRODUCTION Docker Compose profile (Phase 3E.1).
+# =============================================================
+# This is a production *template*. It is NOT a verified live deployment.
+# Use:  docker compose -f docker-compose.prod.yml --project-directory . up -d
+# Required secrets are injected via environment (or a protected env file);
+# NONE are hardcoded. Critical secrets use `${VAR:?msg}` and will NOT silently
+# fall back to a development default. NEVER commit real values.
+#
+# Prerequisites:
+#   * PostgreSQL 16.16 + pgvector 0.8.7 (this file pins pgvector/pgvector@sha256...)
+#   * A NEW, EMPTY PostgreSQL-16 data volume. DO NOT attach an existing
+#     PostgreSQL-15 volume. Migrate logically (pg_dump/pg_restore) — see
+#     docs/POSTGRESQL_ROLLBACK_RUNBOOK.md + docs/DEPLOYMENT.md.
+#   * Redis reachable on the internal network; TLS + auth recommended.
+#   * HTTPS termination + reverse proxy in front (see docs/REVERSE_PROXY.md);
+#     external ports for db/redis/ollama are NOT exposed.
+#   * `alembic upgrade head` (Phase 3D.1A) before serving; verify RLS.
+#   * Run `alembic upgrade head` then app startup; production Settings validated.
+# =============================================================
+
+name: arabic-ecc-prod
+
+services:
+  db:
+    # PostgreSQL 16 + pgvector, pinned by immutable digest (verified 16.16 + pgvector 0.8.7).
+    image: pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    container_name: arabic-ecc-db-prod
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD - strong, not a placeholder}
+      POSTGRES_DB: ${POSTGRES_DB:-arabic_ecc}
+    volumes:
+      # NEW PostgreSQL-16 volume. Do NOT reuse a PostgreSQL-15 `postgres_data`.
+      - postgres16_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    # No published host port: db reachable only on the internal network.
+    networks: [ecc-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arabic-ecc-api-prod
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      # Database (asyncpg driver; required, not a localhost/placeholder default)
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL=postgresql+asyncpg://USER:PASS@db:5432/DBNAME}
+      # Security — required, no usable default
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY - random >=32 chars, not a placeholder}
+      THROTTLE_ACCOUNT_KEY_SECRET: ${THROTTLE_ACCOUNT_KEY_SECRET:?Set THROTTLE_ACCOUNT_KEY_SECRET - random >=32 chars}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      # Redis — required; fail-closed; not localhost
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL - internal redis host, not localhost in production}
+      THROTTLE_REDIS_FAILURE_POLICY: fail_closed
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      # CORS — explicit trusted origins; '*' rejected; no invented domains
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?Set BACKEND_CORS_ORIGINS - comma-separated https origins, not *}
+      # LLM
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+      # Embeddings
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+      # Environment — production; NOT silently development; DEBUG false
+      ENVIRONMENT: production
+      DEBUG: "false"
+      # Observability (optional; no telemetry in app yet — Phase 3F)
+      # OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      # Request size
+      MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-11534336}
+    # Bind API to loopback; expose to traffic ONLY via reverse proxy.
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [ecc-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: arabic-ecc-redis-prod
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD} --save 900 1 --save 300 10
+    volumes: ["redis_data:/data"]
+    # No published host port.
+    networks: [ecc-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Self-hosted Ollama (optional). NOT published publicly. Consider `profiles`
+  # to run a separate inference service instead of in-compose.
+  ollama:
+    image: ollama/ollama:0.5.7
+    container_name: arabic-ecc-ollama-prod
+    volumes: ["ollama_models:/root/.ollama"]
+    # No published host port.
+    networks: [ecc-network]
+    restart: unless-stopped
+    profiles: ["ollama"]
+
+  # NOTE: no pgAdmin in production. No development-only services in prod profile.
+
+volumes:
+  postgres16_data:    # new PG16 volume; never reuse PG15 `postgres_data`
+  redis_data:
+  ollama_models:
+
+networks:
+  ecc-network:
+    driver: bridge
+    internal: true      # db/redis not reachable from outside; api published on loopback only

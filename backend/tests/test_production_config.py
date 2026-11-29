@@ -217,6 +217,7 @@ class TestValidProductionConfig:
             SECRET_KEY="b" * 32,
             DEBUG=False,
             BACKEND_CORS_ORIGINS=["https://example.com", "https://api.example.com"],
+            DATABASE_URL="postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
         )
         assert settings.is_production is True
         assert settings.THROTTLE_ACCOUNT_KEY_SECRET == "a" * 32
@@ -233,6 +234,7 @@ class TestValidProductionConfig:
             SECRET_KEY="b" * 32,
             DEBUG=False,
             BACKEND_CORS_ORIGINS=["https://example.com"],
+            DATABASE_URL="postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
         )
         assert settings.REDIS_URL == "redis://my-redis-service:6379/0"
 

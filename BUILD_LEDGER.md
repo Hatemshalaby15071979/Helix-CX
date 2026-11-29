@@ -665,3 +665,59 @@ Last updated: 2026-11-28
 PM2 external/not evidenced; production injection not proven; `unsafe-inline`; HTMX eval; `/health*` not app-restricted; compose pg15 + placeholders not prod-tested; no live pentest; `python-docx` not backend dep. Not production-ready assertion.
 
 Last updated: 2026-11-28
+
+---
+
+## Entry 012: Phase 3E.1 Production Deployment Readiness
+**Date**: 2026-11-29
+**Status**: COMPLETE code+tests+local container verification; **PARTIAL** actual production; **PM2 NOT APPLICABLE**; **not claiming live production**
+**Base**: `477d9edf6044255267803acd9c6ce0543d2c45c3` (+ `3d10a5d…`,`7f4918d…`). Not amended/reset/pushed. **User-uncommitted `BUILD_LEDGER.md`,`IMPLEMENTATION_STATUS.md`,`backend/tests/test_tenant_context.py` preserved & not staged.**
+
+### Actual deployment architecture (factual; Mermaid in docs/DEPLOYMENT.md)
+- `backend/Dockerfile` python3.11-slim `uvicorn app.main:app 0.0.0.0:8000 workers 2`, `WORKDIR /app`, non-root `appuser`, `ENV PYTHONDONTWRITEBYTECODE/UNBUFFERED`, **`COPY templates/`,`COPY static/`**, `pip install -e .`, **`HEALTHCHECK /api/v1/health`**. `backend/docker-compose.yml` dev. **No PM2, no systemd, no CI/CD, no PM2 ecosystem.** `.env` read in app at CWD `/app` (not root); Compose injects env; real env overrides; no hardcoded prod secrets. `docs/DEPLOYMENT.md`.
+- **NOT claiming live deployment verification.**
+
+### PM2 applicability — NOT APPLICABLE
+No evidence; not invented; PM2 external not auditable here.
+
+### Production Docker (3E.1)
+- **`backend/docker-compose.prod.yml`** separate production template. `ENVIRONMENT=production`,`DEBUG=false`. **PG16.16+pgvector0.8.7** `pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`. **NEW `postgres16_data`; do NOT attach PG15 `postgres_data`.** **Major-version migration documented**: logical `pg_dump`(PG15)→`pg_restore`(PG16)+`alembic upgrade head`+verify; **no destructive volume replacement**; no repeating Phase 3D.1A. **No public db/redis/ollama/pgadmin; no dev-only services; api 127.0.0.1; internal network.**
+- **required secrets `${VAR:?}`**: `SECRET_KEY`,`THROTTLE_ACCOUNT_KEY_SECRET`,`DATABASE_URL`,`REDIS_URL`,`POSTGRES_PASSWORD`,`REDIS_PASSWORD`,`POSTGRES_USER`,`BACKEND_CORS_ORIGINS`.
+- **Redis** internal; `THROTTLE_REDIS_FAILURE_POLICY=fail_closed`; production `REDIS_URL` non-localhost; `verify_redis_available` fatal prod; HMAC; **no silent local-only fallback**; `REDIS_PASSWORD`.
+- **`REFRESH_TOKEN_EXPIRE_MINUTES`→`REFRESH_TOKEN_EXPIRE_DAYS`** compose bug fixed (real Settings field). **`EMBEDDING_DIMENSIONS=768`.** `TRUSTED_PROXY_IPS`. `MAX_REQUEST_BYTES`. `OLLAMA_BASE_URL`.
+- **`postgresql-15-pgvector` removed** API image; `postgresql+asyncpg`. **Docker build + start + `/api/v1/health`+`/static`+`/login` + prod-missing-secret reject verified locally; not live.**
+
+### Production secret injection
+- no usable defaults; `SECRET_KEY` default `change-this-in-production` rejected; **`DATABASE_URL` production rejects missing/`postgres:postgres@`/default/loopback**; `_production_guardrails` (SECRET_KEY,THROTTLE,CORS `*`,DEBUG,Redis localhost,`fail_open`)+`_DEFAULT`; min32; `ENVIRONMENT=production` not silently dev.
+- mechanisms: real env / Compose `${VAR}`+`--env-file`+process-manager / protected `.env` in backend CWD; not tracked; not printed. **secure generation `secrets.token_urlsafe(48)`; rotation.** `docs/CREDENTIAL_HYGIENE.md`,`docs/DEPLOYMENT.md`,`docs/OPERATIONAL_READINESS.md`. **not claiming operational production injection.**
+- **`OTLP_ENDPOINT` NOT APPLICABLE** no telemetry (Phase 3F); inspected actual `Settings` (33→+1 `MAX_REQUEST_BYTES`, real names; not assuming list).
+
+### HTTPS & reverse proxy
+- **external reverse proxy REQUIRED; not deployed.** `docs/REVERSE_PROXY.md` + `ops/reverse-proxy/nginx.conf.example`+`Caddyfile.example` **example not deployed; no invented domain**. HTTPS; HTTP→HTTPS; `X-Forwarded-Proto=https`; `TRUSTED_PROXY_IPS`; headers; `client_max_body_size`+app limits; timeouts; `/api/v1/health*` sanitized + restricted; **no `/metrics`.** app binds `127.0.0.1`. HSTS https+prod. Liveness/readiness intact.
+
+### CSP & HTMX real browser (Chromium 1254 + Playwright)
+- **Real Chromium tested** actual CSP + `_SECURITY_HEADERS` + self-hosted HTMX1.9.6 + actual `base.html`. **0 CSP violations; no page errors; no console; HTMX `hx-get/hx-target` swap works; CSRF `hx-headers` preserved; `window.htmx.version=1.9.6`; `window.bootstrap`.** **`unsafe-eval` NOT enabled; `htmx.config.allowEval=false`**; `hx-on` removed (`modals/new-customer`,`modals/new-document`); no `hx-vals`/`hx-vars`. **`script-src 'self' 'unsafe-inline'`,`style-src 'self' 'unsafe-inline'` retained documented** (inline server-rendered + HTMX); not nonce-CSP (Phase 3F); `unsafe-eval` not added. `docs/CSP_HTMX_BROWSER_TEST.md`.
+- NOT claiming full live app E2E; non-browser `test_phase3e1_csp`.
+
+### Dependency & runtime consistency
+- **`python-docx`** runtime (DOCX); **`pdfminer.six`** runtime (PDF); **`jinja2`** runtime (web); not just test. `reportlab` test; `lupa` test(fakeredis eval). `python-docx`... `uv lock`. **clean venv `uv sync`+`.[dev]` + `uv pip install` verified; `test_extraction` 24.** `postgresql-15-pgvector` removed; `python-docx`... Docker `COPY templates/static`. **no reliance on system python.**
+
+### Operational readiness
+- `docs/OPERATIONAL_READINESS.md`. App(startup,prod validate,DEBUG,OpenAPI disabled,headers,CORS); DB(PG16.16,pgvector0.8.7,alembic head,helix_runtime,RLS10/10,cross-tenant); Redis; Network(HTTPS,proxy,health,not public); Secrets. **checking ≠ live prod.**
+
+### Phase 3F roadmap (NOT implemented here)
+General distributed API rate limiting; Prometheus `/metrics`; circuit breakers; advanced distributed tracing; OTLP/OpenTelemetry; nonce-CSP; remove `unsafe-inline`.
+
+### Tests (separate runs, no weakening, no skips added)
+- **PostgreSQL 16.16+pgvector0.8.7 `pytest backend/tests/ --tb=short -rs -q`, disposable migrated, RLS seed, asyncpg: 509 passed,0 failed,0 skipped,~92s.** (baseline 487 + `test_phase3e1_csp`5 + `test_phase3e1_deployment`17; `test_production_config` prod-DATABASE_URL setup added; RLS preserved.)
+- **SQLite separate `--ignore=test_rls_integration`: 452 passed,40 skipped `pgvector feature requires PostgreSQL`,~73s.** (baseline 430 +22; PG-only test_rls excl.)
+- new `backend/tests/test_phase3e1_csp.py`5 + `backend/tests/test_phase3e1_deployment.py`17; `test_production_config`25.
+- **Container:** `docker build` + run + health + static + login + clean deps; prod missing-secret reject; **not live.**
+
+### Secret scanning
+Gitleaks; before staging + staged + history; no real secret; `.env.example` `REPLACE_WITH_*`; `change-this-in-production`; `password: pg`/`postgres:postgres` non-prod recorded; no rewrite; no `.env`/dumps/keys. (final scan below.)
+
+### Remaining deployment blockers
+actual production not verified; production secret injection not proven; reverse proxy not deployed; HTTPS not live; Redis TLS/auth not verified; Ollama not verified; **PG15→PG16 logical migration** required for existing PG15 volume (not performed); `unsafe-inline`; no Phase3F; `python-docx`... verified clean.
+
+Last updated: 2026-11-29

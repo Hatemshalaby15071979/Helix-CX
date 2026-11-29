@@ -457,3 +457,43 @@ Gitleaks; worktree+staged+history; no secret values; no real credential; not cla
 production-ready; live pentest; PM2; production secret injection operational; unsafe-inline-free CSP.
 
 Last updated: 2026-11-28
+
+---
+
+## Phase 3E.1: Production Deployment Readiness and Runtime Validation
+
+**Date**: 2026-11-29. Base `477d9edf6044255267803acd9c6ce0543d2c45c3`. Not amended/reset/pushed. User-uncommitted preserved. **COMPLETE** code+tests+local container; **PARTIAL** production; **PM2 NOT APPLICABLE**; **not live.** See `docs/DEPLOYMENT.md`,`docs/REVERSE_PROXY.md`,`docs/OPERATIONAL_READINESS.md`,`docs/CSP_HTMX_BROWSER_TEST.md`,`docs/CREDENTIAL_HYGIENE.md`,`docs/SECURITY_HARDENING.md`,`BUILD_LEDGER Entry 012`.
+
+### Deployment reconciliation — PARTIAL
+`backend/Dockerfile` uvicorn `/app` non-root `app.main:app` `:8000` workers2; templates+static copied; healthcheck `/api/v1/health`; `backend/docker-compose.yml` dev; **no PM2/systemd/CI/CD.** `.env` CWD+real-env-overrides. no prod secrets. Mermaid. **not live.**
+
+### PM2 — NOT APPLICABLE
+
+### Production Compose — COMPLETE (template; not live)
+`backend/docker-compose.prod.yml`. prod not dev. `ENV=production DEBUG=false`. **PG16.16+pgvector0.8.7 pinned digest; NEW PG16 vol; no PG15 reuse; PG15→PG16 logical migration documented; no destructive volume change.** no pg15 image. no public db/redis/ollama/pgadmin; no dev services; `${VAR:?}`. `postgresql+asyncpg`. Redis `fail_closed`.
+
+### Secret injection — COMPLETE (documented; not claimed operational prod)
+no usable defaults; prod rejects; `SECRET_KEY`/`THROTTLE...`≥32 not placeholder; **DATABASE_URL prod rejects missing/`postgres:postgres@`/default/loopback**; real env/Compose/protected `.env`; not tracked; not printed; `secrets.token_urlsafe(48)`; rotation; `OTLP_ENDPOINT` NOT APPLICABLE. `REFRESH_TOKEN_EXPIRE_DAYS`.
+
+### HTTPS + reverse proxy — COMPLETE (example; external required; not deployed)
+`docs/REVERSE_PROXY.md`,`ops/reverse-proxy/*.example`. HTTPS; redir; `X-Forwarded-Proto`; `TRUSTED_PROXY_IPS`; headers; limits; timeouts; restricted `/api/v1/health*`; no `/metrics`; HSTS https+prod.
+
+### CSP + HTMX browser — COMPLETE (real Chromium)
+0 violations; no errors; swap; CSRF; `unsafe-eval` off; `allowEval=false`; `hx-on` removed; `unsafe-inline` documented. `docs/CSP_HTMX_BROWSER_TEST.md`. not full live E2E.
+
+### Dependency consistency — COMPLETE
+`python-docx`,`pdfminer.six`,`jinja2` runtime; `reportlab`,`lupa` test; `uv lock`; clean venv; `test_extraction`24; `postgresql-15-pgvector` removed; Docker `COPY`; no system-python reliance.
+
+### Operational readiness — COMPLETE (checklist; not live)
+`docs/OPERATIONAL_READINESS.md`.
+
+### Phase 3F (not implemented)
+distributed rate limiting; `/metrics`; circuit breakers; distributed tracing/OTLP; nonce-CSP; remove `unsafe-inline`.
+
+### Tests
+**PostgreSQL 509 passed,0 failed,0 skipped ~92s.** **SQLite 452 passed,40 skipped ~73s.** +`test_phase3e1_csp`5 +`test_phase3e1_deployment`17. no weakening/skips. **Docker build+start+health verified locally; not live.**
+
+### Remaining deployment actions
+not production; verify live; provide secrets; PG16 migrate; reverse proxy; HTTPS; Redis; Ollama; re-scan.
+
+Last updated: 2026-11-29

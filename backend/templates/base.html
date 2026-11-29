@@ -49,6 +49,11 @@
     <!-- Bootstrap Bundle with Popper -->
     <script src="/static/vendor/bootstrap.bundle.min.js"></script>
     <script>
+        // CSP hardening (Phase 3E.1): disable HTMX eval-based expression
+        // evaluation. Legitimate hx-* actions
+        // (hx-get/hx-post, hx-target, hx-swap, CSRF via hx-headers) work
+        // without eval; 'hx-on'/eval expressions are not used.
+        if (window.htmx) { htmx.config.allowEval = false; }
         // Toast notification helper
         function showToast(message, type = 'success') {
             const toastEl = document.getElementById('notification-toast');

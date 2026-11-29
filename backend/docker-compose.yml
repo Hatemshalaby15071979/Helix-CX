@@ -45,7 +45,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:-change-this-in-production}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
-      REFRESH_TOKEN_EXPIRE_MINUTES: ${REFRESH_TOKEN_EXPIRE_MINUTES:-10080}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
       # Redis
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       # Login throttling HMAC secret (REQUIRED in production, min 32 chars)
@@ -53,6 +53,15 @@ services:
       # Ollama LLM
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+      # Environment
+      # Embeddings
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+      # CORS explicit allowlist (comma-separated); no '*'
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost,http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:8000}
+      # Redis login throttling
+      THROTTLE_REDIS_FAILURE_POLICY: ${THROTTLE_REDIS_FAILURE_POLICY:-fail_closed}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
       # Environment
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
@@ -65,7 +74,7 @@ services:
       - ecc-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
       interval: 30s
       timeout: 10s
       retries: 3

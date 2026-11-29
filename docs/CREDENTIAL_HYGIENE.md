@@ -49,3 +49,11 @@ claimed operational in any target.**
 Stop; identify location (not value); **rotate immediately**; remove from tracked
 tree; note (history not rewritten silently); re-scan. **No actual production
 credential was found in Phase 3E.**
+
+## Phase 3E.1 production secret injection
+
+- **Production Compose `docker-compose.prod.yml`**: `${VAR:?}` required for `SECRET_KEY`,`THROTTLE_ACCOUNT_KEY_SECRET`,`DATABASE_URL`,`REDIS_URL`,`POSTGRES_PASSWORD`,`REDIS_PASSWORD`,`POSTGRES_USER`,`BACKEND_CORS_ORIGINS`; no usable defaults; no hardcoded; `ENVIRONMENT=production DEBUG=false`.
+- **Two supported mechanisms**: (1) Docker Compose environment injection (`environment` + `${VAR}` + process env / `--env-file`, or process-manager secret); (2) protected `.env` in actual backend working directory (`env_file=".env"`, CWD `/app`; `chmod 600`; not committed; **root `.env` not read**; real env overrides).
+- **Secure generation**: `python3 -c "import secrets;print(secrets.token_urlsafe(48))"` / `openssl rand -base64 48`; `SECRET_KEY`,`THROTTLE_ACCOUNT_KEY_SECRET`,`POSTGRES_PASSWORD`,`REDIS_PASSWORD`,`DATABASE_URL` passwords. Never in tracked files; not printed; not in output.
+- **Rotation**: `docs/OPERATIONAL_READINESS.md`,`docs/CREDENTIAL_HYGIENE.md`,`docs/DEPLOYMENT.md`; stop→generate→replace→restart→re-scan→revoke; no value disclosure; no history rewrite; rotate if real credential.
+- **PM2 NOT APPLICABLE**; not claiming operational production injection; nothing live.

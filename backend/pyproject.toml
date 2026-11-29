@@ -22,8 +22,17 @@ dependencies = [
     "passlib[bcrypt]>=1.7.0",
     "python-multipart>=0.0.6",
 
+    # DOCX upload extraction (app.services.extraction._extract_docx)
+    "python-docx>=1.1.0",
+
+    # PDF text extraction (app.services.extraction._extract_pdf)
+    "pdfminer.six>=20221105",
+
     # HTTP client used by the Ollama embedding provider
     "httpx>=0.25.0",
+
+    # Server-rendered Jinja2 web surface (app.web)
+    "jinja2>=3.1.0",
 
     # Utilities
     "python-dotenv>=1.0.0",
@@ -43,6 +52,10 @@ dev = [
     "isort>=5.13.0",
     "ruff>=0.1.0",
     "mypy>=1.8.0",
+    # test fixture generation (tests/test_extraction.py builds a PDF)
+    "reportlab>=4.0.0",
+    # fakeredis Lua `eval` support for login-throttling tests
+    "lupa>=2.0.0",
 ]
 
 [build-system]

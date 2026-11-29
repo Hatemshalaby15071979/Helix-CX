@@ -31,3 +31,36 @@ See `docs/RLS_ROLLBACK.md`, `docs/POSTGRESQL_ROLLBACK_RUNBOOK.md`. `alembic upgr
 ## Security hardening
 
 See `docs/SECURITY_HARDENING.md`, `docs/CREDENTIAL_HYGIENE.md`, `docs/CDN_SUPPLY_CHAIN.md`, `backend/SECURITY_FINDINGS.md`. **Not claiming production-ready.**
+
+
+## Phase 3E.1 update
+
+- **Actual startup:** `backend/Dockerfile` `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2`; `WORKDIR /app`; `ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1`; non-root `appuser`; **`templates/` + `static/` copied**; `python-docx`,`pdfminer.six`,`jinja2` declared; **Dockerfile HEALTHCHECK + compose use `/api/v1/health` (not `/health`)**. **Docker image built + started + `/api/v1/health`/`/static`/`/login` verified locally; NOT claiming live production.**
+- **Production Compose:** `backend/docker-compose.prod.yml` (separate; not dev `docker-compose.yml`). **No PM2.** `ENVIRONMENT=production`,`DEBUG=false`. **`${VAR:?}` required** for `SECRET_KEY`,`THROTTLE_ACCOUNT_KEY_SECRET`,`DATABASE_URL`,`REDIS_URL`,`POSTGRES_PASSWORD`,`REDIS_PASSWORD`,`BACKEND_CORS_ORIGINS`,`POSTGRES_USER`. `THROTTLE_REDIS_FAILURE_POLICY=fail_closed`. `REFRESH_TOKEN_EXPIRE_DAYS` (fixed `REFRESH_TOKEN_EXPIRE_MINUTES` mismatch). `EMBEDDING_DIMENSIONS`. `TRUSTED_PROXY_IPS`. `MAX_REQUEST_BYTES`. No public db/redis/ollama/pgadmin; api `127.0.0.1:8000`; `networks internal`.
+- **PG16.16+pgvector0.8.7** production; pinned `pgvector/pgvector@sha256:484e8380…`; **NEW `postgres16_data`**; **do NOT attach PG15 `postgres_data`**; logical backup/restore PG15→PG16. **DB image `postgresql+asyncpg`.**
+- **`postgresql-15-pgvector` removed** from API image (pgvector created in DB by alembic).
+- **Production Settings hardening:** `ENVIRONMENT=production` rejects `DEBUG`,`*`CORS,placeholder/short `SECRET_KEY`,empty/short `THROTTLE_ACCOUNT_KEY_SECRET`,`fail_open`,localhost Redis, **`DATABASE_URL` missing / `postgres:postgres@` / default / loopback**, not silently development.
+- **`OTLP_ENDPOINT` NOT APPLICABLE** (no telemetry in app; Phase 3F).
+- **HTTPS + reverse proxy REQUIRED**; `docs/REVERSE_PROXY.md` + `ops/reverse-proxy/*.example`.
+- **CSP `unsafe-inline`, no `unsafe-eval`, `allowEval=false`; real Chromium tested.** `docs/CSP_HTMX_BROWSER_TEST.md`.
+- **`docs/OPERATIONAL_READINESS.md`.**
+
+
+## Deployment architecture (Mermaid; factual; not a live verified deployment)
+
+```mermaid
+flowchart TB
+  client[Client browser / API consumer] -->|HTTPS| proxy[Reverse proxy<br/>HTTPS termination + HTTP→HTTPS<br/>X-Forwarded-Proto + trusted proxy<br/>size/timeouts + restricted /health*<br/>EXAMPLE only, not deployed]
+  proxy -->|http 127.0.0.1:8000| api[API container<br/>uvicorn app.main:app<br/>ENV=production DEBUG=false<br/>non-root appuser; /app; templates+static;<br/>python-docx pdfminer.six jinja2]
+  api -->|asyncpg postgresql+asyncpg| db[(PostgreSQL 16.16<br/>pgvector 0.8.7<br/>Alembic 217a8c4f0e1c<br/>RLS 10/10 helix_runtime<br/>internal only; NEW PG16 volume)]
+  api -->|redis| redis[(Redis 7<br/>internal only; auth/TLS recommended;<br/>fail_closed; HMAC keys)]
+  api -->|HTTP| ollama[Ollama<br/>internal only; optional profile;<br/>EMBEDDING_DIMENSIONS=768]
+  api -.secrets.-> secrets[Protected env injection<br/>real env / process-manager / protected .env<br/>NOT tracked; `${VAR:?}` prod compose]
+  db -.alembic.-> mig[alembic upgrade head<br/>217a8c4f0e1c; e612000dd64e rollback]
+  api -.logs.-> logging[structlog-style JSON logging<br/>redacted; X-Request-ID; no secrets]
+  api -.health.-> proxy
+  api -.health.-> health[/api/v1/health + health/database + health/redis<br/>sanitized; restricted; no /metrics/]
+  note_pm2[NOT APPLICABLE: no PM2 in repo]
+```
+
+**Not shown/deployed:** PM2 (not applicable), pgAdmin (dev only, not prod), Prometheus `/metrics` (Phase 3F), CI/CD (none), systemd (none), actual production domain (not invented), live production verification.

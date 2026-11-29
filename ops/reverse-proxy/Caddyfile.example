@@ -1,0 +1,31 @@
+# EXAMPLE reverse proxy (Caddy) — NOT a deployed configuration; no real domains.
+# Phase 3E.1 template. Replace YOUR_DOMAIN. HTTPS auto + HTTP->HTTPS + forwarded
+# proto + restricted operational endpoints + size/timeouts + headers.
+
+YOUR_DOMAIN {
+    # Caddy auto-provisions HTTPS and redirects HTTP->HTTPS.
+
+    # request size / timeouts
+    request_body { max_size 11MB }
+    reverse_proxy 127.0.0.1:8000 {
+        transport http { dial_timeout 10s; read_timeout 60s; write_timeout 60s }
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        # app sets HSTS on https production; not duplicating here
+    }
+
+    # restricted operational endpoints (keep liveness working internally)
+    @health path /api/v1/health /api/v1/health/database /api/v1/health/redis
+    handle @health {
+        # restrict to internal monitoring if exposure must be controlled:
+        # remote_ip 127.0.0.1 10.0.0.0/8
+        reverse_proxy 127.0.0.1:8000
+    }
+    # No /metrics in this app; if added (Phase 3F), restrict to internal IPs.
+}

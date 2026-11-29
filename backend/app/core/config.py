@@ -18,6 +18,9 @@ PLACEHOLDER_SECRETS = frozenset(
 )
 MIN_SECRET_LENGTH = 32
 
+# Development-only DATABASE_URL default; rejected in production.
+_DEFAULT_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp"
+
 
 class Settings(BaseSettings):
     """Application settings."""
@@ -30,7 +33,7 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp",
+        default=_DEFAULT_DATABASE_URL,
         description="PostgreSQL database URL",
     )
 
@@ -248,6 +251,24 @@ class Settings(BaseSettings):
             raise ValueError(
                 "THROTTLE_REDIS_FAILURE_POLICY must not be 'fail_open' in production; "
                 "a Redis outage must not disable login throttling"
+            )
+
+        # Production database connection must be explicitly provided; the
+        # localhost + postgres:postgres development default is NOT acceptable.
+        db_url = self.DATABASE_URL.strip()
+        if not db_url:
+            raise ValueError("DATABASE_URL must be set in production; no usable default is provided")
+        if db_url == _DEFAULT_DATABASE_URL or "postgres:postgres@" in db_url:
+            raise ValueError(
+                "DATABASE_URL uses a placeholder/default credential in production; "
+                "provide real database credentials"
+            )
+        # A database pointing at loopback cannot serve a networked deployment.
+        db_host = (urlparse(db_url).hostname or "").lower()
+        if db_host in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError(
+                f"DATABASE_URL points at {db_host!r}, which is unreachable in a "
+                "production deployment; use the database service host"
             )
         return self
 

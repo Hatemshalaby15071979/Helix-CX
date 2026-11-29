@@ -85,3 +85,12 @@ Reviewed without duplicating Phase 3A/3B/3C. Not weakening RLS/token.
 - Regression tests `TestGeneralSecurity` + existing token/throttle/RLS/CSRF tests.
 
 **Not claimed:** no penetration test; no live production; remaining CSP `unsafe-inline`; HTMX `allowEval` interaction; `/health*` proxy restriction recommended not enforced; compose not re-tested against running `arabic-ecc-db`; no global rate-limiter beyond login throttling (existing).
+
+## Phase 3E.1 additions
+
+- **Production Compose** `backend/docker-compose.prod.yml` separate; `${VAR:?}`; `ENVIRONMENT=production`+`DEBUG=false`; PG16.16+pgvector0.8.7 pinned digest; new PG16 volume; no pg15 volume reuse; no public db/redis/ollama/pgadmin; no dev-only services; no PM2.
+- **Production Settings hardening**: reject `DATABASE_URL` missing/`postgres:postgres@`/default/loopback + ... (existing SECRET_KEY/THROTTLE/Redis/CORS/DEBUG + `_DEFAULT` not prod). `REFRESH_TOKEN_EXPIRE_DAYS`.
+- **Deployment + reverse proxy**: `docs/DEPLOYMENT.md` (Mermaid), `docs/REVERSE_PROXY.md`, `ops/reverse-proxy/*.example`, `docs/OPERATIONAL_READINESS.md`. HTTPS + trusted proxy + restricted health; no `/metrics`.
+- **CSP/HTMX real Chromium**: `docs/CSP_HTMX_BROWSER_TEST.md`; **`htmx.config.allowEval=false`**; `hx-on` removed; `unsafe-inline` documented; no `unsafe-eval`.
+- **Dependencies**: `python-docx`,`pdfminer.six`,`jinja2` runtime; `reportlab`,`lupa` test; `python-docx` not just test; `postgresql-15-pgvector` removed; Docker copies `templates/static`; Dockerfile/compose healthcheck `/api/v1/health`; clean venv + `uv sync` + Docker build verified.
+- **OTLP**: NOT APPLICABLE. PM2 NOT APPLICABLE. No metrics/distributed rate limiting (Phase 3F).
