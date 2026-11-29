@@ -177,4 +177,7 @@
 - **Do NOT touch:** the user-uncommitted edits in `BUILD_LEDGER.md`,
   `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` (append
   only; never rewrite their hunks).
-- **Sign-out:** IN PROGRESS
+- **Sign-out:** 2026-11-29 — COMPLETE. Commit `725b468` (main work) plus this
+  sign-out commit. PostgreSQL 658 passed / 0 failed / 0 skipped; SQLite 594
+  passed / 47 skipped; evaluation ASR 0.00%, FPR 0.00%, legitimate 20/20.
+  Nothing pushed. User-uncommitted hunks preserved and left unstaged.
