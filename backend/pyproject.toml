@@ -34,6 +34,16 @@ dependencies = [
     # Server-rendered Jinja2 web surface (app.web)
     "jinja2>=3.1.0",
 
+    # Phase 3F: Prometheus metrics
+    "prometheus-client>=0.20.0",
+    # Phase 3F: OpenTelemetry tracing (official SDK + integrations)
+    "opentelemetry-sdk>=1.20.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.20.0",
+    "opentelemetry-instrumentation-fastapi>=0.41b0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.41b0",
+    "opentelemetry-instrumentation-redis>=0.41b0",
+    "opentelemetry-instrumentation-httpx>=0.41b0",
+
     # Utilities
     "python-dotenv>=1.0.0",
 

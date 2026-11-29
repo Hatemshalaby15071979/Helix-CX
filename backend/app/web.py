@@ -143,7 +143,7 @@ def _render(
 ) -> HTMLResponse:
     """Render with a CSRF token in the context and cookie."""
     token = request.cookies.get(CSRF_COOKIE) or new_csrf_token()
-    payload = {"csrf_token": token, **(context or {})}
+    payload = {"csrf_token": token, "csp_nonce": getattr(request.state, "csp_nonce", ""), **(context or {})}
     response = templates.TemplateResponse(request, template, payload, status_code=status_code)
     if request.cookies.get(CSRF_COOKIE) != token:
         response.set_cookie(

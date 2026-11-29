@@ -94,3 +94,12 @@ Reviewed without duplicating Phase 3A/3B/3C. Not weakening RLS/token.
 - **CSP/HTMX real Chromium**: `docs/CSP_HTMX_BROWSER_TEST.md`; **`htmx.config.allowEval=false`**; `hx-on` removed; `unsafe-inline` documented; no `unsafe-eval`.
 - **Dependencies**: `python-docx`,`pdfminer.six`,`jinja2` runtime; `reportlab`,`lupa` test; `python-docx` not just test; `postgresql-15-pgvector` removed; Docker copies `templates/static`; Dockerfile/compose healthcheck `/api/v1/health`; clean venv + `uv sync` + Docker build verified.
 - **OTLP**: NOT APPLICABLE. PM2 NOT APPLICABLE. No metrics/distributed rate limiting (Phase 3F).
+
+## Phase 3F additions
+
+- **Metrics** `app/observability/metrics.py`, `/metrics` auth-gated + proxy restriction, low-cardinality labels only, no identities.
+- **Distributed rate limiting** `app/services/api_rate_limit.py`: Redis Lua atomic counters, per-IP/user/tenant, 429 + Retry-After, trusted-proxy-aware, fail-closed default, login throttle independent. No process-local fallback.
+- **Circuit breakers** `app/resilience/*`: CLOSED/OPEN/HALF_OPEN + bounded jittered retry for idempotent ops; Ollama embed/chat wrapped; Prometheus state metrics; no DB breaker.
+- **OTel** `app/observability/tracing.py`: disabled by default, W3C context, validated OTLP env config, no secrets in spans; local collector test only.
+- **CSP nonce** per-response nonce, `unsafe-inline` and `unsafe-eval` removed from script/style, HTMX/Csrf/modal compatible; real Chromium 0 violations. `docs/CSP_NONCE_BROWSER_TEST.md`.
+- **Not claimed:** production collector/Redis; no public `/metrics`.

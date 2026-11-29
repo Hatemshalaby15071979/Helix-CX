@@ -497,3 +497,26 @@ distributed rate limiting; `/metrics`; circuit breakers; distributed tracing/OTL
 not production; verify live; provide secrets; PG16 migrate; reverse proxy; HTTPS; Redis; Ollama; re-scan.
 
 Last updated: 2026-11-29
+
+---
+
+## Phase 3F: Observability, Resilience and Advanced Security
+
+**Date**: 2026-11-29. Base `c5eca20`. Not amended/reset/rebased/pushed. User-uncommitted preserved. **COMPLETE** code+local+browser; **not production deployment**. See `docs/OBSERVABILITY.md`,`docs/CSP_NONCE_BROWSER_TEST.md`,`BUILD_LEDGER Entry 013`.
+
+### A Metrics — COMPLETE
+`/metrics` auth+proxy protected; low-cardinality; HTTP/DB/Redis/app/provider metrics; no identity labels.
+### B Distributed rate limit — COMPLETE
+Redis Lua atomic; per-IP/user/tenant; trusted proxy; fail-closed generic 503; separate from login throttle; 429 headers; real Redis tested.
+### C Circuit breakers — COMPLETE
+CLOSED/OPEN/HALF_OPEN; threshold/recovery/half-open probes; bounded jittered retries; Ollama embed/chat; metrics+logs; no DB breaker; typed failures.
+### D OpenTelemetry — COMPLETE (local collector)
+official SDK/instrumentations; W3C; config; disabled default; local collector export passed; no external collector; no sensitive spans.
+### E CSP nonce — COMPLETE
+per-response nonce; `unsafe-inline`+`unsafe-eval` removed; real Chromium 0 violations; HTMX/CSRF preserved; unauthorized script blocked; modal E2E PARTIAL.
+### Tests
+PostgreSQL **545 passed/0 skipped** ~129s. SQLite **488 passed/40 skipped** ~74s. 36 new.
+### Remaining
+production collector/Redis, proxy `/metrics`, alerting/dashboards; no production claim.
+
+Last updated: 2026-11-29

@@ -48,7 +48,7 @@
     </div>
 </form>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // Handle form submission with HTMX - Bootstrap 5 compatible
 document.getElementById('document-form')?.addEventListener('htmx:afterRequest', function(evt) {
     var xhr = evt.detail.xhr;

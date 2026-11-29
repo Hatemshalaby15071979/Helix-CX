@@ -721,3 +721,39 @@ Gitleaks; before staging + staged + history; no real secret; `.env.example` `REP
 actual production not verified; production secret injection not proven; reverse proxy not deployed; HTTPS not live; Redis TLS/auth not verified; Ollama not verified; **PG15→PG16 logical migration** required for existing PG15 volume (not performed); `unsafe-inline`; no Phase3F; `python-docx`... verified clean.
 
 Last updated: 2026-11-29
+
+---
+
+## Entry 013: Phase 3F Observability and Resilience
+**Date**: 2026-11-29
+**Status**: COMPLETE code+local integration+browser; **not production deployment**; no external collector/prod Redis verified
+**Base**: `c5eca203c5c9678c88d490ba5f077fef9afca627`. Not amended/reset/rebased/pushed. User-uncommitted `BUILD_LEDGER.md`,`IMPLEMENTATION_STATUS.md`,`backend/tests/test_tenant_context.py` preserved.
+
+### A. Prometheus metrics — COMPLETE
+`app/observability/metrics.py`; dedicated registry; single HTTP middleware. HTTP request count/latency/status-class/failures; DB op latency/errors/pool utilization; Redis failures/rate-limit/login-throttle events; circuit state metrics; background tasks; provider latency/errors; embedding/retrieval latency. **Low-cardinality labels** (`method`,`route_class`,`status_class`,`provider`,`scope`,`decision`); **no user IDs/emails/tokens/request IDs/tenant IDs/IPs/raw paths**. `/metrics` enabled + `X-Metrics-Token` constant-time guard (no token→404), reverse-proxy internal restriction required; in OpenAPI=False. `docs/OBSERVABILITY.md`.
+
+### B. Distributed API rate limiting — COMPLETE
+`app/services/api_rate_limit.py`; **separate** from Phase 3B login throttle (auth/login excluded, no double-charge). Redis Lua atomic INCR+EXPIRE window buckets; per-IP/user/tenant; pseudonymised identities; `429`+`Retry-After`+`X-RateLimit-*`; route policies (auth60/search60/knowledge120/approvals120/api300); trusted-proxy-aware IP (untrusted XFF ignored); `API_RATE_LIMIT_FAILURE_POLICY=fail_closed`→503 generic; no process-local fallback; disabled by default (prod compose enables). **Real Redis** 127.0.0.1:6380 integration (no credentials printed).
+
+### C. Circuit breakers + retry — COMPLETE
+`app/resilience/circuit_breaker.py` CLOSED/OPEN/HALF_OPEN (asyncio.Lock, threshold, recovery timeout, limited half-open probes, reset), `app/resilience/retry.py` bounded exponential backoff + jitter, non-idempotent never retried. Ollama `embed` + `chat` wrapped; embedding/retrieval histograms; state metrics + structured logging; **no DB breaker**; provider failures raised typed (no empty success); graceful degradation not silently enabled.
+
+### D. OpenTelemetry — COMPLETE (local collector only)
+`app/observability/tracing.py`; official OTel SDK + FastAPI/SQLAlchemy/Redis/HTTPX instrumentation; W3C trace context; `X-Request-ID` preserved; validated config `OTEL_ENABLED=false`,`OTEL_SERVICE_NAME`,`OTLP_ENDPOINT` (no hardcoded),`OTEL_EXPORTER_OTLP_PROTOCOL`,`OTEL_TRACES_SAMPLER(_ARG)`,`OTEL_EXPORT_TIMEOUT_MS`,`OTEL_EXPORTER_OTLP_HEADERS` (secret, never logged). Disabled mode no provider. **Local fake OTLP collector test passed**; **no external collector verified**. No secrets/PII/raw bodies in spans; SQL params not recorded.
+
+### E. CSP nonce — COMPLETE (script+style unsafe-inline removed)
+Per-response `secrets.token_urlsafe(24)` nonce via middleware + `request.state` + `app.web._render`; `script-src 'self' 'nonce-…'`, `style-src 'self' 'nonce-…'`; **no `unsafe-inline`, no `unsafe-eval`**; `CSP_REPORT_ONLY`; `Cache-Control: no-store`. Nonces on all inline script/style blocks (base + modals); inline style attrs removed; HTMX `includeIndicatorStyles=false` + nonced CSS; `allowEval=false`; CSRF `hx-headers` preserved. **Real Chromium**: nonce changes, match in HTML, 0 CSP violations, no page errors, HTMX swap, unauthorized inline script blocked. Modal full browser E2E PARTIAL (templates unit-verified). `docs/CSP_NONCE_BROWSER_TEST.md`.
+
+### Dependencies
+Added justified: `prometheus-client`,`opentelemetry-sdk`,`opentelemetry-exporter-otlp-proto-http`,`opentelemetry-instrumentation-{fastapi,sqlalchemy,redis,httpx}`; `uv lock`; clean venv install.
+
+### Tests (no skips added; one obsolete Phase 3E.1 assertion updated because OTLP_ENDPOINT now exists)
+New: `test_phase3f_observability.py`10, `test_phase3f_rate_limit.py`9 (real Redis), `test_phase3f_resilience.py`9, `test_phase3f_otel_collector.py`2, `test_phase3f_csp.py`6 = **36**. **PostgreSQL 16.16+pgvector0.8.7: 545 passed,0 failed,0 skipped (~129s)** (baseline 509+36). **SQLite: 488 passed,40 skipped (~74s)** `pgvector feature requires PostgreSQL` (baseline 452+36). RLS/tenant/token/security not weakened. `test_phase3e1_deployment.py` OTLP assertion updated to present (fact change).
+
+### Security scan
+Gitleaks staged+history; no secrets printed; no `.env`/credentials staged; placeholders only.
+
+### Remaining
+External OTLP collector, production Redis, `/metrics` proxy restriction, alerting/dashboards, modal full browser E2E; no claim of production deployment.
+
+Last updated: 2026-11-29

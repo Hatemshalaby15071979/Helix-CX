@@ -62,6 +62,9 @@ services:
       # Redis — required; fail-closed; not localhost
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL - internal redis host, not localhost in production}
       THROTTLE_REDIS_FAILURE_POLICY: fail_closed
+      # General API rate limiting (Redis-backed; separate from login throttle)
+      API_RATE_LIMIT_ENABLED: "true"
+      API_RATE_LIMIT_FAILURE_POLICY: fail_closed
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
       # CORS — explicit trusted origins; '*' rejected; no invented domains
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?Set BACKEND_CORS_ORIGINS - comma-separated https origins, not *}

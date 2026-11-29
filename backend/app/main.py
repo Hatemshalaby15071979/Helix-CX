@@ -2,8 +2,10 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import secrets as _secrets
+import time
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -19,6 +21,16 @@ from app.api import (
 )
 from app.core.config import settings
 from app.core.logging import configure_logging, new_request_id
+from app.observability.metrics import (
+    HTTP_FAILURES,
+    HTTP_LATENCY,
+    HTTP_REQUESTS,
+    REGISTRY,
+    set_circuit_state,
+)
+from app.observability.tracing import configure_tracing
+from app.services import throttling
+from app.services.api_rate_limit import RateLimitError, check_rate_limit
 from app.db import close_db
 from app.services.throttling import verify_redis_available
 from app.web import web_router
@@ -28,6 +40,8 @@ from app.web import web_router
 async def lifespan(app_instance: FastAPI):
     """Lifespan event handler for startup and shutdown."""
     configure_logging()
+    configure_tracing()
+    set_circuit_state("ollama", "closed")
     # Verify the embedding provider agrees with the schema before serving
     # traffic. A mismatch here would corrupt every vector write, so in
     # production it is fatal; elsewhere it is reported loudly but tolerated so
@@ -166,8 +180,8 @@ _SECURITY_HEADERS = {
     # for templates' inline scripts/styles; 'unsafe-eval' is NOT enabled.
     "Content-Security-Policy": (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self'; "
+        "style-src 'self'; "
         "img-src 'self' data:; "
         "font-src 'self'; "
         "connect-src 'self'; "
@@ -203,21 +217,91 @@ async def request_size_limit(request, call_next):
 
 
 @app.middleware("http")
-async def security_headers(request, call_next):
-    """Attach browser hardening headers to every response (set once).
+async def observability_and_rate_limit(request, call_next):
+    """Single HTTP middleware for metrics + distributed rate limiting."""
+    started = time.perf_counter()
+    rc = throttling.resolve_client_ip(request) if settings.API_RATE_LIMIT_ENABLED else ""
+    try:
+        limited = await check_rate_limit(request)
+    except RateLimitError:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Rate limiting temporarily unavailable"},
+        )
+    if limited and limited.get("limited"):
+        response = JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests"},
+            headers={
+                "Retry-After": str(limited["retry_after"]),
+                "X-RateLimit-Limit": str(limited["limit"]),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(limited["reset"]),
+            },
+        )
+        status = 429
+    else:
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        except Exception:
+            status = 500
+            raise
+        if not limited:
+            response.headers.setdefault("X-RateLimit-Limit", str(settings.API_RATE_LIMIT_DEFAULT_RPM))
+            response.headers.setdefault("X-RateLimit-Remaining", str(max(0, settings.API_RATE_LIMIT_DEFAULT_RPM - 1)))
+    elapsed = time.perf_counter() - started
+    rc_class = "static" if rc.startswith("/") or rc == "unknown" else "other"
+    try:
+        from app.observability.metrics import route_class
 
-    HSTS is emitted only for secure (https) requests in production; it is never
-    sent on plain http or in non-production. ``unsafe-eval`` is not enabled;
-    ``unsafe-inline`` remains because server-rendered templates carry inline
-    scripts/styles (not a nonce-based CSP — see docs/SECURITY_HARDENING.md).
-    """
+        klass = route_class(request.url.path)
+    except Exception:
+        klass = "other"
+    HTTP_REQUESTS.labels(method=request.method, route_class=klass, status_class=f"{status // 100}xx").inc()
+    HTTP_LATENCY.labels(method=request.method, route_class=klass).observe(elapsed)
+    if status >= 500:
+        HTTP_FAILURES.labels(method=request.method, route_class=klass).inc()
+    return response
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    """Attach browser hardening headers + per-request CSP nonce (set once)."""
+    nonce = _secrets.token_urlsafe(24)
+    request.state.csp_nonce = nonce
+    csp = _SECURITY_HEADERS["Content-Security-Policy"]
+    if settings.CSP_NONCE_ENABLED:
+        csp = csp.replace("script-src 'self';", f"script-src 'self' 'nonce-{nonce}';", 1)
+        csp = csp.replace("style-src 'self';", f"style-src 'self' 'nonce-{nonce}';", 1)
+    header_name = "Content-Security-Policy-Report-Only" if settings.CSP_REPORT_ONLY else "Content-Security-Policy"
     response = await call_next(request)
     for name, value in _SECURITY_HEADERS.items():
+        if name == "Content-Security-Policy":
+            continue
         response.headers.setdefault(name, value)
+    response.headers.setdefault(header_name, csp)
+    # no shared cache with a per-response nonce
+    if settings.CSP_NONCE_ENABLED:
+        response.headers.setdefault("Cache-Control", "no-store")
     secure_request = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
     if settings.is_production and secure_request:
         response.headers.setdefault("Strict-Transport-Security", _HSTS_VALUE)
     return response
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics_endpoint(request: Request):
+    """Prometheus metrics; auth-gated by default, no identity labels."""
+    from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+    if not settings.METRICS_ENABLED:
+        return JSONResponse(status_code=404, content={"detail": "Not found"})
+    if settings.METRICS_REQUIRE_AUTH:
+        token = settings.METRICS_AUTH_TOKEN
+        supplied = request.headers.get("x-metrics-token", "")
+        if not token or not _secrets.compare_digest(token, supplied):
+            return JSONResponse(status_code=404, content={"detail": "Not found"})
+    return Response(content=generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 
 # =============================================================================

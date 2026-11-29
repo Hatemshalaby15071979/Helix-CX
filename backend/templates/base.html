@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Helix-CX - Arabic Enterprise Contact Centre AI Platform</title>
+    <style nonce="{{ csp_nonce }}">.toast-container{z-index:1080;}.htmx-indicator{opacity:0;transition:opacity 200ms ease-in;}.htmx-request .htmx-indicator{opacity:1}.htmx-request.htmx-indicator{opacity:1}</style>
     <script src="/static/vendor/htmx.min.js"></script>
     <link href="/static/vendor/bootstrap.min.css" rel="stylesheet">
     <link href="/static/vendor/bootstrap-icons.css" rel="stylesheet">
 </head>
 <body class="bg-light" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
     <!-- Toast notification container -->
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
         <div id="notification-toast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="d-flex">
                 <div class="toast-body" id="toast-message"></div>
@@ -48,12 +49,16 @@
 
     <!-- Bootstrap Bundle with Popper -->
     <script src="/static/vendor/bootstrap.bundle.min.js"></script>
-    <script>
+    <script nonce="{{ csp_nonce }}">
         // CSP hardening (Phase 3E.1): disable HTMX eval-based expression
         // evaluation. Legitimate hx-* actions
         // (hx-get/hx-post, hx-target, hx-swap, CSRF via hx-headers) work
         // without eval; 'hx-on'/eval expressions are not used.
-        if (window.htmx) { htmx.config.allowEval = false; }
+        if (window.htmx) {
+            htmx.config.allowEval = false;
+            // HTMX injects an un-nonced <style> by default; provide it ourselves.
+            htmx.config.includeIndicatorStyles = false;
+        }
         // Toast notification helper
         function showToast(message, type = 'success') {
             const toastEl = document.getElementById('notification-toast');

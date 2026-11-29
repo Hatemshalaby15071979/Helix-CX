@@ -182,6 +182,30 @@ async def retrieve(
     min_score: float = 0.0,
 ) -> RetrievalResult:
     """Return the best chunks for ``query`` within one tenant."""
+    from app.observability.metrics import RETRIEVAL_LATENCY
+
+    with RETRIEVAL_LATENCY.time():
+        return await _retrieve_inner(
+            session, tenant_id=tenant_id, query=query, embedder=embedder,
+            top_k=top_k, candidate_k=candidate_k, filters=filters,
+            vector_weight=vector_weight, lexical_weight=lexical_weight,
+            min_score=min_score,
+        )
+
+
+async def _retrieve_inner(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    query: str,
+    embedder,
+    top_k: int = 8,
+    candidate_k: int = 40,
+    filters: RetrievalFilters | None = None,
+    vector_weight: float = DEFAULT_VECTOR_WEIGHT,
+    lexical_weight: float = DEFAULT_LEXICAL_WEIGHT,
+    min_score: float = 0.0,
+) -> RetrievalResult:
     filters = filters or RetrievalFilters()
     normalized_query = normalize_arabic(query)
     if not normalized_query.strip():

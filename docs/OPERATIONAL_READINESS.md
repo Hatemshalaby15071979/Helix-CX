@@ -49,3 +49,12 @@ this repository; nothing is claimed live. See `docs/DEPLOYMENT.md`.
 
 ## Not claimed
 No live production verification; PM2 N/A; no Prometheus/metrics; no global distributed rate limiting; no distributed tracing (Phase 3F).
+
+## Phase 3F additions
+
+- Metrics: `/metrics` enabled + token/proxy-protected; no identity labels; bounded cardinality.
+- Rate limiting: `API_RATE_LIMIT_ENABLED=true` in prod with Redis + `fail_closed`; trusted proxies configured; login throttle independent.
+- Resilience: `CIRCUIT_BREAKER_ENABLED` decision documented; Ollama/embedding/chat covered; retries idempotent-only.
+- Telemetry: `OTEL_ENABLED` opt-in; `OTLP_ENDPOINT` + auth headers via secret manager; **external collector not deployed/verified**; local collector test only.
+- CSP: nonce-based; no `unsafe-inline`; no `unsafe-eval`; browser verified.
+- Remaining: real production Redis/collector, `/metrics` proxy restriction, alerting rules/dashboards (not built), modal full browser E2E.

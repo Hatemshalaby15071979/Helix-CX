@@ -167,6 +167,43 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
     ]
 
+
+    # ---- Phase 3F: observability & resilience ----
+    # Metrics
+    METRICS_ENABLED: bool = Field(default=True, description="Expose /metrics endpoint")
+    METRICS_REQUIRE_AUTH: bool = Field(default=True, description="Require token for /metrics")
+    METRICS_AUTH_TOKEN: str = Field(default="", description="Token guarding /metrics when auth required")
+
+    # General-purpose API rate limiting (separate from Phase 3B login throttle)
+    API_RATE_LIMIT_ENABLED: bool = Field(default=False, description="Enable Redis-backed API rate limiting (set true in production with Redis)")
+    API_RATE_LIMIT_FAILURE_POLICY: str = Field(default="fail_closed", description="fail_closed or fail_open")
+    API_RATE_LIMIT_DEFAULT_RPM: int = Field(default=300, description="Requests per minute per client")
+    API_RATE_LIMIT_USER_RPM: int = Field(default=600, description="Requests per minute per authenticated user")
+    API_RATE_LIMIT_TENANT_RPM: int = Field(default=1200, description="Requests per minute per tenant")
+    API_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, description="Rate limit window")
+
+    # Circuit breakers
+    CIRCUIT_BREAKER_ENABLED: bool = Field(default=False, description="Enable circuit breakers for external providers")
+    CIRCUIT_BREAKER_FAILURE_THRESHOLD: int = Field(default=5, description="Failures before opening")
+    CIRCUIT_BREAKER_RECOVERY_TIMEOUT: float = Field(default=30.0, description="Seconds before half-open")
+    CIRCUIT_BREAKER_HALF_OPEN_MAX_CALLS: int = Field(default=1, description="Half-open probe limit")
+    CIRCUIT_BREAKER_RETRY_MAX_ATTEMPTS: int = Field(default=3, description="Bounded retry attempts")
+    CIRCUIT_BREAKER_RETRY_BASE_DELAY: float = Field(default=0.25, description="Retry base delay seconds")
+
+    # OpenTelemetry tracing (disabled by default; external collector at deploy)
+    OTEL_ENABLED: bool = Field(default=False, description="Enable OpenTelemetry tracing")
+    OTEL_SERVICE_NAME: str = Field(default="aiccp-backend", description="OTel service name")
+    OTLP_ENDPOINT: str = Field(default="", description="OTLP HTTP endpoint (no hardcoded collector)")
+    OTEL_EXPORTER_OTLP_PROTOCOL: str = Field(default="http/protobuf", description="OTLP protocol")
+    OTEL_TRACES_SAMPLER: str = Field(default="parentbased_traceidratio", description="Sampler name")
+    OTEL_TRACES_SAMPLER_ARG: str = Field(default="1.0", description="Sampler argument")
+    OTEL_EXPORT_TIMEOUT_MS: int = Field(default=10000, description="OTLP export timeout ms")
+    OTEL_EXPORTER_OTLP_HEADERS: str = Field(default="", description="Optional OTLP auth headers (secret)")
+
+    # CSP nonce
+    CSP_NONCE_ENABLED: bool = Field(default=True, description="Nonce-based CSP for HTML responses")
+    CSP_REPORT_ONLY: bool = Field(default=False, description="Deploy CSP in report-only mode")
+
     # Server
     # Maximum request body size in bytes (defense in depth; uploads additionally
     # capped at MAX_UPLOAD_BYTES in app.services.extraction).

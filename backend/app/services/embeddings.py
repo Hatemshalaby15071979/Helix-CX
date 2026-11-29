@@ -166,9 +166,20 @@ class OllamaEmbeddingClient:
             for start in range(0, len(cleaned), self.batch_size):
                 batch = cleaned[start : start + self.batch_size]
                 try:
-                    response = await client.post(
-                        f"{self.base_url}/api/embed",
-                        json={"model": self.model, "input": batch},
+                    from app.observability.metrics import EMBEDDING_LATENCY, PROVIDER_LATENCY
+                    from app.resilience.circuit_breaker import get_breaker
+                    from app.resilience.retry import with_retry
+
+                    async def _call():
+                        with PROVIDER_LATENCY.labels(provider="ollama", operation="embed").time():
+                            with EMBEDDING_LATENCY.time():
+                                return await client.post(
+                                    f"{self.base_url}/api/embed",
+                                    json={"model": self.model, "input": batch},
+                                )
+
+                    response = await get_breaker("ollama").call(
+                        lambda: with_retry(_call, idempotent=True)
                     )
                     response.raise_for_status()
                     payload = response.json()

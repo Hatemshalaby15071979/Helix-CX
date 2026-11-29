@@ -64,3 +64,11 @@ flowchart TB
 ```
 
 **Not shown/deployed:** PM2 (not applicable), pgAdmin (dev only, not prod), Prometheus `/metrics` (Phase 3F), CI/CD (none), systemd (none), actual production domain (not invented), live production verification.
+
+## Phase 3F deployment notes
+
+- `/metrics` is **auth-gated** (`METRICS_AUTH_TOKEN`, `X-Metrics-Token`) and must additionally be restricted to the internal network at the reverse proxy. Never public.
+- `API_RATE_LIMIT_ENABLED=true` + `API_RATE_LIMIT_FAILURE_POLICY=fail_closed` in `docker-compose.prod.yml`; requires Redis. No local fallback.
+- `OTEL_ENABLED=false` by default; to enable set `OTLP_ENDPOINT` + optional headers via env/secret injection; **no collector is deployed by this repo**; export only verified against a local fake collector test.
+- CSP nonce enabled by default; `CSP_REPORT_ONLY` for staged rollout; `Cache-Control: no-store` on HTML responses.
+- New deps justified: `prometheus-client`, OTel SDK/exporter/instrumentations (see pyproject).

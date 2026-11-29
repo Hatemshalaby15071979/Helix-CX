@@ -65,8 +65,18 @@ class OllamaChatClient:
             ],
         }
         try:
+            from app.observability.metrics import PROVIDER_LATENCY
+            from app.resilience.circuit_breaker import get_breaker
+            from app.resilience.retry import with_retry
+
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(f"{self.base_url}/api/chat", json=payload)
+                async def _call():
+                    with PROVIDER_LATENCY.labels(provider="ollama", operation="chat").time():
+                        return await client.post(f"{self.base_url}/api/chat", json=payload)
+
+                response = await get_breaker("ollama").call(
+                    lambda: with_retry(_call, idempotent=True)
+                )
                 response.raise_for_status()
                 body = response.json()
         except httpx.HTTPError as exc:

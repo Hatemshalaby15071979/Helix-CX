@@ -75,8 +75,8 @@ def test_settings_actual_field_names_not_invented():
         assert f in fields, f
     # REFRESH_TOKEN_EXPIRE_MINUTES is NOT a real field (compose bug fixed)
     assert "REFRESH_TOKEN_EXPIRE_MINUTES" not in fields
-    # no telemetry OTLP field in app
-    assert "OTLP_ENDPOINT" not in fields
+    # Phase 3F adds OTLP_ENDPOINT; Phase 3E.1 had no telemetry implementation.
+    assert "OTLP_ENDPOINT" in fields
 
 
 def test_production_requires_secret_key():
