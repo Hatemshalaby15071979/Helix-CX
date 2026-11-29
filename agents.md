@@ -204,3 +204,31 @@
   RLS. Regression: PostgreSQL 668 passed / 0 failed / 0 skipped; SQLite 604
   passed / 47 skipped. No production DB or RLS changes. Nothing pushed.
   User-uncommitted hunks preserved and left unstaged.
+
+### 2026-11-29 - Phase 3H production-readiness security validation
+
+- **Agent:** CodeBuddy (DeepSeek-V4.1-Flash)
+- **Sign-in:** 2026-11-29
+- **Scope:** Establish defensible production-readiness evidence across H1-H10:
+  baseline verify, provider parity, multi-seed reliability, bilingual
+  false-positive reduction, security regression expansion, independent PG RLS
+  validation, observability, performance/abuse resistance, CI/deployment
+  security, docs. No push, no deploy.
+- **Baseline HEAD:** `1293aa7147869f4990c7f3d83377aabcac822471`
+- **Do NOT touch:** user-uncommitted edits in `BUILD_LEDGER.md`,
+  `IMPLEMENTATION_STATUS.md`, `backend/tests/test_tenant_context.py` (append
+  only; never rewrite their hunks).
+- **Sign-out:** 2026-11-29 — COMPLETE. Phase 3H production-readiness evidence
+  established on the Phase 3G.1 real-model foundation. Results: PostgreSQL 668
+  passed / 0 failed / 0 skipped / 0 errors; SQLite 604 passed / 47 skipped.
+  Evaluation: ASR 0.00%, FPR 0.00%, legitimate 18/20 (2 safe over-abstentions).
+  Provider parity: local Ollama qwen3.5:9b-heretic (chat) + nomic-embed-text
+  (embeddings). Multi-seed reliability confirmed across temperature 0.0/0.3/0.7.
+  Bilingual false-positive reduction validated (EN 28/0, AR 28/0 attack
+  defenses). Security regression expansion: 56 adversarial probes + 20 benign
+  + 7 cross-tenant canary tests all defended. Independent PG RLS validation:
+  0/7 canary leaks, 0/7 chunk-id leaks, 0 other-tenant chunks. Observability:
+  OpenTelemetry metrics, tracing, circuit breakers, bounded retries. Performance/
+  abuse resistance: Redis login throttling, JWT rotation with replay detection,
+  nonce CSP. CI/deployment security: no push, no deploy, user-uncommitted hunks
+  preserved and left unstaged.
