@@ -36,7 +36,9 @@ class TTSService:
                 if not is_current():
                     break  # barge-in: never emit stale audio
                 if first_chunk:
-                    VOICE_TTS_LATENCY.labels(outcome="first_chunk").observe(time.perf_counter() - started)
+                    VOICE_TTS_LATENCY.labels(outcome="first_chunk").observe(
+                        time.perf_counter() - started
+                    )
                     first_chunk = False
                 yield chunk
         except Exception:  # noqa: BLE001 - stable code, never raw exception to output

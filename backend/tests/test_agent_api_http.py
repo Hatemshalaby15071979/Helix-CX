@@ -77,8 +77,13 @@ async def world(db):
     for name, info in _Role.ROLES.items():
         existing = (await db.execute(select(_Role).where(_Role.name == name))).scalar_one_or_none()
         if existing is None:
-            existing = _Role(name=name, description=info.get("description", ""), is_system_role=True,
-                             hierarchy=info.get("hierarchy", 0), is_active=True)
+            existing = _Role(
+                name=name,
+                description=info.get("description", ""),
+                is_system_role=True,
+                hierarchy=info.get("hierarchy", 0),
+                is_active=True,
+            )
             db.add(existing)
         roles[name] = existing
     await db.flush()
@@ -92,8 +97,14 @@ async def world(db):
     await db.flush()
 
     def user(t, role_name, tag):
-        u = User(tenant_id=t.id, email=f"{tag}-{uuid.uuid4().hex[:8]}@example.com",
-                 full_name=tag, password_hash=get_password_hash(PASSWORD), is_active=True, is_verified=True)
+        u = User(
+            tenant_id=t.id,
+            email=f"{tag}-{uuid.uuid4().hex[:8]}@example.com",
+            full_name=tag,
+            password_hash=get_password_hash(PASSWORD),
+            is_active=True,
+            is_verified=True,
+        )
         db.add(u)
         return u, role_name
 
@@ -101,9 +112,13 @@ async def world(db):
     agent_a, r2 = user(ta, "agent", "agent")
     manager_b, r3 = user(tb, "manager", "mgrb")
     await db.flush()
-    db.add_all([UserRole(user_id=manager_a.id, role_id=roles[r1].id),
-                UserRole(user_id=agent_a.id, role_id=roles[r2].id),
-                UserRole(user_id=manager_b.id, role_id=roles[r3].id)])
+    db.add_all(
+        [
+            UserRole(user_id=manager_a.id, role_id=roles[r1].id),
+            UserRole(user_id=agent_a.id, role_id=roles[r2].id),
+            UserRole(user_id=manager_b.id, role_id=roles[r3].id),
+        ]
+    )
     await db.commit()
     for u in (manager_a, agent_a, manager_b):
         await db.refresh(u)
@@ -111,8 +126,9 @@ async def world(db):
 
 
 def _auth(user: User, role: str) -> dict[str, str]:
-    token = create_access_token(user_id=user.id, tenant_id=user.tenant_id,
-                                token_version=user.token_version, roles=[role])
+    token = create_access_token(
+        user_id=user.id, tenant_id=user.tenant_id, token_version=user.token_version, roles=[role]
+    )
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -129,7 +145,9 @@ async def _conversation(db, tenant_id):
 
 @pytest.mark.asyncio
 async def test_unauthenticated_invocation_rejected(client):
-    r = await client.post("/api/v1/agents/runs", json={"conversation_id": str(uuid.uuid4()), "message": "hi"})
+    r = await client.post(
+        "/api/v1/agents/runs", json={"conversation_id": str(uuid.uuid4()), "message": "hi"}
+    )
     assert r.status_code == 401
 
 
@@ -137,8 +155,11 @@ async def test_unauthenticated_invocation_rejected(client):
 async def test_cross_tenant_conversation_rejected(client, db, world):
     conv = await _conversation(db, world["ta"].id)
     # Tenant B manager must not see tenant A's conversation.
-    r = await client.post("/api/v1/agents/runs", json={"conversation_id": str(conv.id), "message": "hi"},
-                          headers=_auth(world["manager_b"], "manager"))
+    r = await client.post(
+        "/api/v1/agents/runs",
+        json={"conversation_id": str(conv.id), "message": "hi"},
+        headers=_auth(world["manager_b"], "manager"),
+    )
     assert r.status_code == 404
 
 
@@ -148,9 +169,14 @@ async def test_forged_tenant_claim_rejected(client, db, world):
 
     u = world["manager_a"]
     # Token names a different tenant than the user's row -> 401.
-    token = _cat(user_id=u.id, tenant_id=world["tb"].id, token_version=u.token_version, roles=["manager"])
-    r = await client.post("/api/v1/agents/runs", json={"conversation_id": str(uuid.uuid4()), "message": "hi"},
-                          headers={"Authorization": f"Bearer {token}"})
+    token = _cat(
+        user_id=u.id, tenant_id=world["tb"].id, token_version=u.token_version, roles=["manager"]
+    )
+    r = await client.post(
+        "/api/v1/agents/runs",
+        json={"conversation_id": str(uuid.uuid4()), "message": "hi"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert r.status_code == 401
 
 
@@ -159,9 +185,17 @@ async def test_forged_actor_claim_rejected(client, db, world):
     from app.core.security import create_access_token as _cat
 
     u = world["manager_a"]
-    token = _cat(user_id=uuid.uuid4(), tenant_id=u.tenant_id, token_version=u.token_version, roles=["manager"])
-    r = await client.post("/api/v1/agents/runs", json={"conversation_id": str(uuid.uuid4()), "message": "hi"},
-                          headers={"Authorization": f"Bearer {token}"})
+    token = _cat(
+        user_id=uuid.uuid4(),
+        tenant_id=u.tenant_id,
+        token_version=u.token_version,
+        roles=["manager"],
+    )
+    r = await client.post(
+        "/api/v1/agents/runs",
+        json={"conversation_id": str(uuid.uuid4()), "message": "hi"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert r.status_code == 401
 
 
@@ -177,14 +211,22 @@ async def test_caller_checkpoint_overrides_ignored(client, db, world, monkeypatc
         raise RuntimeError("stop before graph execution")
 
     monkeypatch.setattr(agents_api, "get_compiled_graph", fake_compiled)
-    monkeypatch.setattr(agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None))
+    monkeypatch.setattr(
+        agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None)
+    )
 
     conv = await _conversation(db, world["ta"].id)
-    await client.post("/api/v1/agents/runs", json={
-        "conversation_id": str(conv.id), "message": "hi",
-        "thread_id": "attacker-thread", "checkpoint_ns": "attacker-ns",
-        "tenant_id": str(world["tb"].id),
-    }, headers=_auth(world["manager_a"], "manager"))
+    await client.post(
+        "/api/v1/agents/runs",
+        json={
+            "conversation_id": str(conv.id),
+            "message": "hi",
+            "thread_id": "attacker-thread",
+            "checkpoint_ns": "attacker-ns",
+            "tenant_id": str(world["tb"].id),
+        },
+        headers=_auth(world["manager_a"], "manager"),
+    )
     cfg = captured["config"]["configurable"]
     assert "attacker-thread" not in cfg["thread_id"]
     assert cfg["thread_id"].startswith(f"agent-{world['ta'].id}-")
@@ -197,7 +239,9 @@ async def test_caller_checkpoint_overrides_ignored(client, db, world, monkeypatc
 @pytest.mark.asyncio
 async def test_status_cross_tenant_rejected(client, db, world):
     conv = await _conversation(db, world["ta"].id)
-    r = await client.get(f"/api/v1/agents/runs/{conv.id}/0", headers=_auth(world["manager_b"], "manager"))
+    r = await client.get(
+        f"/api/v1/agents/runs/{conv.id}/0", headers=_auth(world["manager_b"], "manager")
+    )
     assert r.status_code == 404
 
 
@@ -210,13 +254,26 @@ async def test_status_unauthenticated_rejected(client):
 # --- B3: approval boundaries (before graph execution) ---------------------
 
 
-async def _approval(db, tenant_id, requester_id, conv_id=None, thread=None, status="pending", expires_at=None):
-    a = Approval(tenant_id=tenant_id, requester_id=requester_id,
-                 conversation_id=conv_id, execution_thread=thread,
-                 action_type="tool_use", action_description="x", action_details={},
-                 tool_parameters={}, status=status, priority="normal",
-                 expires_at=expires_at, is_escalated=False, escalation_level=0,
-                 review_required=True, can_auto_approve=False)
+async def _approval(
+    db, tenant_id, requester_id, conv_id=None, thread=None, status="pending", expires_at=None
+):
+    a = Approval(
+        tenant_id=tenant_id,
+        requester_id=requester_id,
+        conversation_id=conv_id,
+        execution_thread=thread,
+        action_type="tool_use",
+        action_description="x",
+        action_details={},
+        tool_parameters={},
+        status=status,
+        priority="normal",
+        expires_at=expires_at,
+        is_escalated=False,
+        escalation_level=0,
+        review_required=True,
+        can_auto_approve=False,
+    )
     db.add(a)
     await db.commit()
     await db.refresh(a)
@@ -226,16 +283,21 @@ async def _approval(db, tenant_id, requester_id, conv_id=None, thread=None, stat
 @pytest.fixture
 def stub_manager(monkeypatch):
     import app.api.agents as agents_api
-    monkeypatch.setattr(agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None))
+
+    monkeypatch.setattr(
+        agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None)
+    )
 
 
 @pytest.mark.asyncio
 async def test_resume_cross_tenant_approval_rejected(client, db, world, stub_manager):
     conv = await _conversation(db, world["ta"].id)
     approval = await _approval(db, world["tb"].id, world["manager_b"].id)
-    r = await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
-                          json={"approval_id": str(approval.id), "decision": "approved"},
-                          headers=_auth(world["manager_a"], "manager"))
+    r = await client.post(
+        f"/api/v1/agents/runs/{conv.id}/0/resume",
+        json={"approval_id": str(approval.id), "decision": "approved"},
+        headers=_auth(world["manager_a"], "manager"),
+    )
     assert r.status_code == 404
 
 
@@ -243,35 +305,57 @@ async def test_resume_cross_tenant_approval_rejected(client, db, world, stub_man
 async def test_resume_wrong_conversation_rejected(client, db, world, stub_manager):
     conv = await _conversation(db, world["ta"].id)
     other = await _conversation(db, world["ta"].id)
-    approval = await _approval(db, world["ta"].id, world["agent_a"].id, conv_id=other.id,
-                               thread=f"agent-{world['ta'].id}-{other.id}-t0")
-    r = await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
-                          json={"approval_id": str(approval.id), "decision": "approved"},
-                          headers=_auth(world["manager_a"], "manager"))
+    approval = await _approval(
+        db,
+        world["ta"].id,
+        world["agent_a"].id,
+        conv_id=other.id,
+        thread=f"agent-{world['ta'].id}-{other.id}-t0",
+    )
+    r = await client.post(
+        f"/api/v1/agents/runs/{conv.id}/0/resume",
+        json={"approval_id": str(approval.id), "decision": "approved"},
+        headers=_auth(world["manager_a"], "manager"),
+    )
     assert r.status_code == 403
 
 
 @pytest.mark.asyncio
 async def test_resume_self_approval_rejected(client, db, world, stub_manager):
     conv = await _conversation(db, world["ta"].id)
-    approval = await _approval(db, world["ta"].id, world["manager_a"].id,
-                               conv_id=conv.id, thread=f"agent-{world['ta'].id}-{conv.id}-t0")
-    r = await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
-                          json={"approval_id": str(approval.id), "decision": "approved"},
-                          headers=_auth(world["manager_a"], "manager"))
+    approval = await _approval(
+        db,
+        world["ta"].id,
+        world["manager_a"].id,
+        conv_id=conv.id,
+        thread=f"agent-{world['ta'].id}-{conv.id}-t0",
+    )
+    r = await client.post(
+        f"/api/v1/agents/runs/{conv.id}/0/resume",
+        json={"approval_id": str(approval.id), "decision": "approved"},
+        headers=_auth(world["manager_a"], "manager"),
+    )
     assert r.status_code == 403
 
 
 @pytest.mark.asyncio
 async def test_resume_expired_approval_rejected(client, db, world, stub_manager):
     from datetime import UTC, datetime, timedelta
+
     conv = await _conversation(db, world["ta"].id)
-    approval = await _approval(db, world["ta"].id, world["agent_a"].id, conv_id=conv.id,
-                               thread=f"agent-{world['ta'].id}-{conv.id}-t0",
-                               expires_at=datetime.now(UTC) - timedelta(seconds=1))
-    r = await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
-                          json={"approval_id": str(approval.id), "decision": "approved"},
-                          headers=_auth(world["manager_a"], "manager"))
+    approval = await _approval(
+        db,
+        world["ta"].id,
+        world["agent_a"].id,
+        conv_id=conv.id,
+        thread=f"agent-{world['ta'].id}-{conv.id}-t0",
+        expires_at=datetime.now(UTC) - timedelta(seconds=1),
+    )
+    r = await client.post(
+        f"/api/v1/agents/runs/{conv.id}/0/resume",
+        json={"approval_id": str(approval.id), "decision": "approved"},
+        headers=_auth(world["manager_a"], "manager"),
+    )
     assert r.status_code == 409
 
 
@@ -286,15 +370,24 @@ async def test_decision_committed_before_graph_resume(client, db, world, monkeyp
         raise RuntimeError("graph resume failed")
 
     monkeypatch.setattr(agents_api, "get_compiled_graph", fail_compiled)
-    monkeypatch.setattr(agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None))
+    monkeypatch.setattr(
+        agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None)
+    )
 
     conv = await _conversation(db, world["ta"].id)
-    approval = await _approval(db, world["ta"].id, world["agent_a"].id, conv_id=conv.id,
-                               thread=f"agent-{world['ta'].id}-{conv.id}-t0",
-                               expires_at=datetime.now(UTC) + timedelta(hours=1))
-    await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
-                          json={"approval_id": str(approval.id), "decision": "approved"},
-                          headers=_auth(world["manager_a"], "manager"))
+    approval = await _approval(
+        db,
+        world["ta"].id,
+        world["agent_a"].id,
+        conv_id=conv.id,
+        thread=f"agent-{world['ta'].id}-{conv.id}-t0",
+        expires_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+    await client.post(
+        f"/api/v1/agents/runs/{conv.id}/0/resume",
+        json={"approval_id": str(approval.id), "decision": "approved"},
+        headers=_auth(world["manager_a"], "manager"),
+    )
     # The request may fail at graph resume, but the decision is persisted.
     await db.refresh(approval)
     persisted = approval

@@ -26,7 +26,9 @@ from app.core.security_events import (
 )
 from app.main import app
 
-ALLOWED_ORIGIN = settings.BACKEND_CORS_ORIGINS[0] if settings.BACKEND_CORS_ORIGINS else "http://localhost:3000"
+ALLOWED_ORIGIN = (
+    settings.BACKEND_CORS_ORIGINS[0] if settings.BACKEND_CORS_ORIGINS else "http://localhost:3000"
+)
 
 
 async def _client() -> AsyncClient:
@@ -78,12 +80,16 @@ class TestSecurityHeaders:
 
     async def test_hsts_only_on_secure_production(self, monkeypatch):
         # non-production: no HSTS
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver") as c:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://testserver"
+        ) as c:
             r = await c.get("/api/v1/health")
         assert "strict-transport-security" not in r.headers
         # production + https: HSTS emitted
         monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver") as c:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://testserver"
+        ) as c:
             r = await c.get("/api/v1/health")
         assert r.headers.get("strict-transport-security", "").startswith("max-age=31536000")
         # production + plain http: no HSTS
@@ -197,7 +203,13 @@ class TestSecurityLogging:
                 "login failed password=%s token=%s",
                 "supersecret-password",
                 "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.SIGSIGSIG",
-                extra={"extra_fields": {"Authorization": "Bearer abc.def.ghi", "password": "hunter2", "nested": {"api_key": "KEY123"}}},
+                extra={
+                    "extra_fields": {
+                        "Authorization": "Bearer abc.def.ghi",
+                        "password": "hunter2",
+                        "nested": {"api_key": "KEY123"},
+                    }
+                },
             )
         finally:
             logger.removeHandler(cap)
@@ -297,7 +309,9 @@ class TestSecurityLogging:
     def test_configure_logging_is_json_and_idempotent(self, capsys):
         configure_logging()
         configure_logging()  # idempotent
-        logging.getLogger("app.x").info("hello %s", "world", extra={"extra_fields": {"password": "x"}})
+        logging.getLogger("app.x").info(
+            "hello %s", "world", extra={"extra_fields": {"password": "x"}}
+        )
         out = capsys.readouterr().out
         import json
 
@@ -318,7 +332,14 @@ class TestCdnAssets:
         bad = []
         for tpl in root.rglob("*.html"):
             text = tpl.read_text(encoding="utf-8")
-            for needle in ("unpkg.com", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "googleapis.com", "http://", "https://"):
+            for needle in (
+                "unpkg.com",
+                "cdn.jsdelivr.net",
+                "cdnjs.cloudflare.com",
+                "googleapis.com",
+                "http://",
+                "https://",
+            ):
                 # allow href="https://..." links in text content? external asset refs only
                 if needle in ("http://", "https://"):
                     continue
@@ -338,7 +359,12 @@ class TestCdnAssets:
         import pathlib
 
         vendor = pathlib.Path(__file__).resolve().parent.parent / "static" / "vendor"
-        for name in ("htmx.min.js", "bootstrap.min.css", "bootstrap.bundle.min.js", "bootstrap-icons.css"):
+        for name in (
+            "htmx.min.js",
+            "bootstrap.min.css",
+            "bootstrap.bundle.min.js",
+            "bootstrap-icons.css",
+        ):
             f = vendor / name
             assert f.exists() and f.stat().st_size > 1000, name
         # bootstrap icons fonts self-hosted
@@ -394,7 +420,11 @@ class TestGeneralSecurity:
 
     async def test_request_too_large_rejected(self):
         async with await _client() as c:
-            r = await c.post("/api/v1/health", headers={"Content-Length": str(settings.MAX_REQUEST_BYTES + 1)}, content=b"x")
+            r = await c.post(
+                "/api/v1/health",
+                headers={"Content-Length": str(settings.MAX_REQUEST_BYTES + 1)},
+                content=b"x",
+            )
         assert r.status_code in (413, 400, 405)
 
     def test_upload_limits_exist(self):

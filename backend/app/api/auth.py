@@ -225,7 +225,13 @@ async def refresh_token(
 
     stored.revoked_at = datetime.now(UTC)
     stored.replaced_by_jti = new_jti
-    emit_security_event(TOKEN_REVOKED, actor_id=str(stored.user_id), tenant_id=str(stored.tenant_id), reason="refresh_rotation", ip_address=(request.client.host if request.client else None))
+    emit_security_event(
+        TOKEN_REVOKED,
+        actor_id=str(stored.user_id),
+        tenant_id=str(stored.tenant_id),
+        reason="refresh_rotation",
+        ip_address=(request.client.host if request.client else None),
+    )
     session.add(
         RefreshToken(
             user_id=user.id,
@@ -269,7 +275,9 @@ async def logout(
         .values(revoked_at=datetime.now(UTC))
     )
     await session.commit()
-    emit_security_event(TOKEN_REVOKED, actor_id=str(payload.sub), tenant_id=str(payload.tenant_id), reason="logout")
+    emit_security_event(
+        TOKEN_REVOKED, actor_id=str(payload.sub), tenant_id=str(payload.tenant_id), reason="logout"
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -290,8 +298,18 @@ async def logout_all(
         .values(token_version=User.token_version + 1)
     )
     await session.commit()
-    emit_security_event(TOKEN_REVOKED, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), reason="logout_all")
-    emit_security_event(ADMIN_SECURITY_ACTION, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), action="logout_all")
+    emit_security_event(
+        TOKEN_REVOKED,
+        actor_id=str(principal.user_id),
+        tenant_id=str(principal.tenant_id),
+        reason="logout_all",
+    )
+    emit_security_event(
+        ADMIN_SECURITY_ACTION,
+        actor_id=str(principal.user_id),
+        tenant_id=str(principal.tenant_id),
+        action="logout_all",
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

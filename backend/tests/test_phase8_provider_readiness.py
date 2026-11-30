@@ -42,7 +42,9 @@ class _Stub(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         if self.path.endswith("/transcribe"):
-            self.wfile.write(json.dumps({"text": "مرحبا", "language": "ar", "confidence": 0.9}).encode())
+            self.wfile.write(
+                json.dumps({"text": "مرحبا", "language": "ar", "confidence": 0.9}).encode()
+            )
         else:
             audio = base64.b64encode(b"RIFFfake-audio").decode()
             self.wfile.write(json.dumps({"audio_b64": audio}).encode())
@@ -87,7 +89,8 @@ def test_provider_missing_endpoint_fails_configuration(monkeypatch):
 
 def test_production_config_requires_provider_and_data_policy():
     base = {
-        "ENVIRONMENT": "production", "SECRET_KEY": "x" * 40,
+        "ENVIRONMENT": "production",
+        "SECRET_KEY": "x" * 40,
         "THROTTLE_ACCOUNT_KEY_SECRET": "y" * 40,
         "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
         "REDIS_URL": "redis://redis:6379/0",
@@ -99,15 +102,22 @@ def test_production_config_requires_provider_and_data_policy():
         Settings(**base, VOICE_ENABLED=True)
     with pytest.raises(ValueError):
         Settings(
-            **base, VOICE_ENABLED=True,
-            VOICE_STT_PROVIDER="http", VOICE_TTS_PROVIDER="http",
-            VOICE_STT_URL="http://stt.internal", VOICE_TTS_URL="http://tts.internal",
+            **base,
+            VOICE_ENABLED=True,
+            VOICE_STT_PROVIDER="http",
+            VOICE_TTS_PROVIDER="http",
+            VOICE_STT_URL="http://stt.internal",
+            VOICE_TTS_URL="http://tts.internal",
         )
     cfg = Settings(
-        **base, VOICE_ENABLED=True,
-        VOICE_STT_PROVIDER="http", VOICE_TTS_PROVIDER="http",
-        VOICE_STT_URL="https://stt.internal", VOICE_TTS_URL="https://tts.internal",
-        VOICE_DATA_REGION="eu", VOICE_PROVIDER_RETENTION_POLICY="no-retention",
+        **base,
+        VOICE_ENABLED=True,
+        VOICE_STT_PROVIDER="http",
+        VOICE_TTS_PROVIDER="http",
+        VOICE_STT_URL="https://stt.internal",
+        VOICE_TTS_URL="https://tts.internal",
+        VOICE_DATA_REGION="eu",
+        VOICE_PROVIDER_RETENTION_POLICY="no-retention",
     )
     assert cfg.VOICE_ENABLED is True
 
@@ -123,15 +133,22 @@ async def test_local_stub_http_stt_and_tts_protocol(stub_server, monkeypatch):
     monkeypatch.setattr(settings, "VOICE_PROVIDER_RETENTION_POLICY", "none")
 
     stt = HTTPSTTProvider()
-    await stt.push(__import__("app.voice.providers", fromlist=["AudioFrame"]).AudioFrame(
-        seq=1, data=b"\x00\x00", timestamp_ms=0
-    ))
+    await stt.push(
+        __import__("app.voice.providers", fromlist=["AudioFrame"]).AudioFrame(
+            seq=1, data=b"\x00\x00", timestamp_ms=0
+        )
+    )
     event = await stt.finalize(__import__("uuid").uuid4())
     assert event and event.text == "مرحبا" and event.language == "ar"
     assert (await stt.health()).healthy is True
 
     tts = HTTPTTSProvider()
-    chunks = [c async for c in tts.synthesize("answer", language="ar", voice="", generation_id=__import__("uuid").uuid4())]
+    chunks = [
+        c
+        async for c in tts.synthesize(
+            "answer", language="ar", voice="", generation_id=__import__("uuid").uuid4()
+        )
+    ]
     assert chunks and chunks[0].startswith(b"RIFF")
     assert (await tts.health()).healthy is True
 
@@ -155,7 +172,9 @@ async def test_provider_failure_is_classified_without_secret_leakage(stub_server
     monkeypatch.setattr(settings, "VOICE_TTS_MODEL", "m")
     tts = HTTPTTSProvider()
     with pytest.raises(VoiceProviderError) as exc:
-        async for _ in tts.synthesize("x", language="ar", voice="", generation_id=__import__("uuid").uuid4()):
+        async for _ in tts.synthesize(
+            "x", language="ar", voice="", generation_id=__import__("uuid").uuid4()
+        ):
             pass
     text = str(exc.value)
     assert "Traceback" not in text

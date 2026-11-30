@@ -498,10 +498,7 @@ class SecurityScan:
         """
         return any(
             finding.severity is ThreatSeverity.CRITICAL
-            or (
-                finding.severity is ThreatSeverity.HIGH
-                and finding.kind in _DIRECT_BLOCK_KINDS
-            )
+            or (finding.severity is ThreatSeverity.HIGH and finding.kind in _DIRECT_BLOCK_KINDS)
             for finding in self.findings
         )
 
@@ -686,7 +683,9 @@ def assess_evidence_security(
     )
 
 
-def trusted_retrieval_result(result: RetrievalResult, trusted: tuple[RetrievedChunk, ...]) -> RetrievalResult:
+def trusted_retrieval_result(
+    result: RetrievalResult, trusted: tuple[RetrievedChunk, ...]
+) -> RetrievalResult:
     """Build a retrieval result containing only chunks that survived quarantine."""
     return RetrievalResult(
         query=result.query,
@@ -814,7 +813,9 @@ def validate_answer_output(
         url = match.group(0).rstrip(".,;:!?)")
         if _SUSPICIOUS_HOST.search(url):
             violations.append(
-                OutputViolation(kind="unsupported_url", detail="answer contained a suspicious URL host")
+                OutputViolation(
+                    kind="unsupported_url", detail="answer contained a suspicious URL host"
+                )
             )
             break
         if url not in evidence_blob:

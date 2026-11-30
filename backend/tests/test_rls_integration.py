@@ -127,9 +127,7 @@ class TestRLSInfrastructure:
     @pytest.mark.asyncio
     async def test_app_current_tenant_id_function_exists(self, pg_session: AsyncSession):
         """Verify app.current_tenant_id() function exists and returns NULL when GUC unset."""
-        result = await pg_session.execute(
-            text("SELECT app.current_tenant_id()")
-        )
+        result = await pg_session.execute(text("SELECT app.current_tenant_id()"))
         val = result.scalar()
         assert val is None, "app.current_tenant_id() should return NULL when GUC not set"
 
@@ -137,9 +135,16 @@ class TestRLSInfrastructure:
     async def test_rls_enabled_on_tenant_tables(self, pg_session: AsyncSession):
         """Verify RLS is enabled and FORCE ROW LEVEL SECURITY on all tenant tables."""
         tenant_tables = [
-            "users", "customers", "conversations", "documents",
-            "document_chunks", "approvals", "audit_events",
-            "interactions", "support_cases", "refresh_tokens"
+            "users",
+            "customers",
+            "conversations",
+            "documents",
+            "document_chunks",
+            "approvals",
+            "audit_events",
+            "interactions",
+            "support_cases",
+            "refresh_tokens",
         ]
         for table in tenant_tables:
             result = await pg_session.execute(
@@ -158,8 +163,12 @@ class TestRLSInfrastructure:
     async def test_rls_not_on_shared_tables(self, pg_session: AsyncSession):
         """Verify shared tables do NOT have RLS enabled."""
         shared_tables = [
-            "tenants", "embedding_models", "roles",
-            "permissions", "user_roles", "messages"
+            "tenants",
+            "embedding_models",
+            "roles",
+            "permissions",
+            "user_roles",
+            "messages",
         ]
         for table in shared_tables:
             result = await pg_session.execute(
@@ -198,8 +207,7 @@ class TestTenantIsolation:
         # We use a raw query with a WHERE clause that would match tenant_b data
         # but the RLS policy should filter it out
         result = await helix_session.execute(
-            text("SELECT count(*) FROM users WHERE tenant_id = :tid"),
-            {"tid": tenant_b}
+            text("SELECT count(*) FROM users WHERE tenant_id = :tid"), {"tid": tenant_b}
         )
         count = result.scalar()
         assert count == 0, "Should not see tenant_b's users when context is tenant_a"
@@ -235,7 +243,7 @@ class TestTenantIsolation:
                     "fli": 0,
                     "pref": json.dumps({}),
                     "sett": json.dumps({}),
-                }
+                },
             )
             await helix_session.commit()
             pytest.fail("Should have raised DBAPIError for RLS violation")
@@ -273,7 +281,7 @@ class TestTenantIsolation:
                 "fli": 0,
                 "pref": json.dumps({}),
                 "sett": json.dumps({}),
-            }
+            },
         )
         await helix_session.commit()
 
@@ -282,8 +290,7 @@ class TestTenantIsolation:
 
         # Read it back
         result = await helix_session.execute(
-            text("SELECT email FROM users WHERE id = :id"),
-            {"id": test_user_id}
+            text("SELECT email FROM users WHERE id = :id"), {"id": test_user_id}
         )
         row = result.fetchone()
         assert row is not None
@@ -375,6 +382,7 @@ class TestGUCBehavior:
             # design BOTH the tenant id and its matching token must be set;
             # setting the id alone fails closed (returns NULL).
             from app.db.tenant_hmac import mint_tenant_token
+
             await session.execute(
                 text("SELECT set_config('app.tenant_id', :tid, true)"),
                 {"tid": tenant_b},
@@ -385,7 +393,9 @@ class TestGUCBehavior:
             )
             result = await session.execute(text("SELECT app.current_tenant_id()"))
             val = result.scalar()
-            assert val == uuid.UUID(tenant_b), "authenticated context should change within transaction"
+            assert val == uuid.UUID(tenant_b), (
+                "authenticated context should change within transaction"
+            )
 
             # Rollback - GUC should be cleared (transaction-local = NULL after rollback)
             await session.rollback()
@@ -396,9 +406,7 @@ class TestGUCBehavior:
     @pytest.mark.asyncio
     async def test_guc_empty_string_returns_null(self, pg_session: AsyncSession):
         """Setting GUC to empty string should make app.current_tenant_id() return NULL."""
-        await pg_session.execute(
-            text("SELECT set_config('app.tenant_id', '', true)")
-        )
+        await pg_session.execute(text("SELECT set_config('app.tenant_id', '', true)"))
         result = await pg_session.execute(text("SELECT app.current_tenant_id()"))
         val = result.scalar()
         assert val is None, "Empty string GUC should return NULL"
@@ -408,12 +416,21 @@ class TestRLSPoliciesExist:
     """Verify the RLS policies were created correctly."""
 
     @pytest.mark.asyncio
-    async def test_tenant_isolation_policy_exists_on_all_tenant_tables(self, pg_session: AsyncSession):
+    async def test_tenant_isolation_policy_exists_on_all_tenant_tables(
+        self, pg_session: AsyncSession
+    ):
         """Verify tenant_isolation policy exists on each tenant table."""
         tenant_tables = [
-            "users", "customers", "conversations", "documents",
-            "document_chunks", "approvals", "audit_events",
-            "interactions", "support_cases", "refresh_tokens"
+            "users",
+            "customers",
+            "conversations",
+            "documents",
+            "document_chunks",
+            "approvals",
+            "audit_events",
+            "interactions",
+            "support_cases",
+            "refresh_tokens",
         ]
         for table in tenant_tables:
             result = await pg_session.execute(
@@ -426,7 +443,7 @@ class TestRLSPoliciesExist:
             )
             row = result.fetchone()
             assert row is not None, f"tenant_isolation policy missing on {table}"
-            assert row.polcmd == b'*', f"Policy on {table} should be FOR ALL (cmd='*')"
+            assert row.polcmd == b"*", f"Policy on {table} should be FOR ALL (cmd='*')"
             assert row.polpermissive is True, f"Policy on {table} should be PERMISSIVE"
 
 

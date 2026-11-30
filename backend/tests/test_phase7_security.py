@@ -21,7 +21,9 @@ from app.web import CSRF_COOKIE, SESSION_COOKIE
 @pytest.fixture
 def ctx():
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     async def setup():
@@ -35,19 +37,37 @@ def ctx():
 
         app.dependency_overrides[get_session] = override
         async with maker() as s:
-            r1 = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
-            r2 = Role(name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True)
+            r1 = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
+            r2 = Role(
+                name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add_all([r1, r2])
             await s.flush()
             ta = Tenant(name="a", domain="a.example")
             tb = Tenant(name="b", domain="b.example")
             s.add_all([ta, tb])
             await s.flush()
-            ua = User(email="a@e.com", full_name="A", password_hash=get_password_hash("x"), tenant_id=ta.id, is_active=True)
-            ub = User(email="b@e.com", full_name="B", password_hash=get_password_hash("x"), tenant_id=tb.id, is_active=True)
+            ua = User(
+                email="a@e.com",
+                full_name="A",
+                password_hash=get_password_hash("x"),
+                tenant_id=ta.id,
+                is_active=True,
+            )
+            ub = User(
+                email="b@e.com",
+                full_name="B",
+                password_hash=get_password_hash("x"),
+                tenant_id=tb.id,
+                is_active=True,
+            )
             s.add_all([ua, ub])
             await s.flush()
-            s.add_all([UserRole(user_id=ua.id, role_id=r1.id), UserRole(user_id=ub.id, role_id=r2.id)])
+            s.add_all(
+                [UserRole(user_id=ua.id, role_id=r1.id), UserRole(user_id=ub.id, role_id=r2.id)]
+            )
             ca = Conversation(tenant_id=ta.id, channel="chat", language="ar")
             cb = Conversation(tenant_id=tb.id, channel="chat", language="ar")
             s.add_all([ca, cb])
@@ -55,6 +75,7 @@ def ctx():
             return {"maker": maker, "ta": ta, "tb": tb, "ua": ua, "ub": ub, "ca": ca, "cb": cb}
 
     import asyncio
+
     data = asyncio.run(setup())
     with TestClient(app) as client:
         yield client, data
@@ -63,8 +84,12 @@ def ctx():
 
 
 def auth(client, user, roles=("manager",)):
-    token = create_access_token(user_id=user.id, tenant_id=user.tenant_id,
-                                token_version=user.token_version, roles=list(roles))
+    token = create_access_token(
+        user_id=user.id,
+        tenant_id=user.tenant_id,
+        token_version=user.token_version,
+        roles=list(roles),
+    )
     client.cookies.set(SESSION_COOKIE, token)
     client.cookies.set(CSRF_COOKIE, "csrf")
 
@@ -82,8 +107,11 @@ def test_cross_tenant_conversation_detail_blocked(ctx):
 def test_cross_tenant_voice_session_blocked(ctx):
     client, d = ctx
     auth(client, d["ub"])
-    r = client.post("/voice/sessions/create", params={"conversation_id": str(d["ca"].id)},
-                    headers={"X-CSRF-Token": "csrf"})
+    r = client.post(
+        "/voice/sessions/create",
+        params={"conversation_id": str(d["ca"].id)},
+        headers={"X-CSRF-Token": "csrf"},
+    )
     assert r.status_code == 404
 
 
@@ -97,9 +125,12 @@ def test_csrf_on_workspace_message(ctx):
 def test_xss_is_escaped_in_workspace(ctx):
     client, d = ctx
     auth(client, d["ua"])
-    payload = '<script>alert(1)</script>'
-    r = client.post(f"/workspace/conversations/{d['ca'].id}/message",
-                    data={"content": payload}, headers={"X-CSRF-Token": "csrf"})
+    payload = "<script>alert(1)</script>"
+    r = client.post(
+        f"/workspace/conversations/{d['ca'].id}/message",
+        data={"content": payload},
+        headers={"X-CSRF-Token": "csrf"},
+    )
     assert r.status_code == 200
     assert "<script>alert(1)</script>" not in r.text
     assert "&lt;script&gt;" in r.text
@@ -109,7 +140,9 @@ def test_no_secrets_in_static_assets():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    for path in list((root / "static" / "js").glob("*.js")) + list((root / "templates").glob("*.html")):
+    for path in list((root / "static" / "js").glob("*.js")) + list(
+        (root / "templates").glob("*.html")
+    ):
         body = path.read_text(encoding="utf-8")
         for marker in ("SECRET_KEY=", "postgresql://", "sk-", "BEGIN PRIVATE KEY"):
             assert marker.lower() not in body.lower(), path
@@ -139,14 +172,21 @@ async def test_concurrent_ticket_redemption_single_winner(ctx):
     async with maker() as s:
         role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
         if role is None:
-            role = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role)
             await s.flush()
         tenant = Tenant(name="pgticket", domain=f"pg-{uuid.uuid4().hex[:8]}.example")
         s.add(tenant)
         await s.flush()
-        user = User(email=f"u-{uuid.uuid4().hex[:8]}@e.com", full_name="U",
-                    password_hash=get_password_hash("x"), tenant_id=tenant.id, is_active=True)
+        user = User(
+            email=f"u-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="U",
+            password_hash=get_password_hash("x"),
+            tenant_id=tenant.id,
+            is_active=True,
+        )
         s.add(user)
         await s.flush()
         s.add(UserRole(user_id=user.id, role_id=role.id))
@@ -193,10 +233,15 @@ def test_websocket_origin_rejection_in_production(ctx, monkeypatch):
     auth(client, d["ua"])
     from app.core.config import settings
 
-    r = client.post("/voice/sessions/create", params={"conversation_id": str(d["ca"].id)},
-                    headers={"X-CSRF-Token": "csrf"})
+    r = client.post(
+        "/voice/sessions/create",
+        params={"conversation_id": str(d["ca"].id)},
+        headers={"X-CSRF-Token": "csrf"},
+    )
     sid = r.json()["id"]
-    ticket = client.post("/api/v1/voice/connection-ticket", json={"voice_session_id": sid}).json()["ticket"]
+    ticket = client.post("/api/v1/voice/connection-ticket", json={"voice_session_id": sid}).json()[
+        "ticket"
+    ]
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     from starlette.testclient import WebSocketDenialResponse
     from starlette.websockets import WebSocketDisconnect

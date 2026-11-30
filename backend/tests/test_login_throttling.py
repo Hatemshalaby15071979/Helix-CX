@@ -147,6 +147,7 @@ async def test_user_2(db_session: AsyncSession, test_tenant: Tenant, test_roles:
 def fakeredis_client():
     """Provide a fakeredis client for testing."""
     import fakeredis.aioredis
+
     return fakeredis.aioredis.FakeRedis(decode_responses=True)
 
 
@@ -322,7 +323,7 @@ class TestCombinedThrottling:
 
         # Use fresh IP each iteration to avoid hitting IP limit
         for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
-            await check_both_throttles(f"192.0.2.{43+i}", email, client=fakeredis_client)
+            await check_both_throttles(f"192.0.2.{43 + i}", email, client=fakeredis_client)
 
         # Now use a fresh IP for the throttled attempt
         with pytest.raises(ThrottleError):
@@ -368,7 +369,7 @@ class TestAccountLockout:
                     db_session,
                     email=test_user.email,
                     password="wrong_password",
-                    ip=f"192.0.2.{51+i}",
+                    ip=f"192.0.2.{51 + i}",
                 )
 
         await db_session.refresh(test_user)
@@ -496,7 +497,11 @@ class TestEnumerationPrevention:
                 ip="192.0.2.101",
             )
 
-        assert str(exc_nonexistent.value) == str(exc_wrong_password.value) == "incorrect email or password"
+        assert (
+            str(exc_nonexistent.value)
+            == str(exc_wrong_password.value)
+            == "incorrect email or password"
+        )
 
     @pytest.mark.asyncio
     async def test_nonexistent_account_clears_throttle(self, db_session, fakeredis_client):
@@ -625,6 +630,7 @@ class TestRedisOutagePolicy:
         # We can't easily simulate Redis failure with fakeredis,
         # but we can verify the policy setting is respected
         from app.core.config import settings
+
         assert settings.THROTTLE_REDIS_FAILURE_POLICY == "fail_open"
 
     @pytest.mark.asyncio
@@ -726,7 +732,9 @@ class TestConcurrencySafety:
                 update(User)
                 .where(User.id == test_user.id)
                 .where(User.failed_login_attempts == settings.MAX_FAILED_LOGINS - 1)
-                .values(failed_login_attempts=0, locked_until=datetime.now(UTC) + timedelta(minutes=10))
+                .values(
+                    failed_login_attempts=0, locked_until=datetime.now(UTC) + timedelta(minutes=10)
+                )
             )
             return result.rowcount
 
@@ -750,6 +758,7 @@ class TestAuthTokenEndpoint:
         transport = ASGITransport(app=app, client=("203.0.113.10", 12345))
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             from app.db import get_session as get_session_dep
+
             app.dependency_overrides[get_session_dep] = lambda: db_session
             try:
                 yield ac
@@ -794,6 +803,7 @@ class TestAuthTokenEndpoint:
         transport = ASGITransport(app=app, client=(ip, 12345))
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             from app.db import get_session as get_session_dep
+
             app.dependency_overrides[get_session_dep] = lambda: db_session
             try:
                 # Fill IP throttle
@@ -847,6 +857,7 @@ class TestWebLoginEndpoint:
         transport = ASGITransport(app=app, client=("203.0.113.10", 12345))
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             from app.db import get_session as get_session_dep
+
             app.dependency_overrides[get_session_dep] = lambda: db_session
             try:
                 yield ac
@@ -897,7 +908,11 @@ class TestWebLoginEndpoint:
 
         response = await client.post(
             "/login",
-            data={"email": "nonexistent@example.com", "password": "password", "csrf_token": csrf_token},
+            data={
+                "email": "nonexistent@example.com",
+                "password": "password",
+                "csrf_token": csrf_token,
+            },
             headers={"x-csrf-token": csrf_token} if csrf_token else {},
         )
         assert response.status_code == 200
@@ -917,6 +932,7 @@ class TestPhase3ARegression:
         transport = ASGITransport(app=app, client=("203.0.113.10", 12345))
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             from app.db import get_session as get_session_dep
+
             app.dependency_overrides[get_session_dep] = lambda: db_session
             try:
                 yield ac
@@ -1059,7 +1075,9 @@ class TestClearThrottleOnSuccess:
     """Test that successful login clears Redis throttles."""
 
     @pytest.mark.asyncio
-    async def test_successful_login_clears_account_throttle(self, db_session, test_user, fakeredis_client):
+    async def test_successful_login_clears_account_throttle(
+        self, db_session, test_user, fakeredis_client
+    ):
         """Successful login should clear per-account throttle."""
         email = test_user.email
 
@@ -1084,7 +1102,9 @@ class TestClearThrottleOnSuccess:
             await check_account_throttle(email, client=fakeredis_client)
 
     @pytest.mark.asyncio
-    async def test_successful_login_clears_ip_throttle_not_required(self, db_session, test_user, fakeredis_client):
+    async def test_successful_login_clears_ip_throttle_not_required(
+        self, db_session, test_user, fakeredis_client
+    ):
         """IP throttle is not cleared on success (by design - protects against IP reuse)."""
         ip = "192.0.2.251"
 

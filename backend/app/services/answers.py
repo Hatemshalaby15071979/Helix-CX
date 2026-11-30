@@ -224,9 +224,7 @@ async def answer_message(
                 ),
                 severity="warning",
                 details={
-                    "quarantined": [
-                        item.as_dict() for item in evidence_security.quarantined
-                    ],
+                    "quarantined": [item.as_dict() for item in evidence_security.quarantined],
                     "trusted_chunks": len(evidence_security.trusted_chunks),
                 },
             )
@@ -280,9 +278,7 @@ async def answer_message(
         # --- insufficient evidence: escalate, never invent ----------------
         if not decision.sufficient:
             effective_reason = (
-                "quarantined_evidence"
-                if evidence_security.has_quarantine
-                else decision.reason
+                "quarantined_evidence" if evidence_security.has_quarantine else decision.reason
             )
             await escalate_conversation(
                 session, conversation, reason=f"no_evidence:{effective_reason}"

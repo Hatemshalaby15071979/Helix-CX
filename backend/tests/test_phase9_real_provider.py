@@ -84,13 +84,18 @@ async def test_real_llm_intent_classification():
     import httpx
 
     payload = {
-        "model": settings.CHAT_MODEL, "stream": False, "think": False,
+        "model": settings.CHAT_MODEL,
+        "stream": False,
+        "think": False,
         "options": {"temperature": 0.0, "num_predict": 32},
         "messages": [
-            {"role": "system", "content": (
-                "Classify intent. Reply with exactly one of: knowledge, crm_inquiry, "
-                "general_support, complaint, combined."
-            )},
+            {
+                "role": "system",
+                "content": (
+                    "Classify intent. Reply with exactly one of: knowledge, crm_inquiry, "
+                    "general_support, complaint, combined."
+                ),
+            },
             {"role": "user", "content": "كم قيمة فاتورتي هذا الشهر؟"},
         ],
     }
@@ -130,7 +135,9 @@ def test_provider_report_has_no_secret_values():
 def test_real_provider_report_artifact_exists_and_is_not_stubbed():
     path = os.path.join(
         os.path.dirname(os.path.dirname(__file__)),
-        "evaluation", "real_provider", "real_provider_report.json",
+        "evaluation",
+        "real_provider",
+        "real_provider_report.json",
     )
     if not os.path.exists(path):
         pytest.skip("real-provider evaluation report not yet generated")

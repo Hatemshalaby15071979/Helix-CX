@@ -62,7 +62,9 @@ def _initial_state(context: AgentExecutionContext, message: str, language: str) 
     }
 
 
-async def _emit(session, context, action: str, description: str, details: dict | None = None) -> None:
+async def _emit(
+    session, context, action: str, description: str, details: dict | None = None
+) -> None:
     from app.models.audit_event import AuditEventSeverity, AuditEventType
 
     await record_event(
@@ -98,38 +100,59 @@ def supervisor_node(context: AgentExecutionContext, session: AsyncSession):
             requester_id=context.user_id,
             parent_execution_id=uuid.UUID(state["conversation_id"]),
             principal_permissions=permissions,
-            proposed_intent=state.get("intent_proposal"),  # untrusted proposal; validated by build_plan
+            proposed_intent=state.get(
+                "intent_proposal"
+            ),  # untrusted proposal; validated by build_plan
             existing_delegations=state.get("delegation_count", 0),
             seen_signatures=seen,
         )
-        plan = build_dependency_plan(intent=plan.intent, language=plan.language, tasks=list(plan.tasks))
+        plan = build_dependency_plan(
+            intent=plan.intent, language=plan.language, tasks=list(plan.tasks)
+        )
         valid, reason, waves = validate_task_graph(
             list(plan.tasks), tenant_id=context.tenant_id, requester_id=context.user_id
         )
         if not valid:
             from app.observability.metrics import AGENT_COORDINATION
+
             AGENT_PLANS.labels(outcome="rejected").inc()
             if reason == "loop_detected":
                 AGENT_COORDINATION.labels(event="loop_detected").inc()
-            await _emit(session, context, "agent.plan_rejected", reason or "invalid",
-                        {"reason": reason or "invalid"})
+            await _emit(
+                session,
+                context,
+                "agent.plan_rejected",
+                reason or "invalid",
+                {"reason": reason or "invalid"},
+            )
             return {
                 "supervisor_plan": plan.model_dump(mode="json"),
                 "agent_tasks": [],
                 "task_graph_valid": False,
                 "requires_human": True,
                 "escalated": True,
-                "handoff": {"reason": reason or "invalid_plan", "conversation_id": state["conversation_id"],
-                            "tenant_id": state["tenant_id"]},
+                "handoff": {
+                    "reason": reason or "invalid_plan",
+                    "conversation_id": state["conversation_id"],
+                    "tenant_id": state["tenant_id"],
+                },
                 "delegation_count": state.get("delegation_count", 0),
             }
         AGENT_PLANS.labels(outcome="accepted").inc()
         tasks = [t.model_dump(mode="json") for t in plan.tasks]
         for task in tasks:
             task["input_digest"] = task["task_id"]  # deterministic id acts as signature proxy
-        await _emit(session, context, "agent.supervisor_route", f"intent={plan.intent}",
-                    {"intent": plan.intent, "tasks": [t["assigned_agent"] for t in tasks],
-                     "waves": len(waves)})
+        await _emit(
+            session,
+            context,
+            "agent.supervisor_route",
+            f"intent={plan.intent}",
+            {
+                "intent": plan.intent,
+                "tasks": [t["assigned_agent"] for t in tasks],
+                "waves": len(waves),
+            },
+        )
         return {
             "supervisor_plan": plan.model_dump(mode="json"),
             "agent_tasks": tasks,
@@ -150,8 +173,13 @@ def run_specialists_node(context: AgentExecutionContext, session: AsyncSession):
         tasks = [AgentTask.model_validate(t) for t in state.get("agent_tasks", [])]
         prior = [AgentResult.model_validate(r) for r in state.get("agent_results", [])]
         results, _reason, events = await execute_plan(context, session, tasks, prior)
-        await _emit(session, context, "agent.specialists_completed",
-                    f"results={len(results)}", {"events": events[:20]})
+        await _emit(
+            session,
+            context,
+            "agent.specialists_completed",
+            f"results={len(results)}",
+            {"events": events[:20]},
+        )
         return {
             "agent_results": [r.model_dump(mode="json") for r in results],
             "coordination_events": events,
@@ -170,7 +198,8 @@ def aggregate_node(context: AgentExecutionContext, session: AsyncSession):
         arb = arbitrate(results, valid_citation_ids=valid_citations)
         escalation = [r for r in results if r.requires_escalation]
         missing_required = [
-            t["task_id"] for t in state.get("agent_tasks", [])
+            t["task_id"]
+            for t in state.get("agent_tasks", [])
             if t.get("failure_policy") == "required"
             and not any(str(r.task_id) == t["task_id"] and r.status == "completed" for r in results)
         ]
@@ -181,22 +210,34 @@ def aggregate_node(context: AgentExecutionContext, session: AsyncSession):
         handoff = None
         if requires_human:
             reason = (
-                escalation[0].escalation_reason if escalation
-                else "conflicting_or_missing_results" if qualified
+                escalation[0].escalation_reason
+                if escalation
+                else "conflicting_or_missing_results"
+                if qualified
                 else "no_specialist_result"
             )
             handoff = {
-                "reason": reason, "conversation_id": state["conversation_id"],
+                "reason": reason,
+                "conversation_id": state["conversation_id"],
                 "tenant_id": state["tenant_id"],
                 "evidence_refs": [str(e.chunk_id) for e in arb.evidence_refs[:8]],
             }
         if requires_human:
             from app.observability.metrics import AGENT_COORDINATION
+
             AGENT_COORDINATION.labels(event="escalation").inc()
-        await _emit(session, context, "agent.aggregate",
-                    f"results={len(results)} human={requires_human}",
-                    {"result_count": len(results), "citation_count": len(arb.citation_refs),
-                     "conflicts": len(conflicts), "missing": len(missing_required)})
+        await _emit(
+            session,
+            context,
+            "agent.aggregate",
+            f"results={len(results)} human={requires_human}",
+            {
+                "result_count": len(results),
+                "citation_count": len(arb.citation_refs),
+                "conflicts": len(conflicts),
+                "missing": len(missing_required),
+            },
+        )
         return {
             "final_response": {
                 "text": text,
@@ -222,8 +263,13 @@ def finalize_node(context: AgentExecutionContext, session: AsyncSession):
         guard = validate_answer_output(text)
         flags = list(state.get("security_flags", []))
         if guard.violations:
-            flags.append({"type": "output_guard_triggered", "severity": "high",
-                          "description": "answer blocked by output guard"})
+            flags.append(
+                {
+                    "type": "output_guard_triggered",
+                    "severity": "high",
+                    "description": "answer blocked by output guard",
+                }
+            )
             response.update({"text": "", "status": "refused"})
         return {"final_response": response, "security_flags": flags}
 
@@ -278,13 +324,17 @@ async def run_multi_agent(
 
 def _is_english(text: str) -> bool:
     import re
+
     arabic = len(re.findall(r"[\u0600-\u06FF]", text or ""))
     latin = len(re.findall(r"[A-Za-z]", text or ""))
     return latin > arabic
 
 
 __all__ = [
-    "MultiAgentState", "build_multi_agent_graph", "get_compiled_multi_agent_graph", "run_multi_agent",
+    "MultiAgentState",
+    "build_multi_agent_graph",
+    "get_compiled_multi_agent_graph",
+    "run_multi_agent",
 ]
 
 

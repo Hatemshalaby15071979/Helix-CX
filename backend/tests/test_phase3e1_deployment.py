@@ -49,7 +49,15 @@ def test_production_compose_exists_and_no_pm2():
 
 def test_production_compose_requires_critical_secrets():
     prod_compose = (BACKEND / "docker-compose.prod.yml").read_text()
-    for key in ("SECRET_KEY", "THROTTLE_ACCOUNT_KEY_SECRET", "DATABASE_URL", "REDIS_URL", "POSTGRES_PASSWORD", "REDIS_PASSWORD", "BACKEND_CORS_ORIGINS"):
+    for key in (
+        "SECRET_KEY",
+        "THROTTLE_ACCOUNT_KEY_SECRET",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "POSTGRES_PASSWORD",
+        "REDIS_PASSWORD",
+        "BACKEND_CORS_ORIGINS",
+    ):
         assert "${" + key + ":?" in prod_compose, key
     assert "fail_closed" in prod_compose
     assert "postgres:postgres@" not in prod_compose
@@ -59,7 +67,11 @@ def test_production_compose_requires_critical_secrets():
 def test_no_pg15_image_for_production():
     prod_compose = (BACKEND / "docker-compose.prod.yml").read_text()
     assert "15-pg15" not in prod_compose
-    assert "0.8.7" in (ROOT / "docs" / "DEPLOYMENT.md").read_text() or "pgvector 0.8.7" in prod_compose or "pgvector 0.8.7" in prod_compose.replace("0.8.7", "0.8.7")
+    assert (
+        "0.8.7" in (ROOT / "docs" / "DEPLOYMENT.md").read_text()
+        or "pgvector 0.8.7" in prod_compose
+        or "pgvector 0.8.7" in prod_compose.replace("0.8.7", "0.8.7")
+    )
 
 
 def test_dev_and_prod_separate():
@@ -70,9 +82,21 @@ def test_dev_and_prod_separate():
 # ---------- Real Settings field name + required vars ----------
 def test_settings_actual_field_names_not_invented():
     fields = set(Settings.model_fields)
-    for f in ("SECRET_KEY", "DATABASE_URL", "REDIS_URL", "THROTTLE_ACCOUNT_KEY_SECRET", "ENVIRONMENT", "DEBUG",
-              "BACKEND_CORS_ORIGINS", "OLLAMA_BASE_URL", "EMBEDDING_DIMENSIONS", "THROTTLE_REDIS_FAILURE_POLICY",
-              "REFRESH_TOKEN_EXPIRE_DAYS", "TRUSTED_PROXY_IPS", "MAX_REQUEST_BYTES"):
+    for f in (
+        "SECRET_KEY",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "THROTTLE_ACCOUNT_KEY_SECRET",
+        "ENVIRONMENT",
+        "DEBUG",
+        "BACKEND_CORS_ORIGINS",
+        "OLLAMA_BASE_URL",
+        "EMBEDDING_DIMENSIONS",
+        "THROTTLE_REDIS_FAILURE_POLICY",
+        "REFRESH_TOKEN_EXPIRE_DAYS",
+        "TRUSTED_PROXY_IPS",
+        "MAX_REQUEST_BYTES",
+    ):
         assert f in fields, f
     # REFRESH_TOKEN_EXPIRE_MINUTES is NOT a real field (compose bug fixed)
     assert "REFRESH_TOKEN_EXPIRE_MINUTES" not in fields

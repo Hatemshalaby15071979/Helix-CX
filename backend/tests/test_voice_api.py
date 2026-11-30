@@ -27,7 +27,9 @@ PASSWORD = "correct-horse-battery-staple"
 @pytest_asyncio.fixture
 async def env():
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
     from app.db import Base
 
@@ -46,7 +48,9 @@ async def env():
         for name in ("manager", "supervisor"):
             role = (await s.execute(select(Role).where(Role.name == name))).scalar_one_or_none()
             if role is None:
-                role = Role(name=name, description="", is_system_role=True, hierarchy=0, is_active=True)
+                role = Role(
+                    name=name, description="", is_system_role=True, hierarchy=0, is_active=True
+                )
                 s.add(role)
             roles[name] = role
         await s.flush()
@@ -58,8 +62,13 @@ async def env():
         await s.flush()
         users = {}
         for key, t, role_name in (("a", tenants[0], "manager"), ("b", tenants[1], "manager")):
-            u = User(email=f"{key}-{uuid.uuid4().hex[:6]}@e.com", full_name=key,
-                     password_hash=get_password_hash(PASSWORD), tenant_id=t.id, is_active=True)
+            u = User(
+                email=f"{key}-{uuid.uuid4().hex[:6]}@e.com",
+                full_name=key,
+                password_hash=get_password_hash(PASSWORD),
+                tenant_id=t.id,
+                is_active=True,
+            )
             s.add(u)
             await s.flush()
             s.add(UserRole(user_id=u.id, role_id=roles[role_name].id))
@@ -69,7 +78,10 @@ async def env():
         await s.commit()
         await s.refresh(conv)
         data = {
-            "maker": maker, "tenants": tenants, "users": users, "conv": conv,
+            "maker": maker,
+            "tenants": tenants,
+            "users": users,
+            "conv": conv,
         }
     with patch.object(settings, "VOICE_ENABLED", True):
         yield data
@@ -78,8 +90,9 @@ async def env():
 
 
 def _token(user, role="manager"):
-    return create_access_token(user_id=user.id, tenant_id=user.tenant_id,
-                               token_version=user.token_version, roles=[role])
+    return create_access_token(
+        user_id=user.id, tenant_id=user.tenant_id, token_version=user.token_version, roles=[role]
+    )
 
 
 def _headers(user):
@@ -94,8 +107,14 @@ class _FakeSTT:
 
     async def finalize(self, turn_id):
         from app.voice.providers import TranscriptionEvent
-        return TranscriptionEvent(kind="final", text="ما هي سياسة الاسترجاع؟",
-                                  turn_id=turn_id, provider="fake", language="ar")
+
+        return TranscriptionEvent(
+            kind="final",
+            text="ما هي سياسة الاسترجاع؟",
+            turn_id=turn_id,
+            provider="fake",
+            language="ar",
+        )
 
     async def cancel(self):
         return None
@@ -136,15 +155,20 @@ def test_create_session_cross_tenant_conversation_rejected(client, env):
             return c.id
 
     foreign = asyncio.run(make_foreign())
-    r = client.post("/api/v1/voice/sessions", json={"conversation_id": str(foreign)},
-                    headers=_headers(env["users"]["a"]))
+    r = client.post(
+        "/api/v1/voice/sessions",
+        json={"conversation_id": str(foreign)},
+        headers=_headers(env["users"]["a"]),
+    )
     assert r.status_code == 404
 
 
 def test_create_and_get_session(client, env):
-    r = client.post("/api/v1/voice/sessions",
-                    json={"conversation_id": str(env["conv"].id), "language": "ar"},
-                    headers=_headers(env["users"]["a"]))
+    r = client.post(
+        "/api/v1/voice/sessions",
+        json={"conversation_id": str(env["conv"].id), "language": "ar"},
+        headers=_headers(env["users"]["a"]),
+    )
     assert r.status_code == 201, r.text
     sid = r.json()["id"]
     g = client.get(f"/api/v1/voice/sessions/{sid}", headers=_headers(env["users"]["a"]))
@@ -160,6 +184,7 @@ def _create_session_id(env):
     async def create():
         from app.core.deps import Principal
         from app.voice.session import create_session
+
         async with env["maker"]() as s:
             u = await s.get(User, env["users"]["a"].id)
             principal = Principal(user=u, tenant_id=u.tenant_id, roles=("manager",))
@@ -208,6 +233,7 @@ def test_oversized_audio_rejected(client, env, monkeypatch):
     monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
     monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
     from app.core.config import settings as s
+
     monkeypatch.setattr(s, "VOICE_MAX_AUDIO_BYTES", 16)
 
     with client.websocket_connect(

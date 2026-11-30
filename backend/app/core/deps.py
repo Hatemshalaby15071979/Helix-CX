@@ -108,6 +108,7 @@ async def get_current_principal(
     # of the same physical connection was already cleared in get_session()'s
     # finally block before this request's yield began.
     from app.db.tenant_context import set_tenant_context
+
     await set_tenant_context(session, str(tenant_id))
 
     return Principal(user=user, tenant_id=tenant_id, roles=tuple(user.active_role_names))
@@ -136,7 +137,12 @@ def require(*permissions: Permission):
         granted = principal.permissions
         missing = [p for p in permissions if p not in granted]
         if missing:
-            emit_security_event(AUTHORIZATION_FAILURE, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), missing=sorted(missing))
+            emit_security_event(
+                AUTHORIZATION_FAILURE,
+                actor_id=str(principal.user_id),
+                tenant_id=str(principal.tenant_id),
+                missing=sorted(missing),
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Missing permission: " + ", ".join(sorted(missing)),
@@ -153,7 +159,12 @@ def require_any(*permissions: Permission):
         principal: Principal = Depends(get_current_principal),
     ) -> Principal:
         if not principal.permissions.intersection(permissions):
-            emit_security_event(AUTHORIZATION_FAILURE, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), reason="no_matching_permission")
+            emit_security_event(
+                AUTHORIZATION_FAILURE,
+                actor_id=str(principal.user_id),
+                tenant_id=str(principal.tenant_id),
+                reason="no_matching_permission",
+            )
             raise _FORBIDDEN
         return principal
 
@@ -176,5 +187,10 @@ def ensure_tenant(principal: Principal, requested: uuid.UUID | str | None) -> No
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tenant id"
         ) from exc
     if requested_id != principal.tenant_id:
-        emit_security_event(CROSS_TENANT_ACCESS_ATTEMPT, actor_id=str(principal.user_id), tenant_id=str(principal.tenant_id), requested_tenant=str(requested_id))
+        emit_security_event(
+            CROSS_TENANT_ACCESS_ATTEMPT,
+            actor_id=str(principal.user_id),
+            tenant_id=str(principal.tenant_id),
+            requested_tenant=str(requested_id),
+        )
         raise _FORBIDDEN

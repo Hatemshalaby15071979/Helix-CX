@@ -105,6 +105,7 @@ async def lifespan(app_instance: FastAPI):
             from sqlalchemy import text
 
             from app.db import engine
+
             async with engine.connect() as conn:
                 row = (
                     await conn.execute(
@@ -128,9 +129,7 @@ async def lifespan(app_instance: FastAPI):
             validate_tenant_context_mechanism,
         )
 
-        assert_tenant_context_safe(
-            await validate_tenant_context_mechanism(settings.DATABASE_URL)
-        )
+        assert_tenant_context_safe(await validate_tenant_context_mechanism(settings.DATABASE_URL))
 
     checkpoint_manager = None
     try:
@@ -140,7 +139,9 @@ async def lifespan(app_instance: FastAPI):
             set_checkpoint_manager,
         )
 
-        checkpoint_manager = await create_checkpoint_manager(strict_runtime_role=settings.is_production)
+        checkpoint_manager = await create_checkpoint_manager(
+            strict_runtime_role=settings.is_production
+        )
         set_checkpoint_manager(checkpoint_manager)
         app_instance.state.checkpointer_ready = True
     except Exception as exc:
@@ -334,8 +335,12 @@ async def observability_and_rate_limit(request, call_next):
             status = 500
             raise
         if not limited:
-            response.headers.setdefault("X-RateLimit-Limit", str(settings.API_RATE_LIMIT_DEFAULT_RPM))
-            response.headers.setdefault("X-RateLimit-Remaining", str(max(0, settings.API_RATE_LIMIT_DEFAULT_RPM - 1)))
+            response.headers.setdefault(
+                "X-RateLimit-Limit", str(settings.API_RATE_LIMIT_DEFAULT_RPM)
+            )
+            response.headers.setdefault(
+                "X-RateLimit-Remaining", str(max(0, settings.API_RATE_LIMIT_DEFAULT_RPM - 1))
+            )
     elapsed = time.perf_counter() - started
     try:
         from app.observability.metrics import route_class
@@ -343,7 +348,9 @@ async def observability_and_rate_limit(request, call_next):
         klass = route_class(request.url.path)
     except Exception:
         klass = "other"
-    HTTP_REQUESTS.labels(method=request.method, route_class=klass, status_class=f"{status // 100}xx").inc()
+    HTTP_REQUESTS.labels(
+        method=request.method, route_class=klass, status_class=f"{status // 100}xx"
+    ).inc()
     HTTP_LATENCY.labels(method=request.method, route_class=klass).observe(elapsed)
     if status >= 500:
         HTTP_FAILURES.labels(method=request.method, route_class=klass).inc()
@@ -359,7 +366,11 @@ async def security_headers(request, call_next):
     if settings.CSP_NONCE_ENABLED:
         csp = csp.replace("script-src 'self';", f"script-src 'self' 'nonce-{nonce}';", 1)
         csp = csp.replace("style-src 'self';", f"style-src 'self' 'nonce-{nonce}';", 1)
-    header_name = "Content-Security-Policy-Report-Only" if settings.CSP_REPORT_ONLY else "Content-Security-Policy"
+    header_name = (
+        "Content-Security-Policy-Report-Only"
+        if settings.CSP_REPORT_ONLY
+        else "Content-Security-Policy"
+    )
     response = await call_next(request)
     for name, value in _SECURITY_HEADERS.items():
         if name == "Content-Security-Policy":
@@ -369,10 +380,14 @@ async def security_headers(request, call_next):
     # no shared cache with a per-response nonce
     if settings.CSP_NONCE_ENABLED:
         response.headers.setdefault("Cache-Control", "no-store")
-    secure_request = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    secure_request = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    )
     if settings.is_production and secure_request:
         response.headers.setdefault("Strict-Transport-Security", _HSTS_VALUE)
     return response
+
 
 @app.get("/metrics", include_in_schema=False)
 async def metrics_endpoint(request: Request):

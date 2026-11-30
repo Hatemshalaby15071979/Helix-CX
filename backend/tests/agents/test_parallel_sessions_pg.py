@@ -18,9 +18,13 @@ from app.models import Role, Tenant, User, UserRole
 
 def _task(tenant_id, requester_id, agent=AgentRole.KNOWLEDGE):
     return AgentTask(
-        parent_execution_id=uuid.uuid4(), conversation_id=uuid.uuid4(),
-        tenant_id=tenant_id, requester_id=requester_id, assigned_agent=agent,
-        intent="knowledge", validated_input={"message": "q"},
+        parent_execution_id=uuid.uuid4(),
+        conversation_id=uuid.uuid4(),
+        tenant_id=tenant_id,
+        requester_id=requester_id,
+        assigned_agent=agent,
+        intent="knowledge",
+        validated_input={"message": "q"},
         approved_capabilities=frozenset(),
     )
 
@@ -42,11 +46,18 @@ async def test_parallel_read_execution_on_postgres():
         await s.flush()
         role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
         if role is None:
-            role = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role)
             await s.flush()
-        actor = User(email=f"u-{uuid.uuid4().hex[:10]}@e.com", full_name="u", password_hash="x",
-                     tenant_id=tenant.id, is_active=True)
+        actor = User(
+            email=f"u-{uuid.uuid4().hex[:10]}@e.com",
+            full_name="u",
+            password_hash="x",
+            tenant_id=tenant.id,
+            is_active=True,
+        )
         s.add(actor)
         await s.flush()
         s.add(UserRole(user_id=actor.id, role_id=role.id))
@@ -54,7 +65,8 @@ async def test_parallel_read_execution_on_postgres():
         ctx = AgentExecutionContext(
             principal=Principal(user=actor, tenant_id=tenant.id, roles=("manager",)),
             conversation_id=uuid.uuid4(),
-            execution_thread=thread_id_for(tenant.id, uuid.uuid4(), 0), turn_index=0,
+            execution_thread=thread_id_for(tenant.id, uuid.uuid4(), 0),
+            turn_index=0,
         )
         seen_sessions = []
 
@@ -65,13 +77,15 @@ async def test_parallel_read_execution_on_postgres():
         with __import__("unittest.mock", fromlist=["patch"]).patch(
             "app.agents.specialists.run_specialist", fake_specialist
         ):
-            results, reason, events = await execute_plan(ctx, s, [
-                _task(ctx.tenant_id, ctx.user_id),
-                _task(ctx.tenant_id, ctx.user_id, agent=AgentRole.CRM),
-            ])
+            results, reason, events = await execute_plan(
+                ctx,
+                s,
+                [
+                    _task(ctx.tenant_id, ctx.user_id),
+                    _task(ctx.tenant_id, ctx.user_id, agent=AgentRole.CRM),
+                ],
+            )
     await engine.dispose()
     assert reason is None
     assert len(seen_sessions) == 2
     assert len(set(seen_sessions)) == 2, "parallel tasks must not share an AsyncSession"
-
-

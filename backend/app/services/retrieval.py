@@ -186,9 +186,15 @@ async def retrieve(
 
     with RETRIEVAL_LATENCY.time():
         return await _retrieve_inner(
-            session, tenant_id=tenant_id, query=query, embedder=embedder,
-            top_k=top_k, candidate_k=candidate_k, filters=filters,
-            vector_weight=vector_weight, lexical_weight=lexical_weight,
+            session,
+            tenant_id=tenant_id,
+            query=query,
+            embedder=embedder,
+            top_k=top_k,
+            candidate_k=candidate_k,
+            filters=filters,
+            vector_weight=vector_weight,
+            lexical_weight=lexical_weight,
             min_score=min_score,
         )
 

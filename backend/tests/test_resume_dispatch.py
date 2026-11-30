@@ -54,11 +54,18 @@ async def _seed(maker, tenant_id):
     async with maker() as s:
         role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
         if role is None:
-            role = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role)
             await s.flush()
-        user = User(email=f"u-{uuid.uuid4().hex[:10]}@e.com", full_name="u", password_hash="x",
-                    tenant_id=tenant_id, is_active=True)
+        user = User(
+            email=f"u-{uuid.uuid4().hex[:10]}@e.com",
+            full_name="u",
+            password_hash="x",
+            tenant_id=tenant_id,
+            is_active=True,
+        )
         s.add(user)
         await s.flush()
         s.add(UserRole(user_id=user.id, role_id=role.id))
@@ -66,25 +73,49 @@ async def _seed(maker, tenant_id):
         s.add(conv)
         await s.flush()
         approval = Approval(
-            tenant_id=tenant_id, requester_id=user.id, approver_id=user.id,
-            action_type="tool_use", action_description="x", action_details={},
-            tool_parameters={}, status="approved", priority="normal",
-            is_escalated=False, escalation_level=0, review_required=True, can_auto_approve=False,
+            tenant_id=tenant_id,
+            requester_id=user.id,
+            approver_id=user.id,
+            action_type="tool_use",
+            action_description="x",
+            action_details={},
+            tool_parameters={},
+            status="approved",
+            priority="normal",
+            is_escalated=False,
+            escalation_level=0,
+            review_required=True,
+            can_auto_approve=False,
         )
         s.add(approval)
         await s.commit()
         return approval.id, conv.id
 
 
-def _row(tenant_id, approval_id, conversation_id, *, status=DispatchStatus.PENDING,
-         attempts=0, next_attempt_at=None, lease_expires_at=None):
+def _row(
+    tenant_id,
+    approval_id,
+    conversation_id,
+    *,
+    status=DispatchStatus.PENDING,
+    attempts=0,
+    next_attempt_at=None,
+    lease_expires_at=None,
+):
     now = datetime.now(UTC)
     return ResumeDispatch(
-        tenant_id=tenant_id, approval_id=approval_id, conversation_id=conversation_id,
-        turn_index=0, execution_thread=f"agent-{tenant_id}-{conversation_id}-t0",
-        idempotency_key=f"resume:{approval_id}:0", status=status, attempts=attempts,
-        next_attempt_at=next_attempt_at or now, lease_expires_at=lease_expires_at,
-        created_at=now, updated_at=now,
+        tenant_id=tenant_id,
+        approval_id=approval_id,
+        conversation_id=conversation_id,
+        turn_index=0,
+        execution_thread=f"agent-{tenant_id}-{conversation_id}-t0",
+        idempotency_key=f"resume:{approval_id}:0",
+        status=status,
+        attempts=attempts,
+        next_attempt_at=next_attempt_at or now,
+        lease_expires_at=lease_expires_at,
+        created_at=now,
+        updated_at=now,
     )
 
 
@@ -92,10 +123,22 @@ def _row(tenant_id, approval_id, conversation_id, *, status=DispatchStatus.PENDI
 async def test_enqueue_is_idempotent(pg_maker, test_tenant):
     aid, cid = await _seed(pg_maker, test_tenant.id)
     async with pg_maker() as s:
-        d1 = await enqueue_dispatch(s, tenant_id=test_tenant.id, approval_id=aid,
-                                    conversation_id=cid, turn_index=0, execution_thread="t0")
-        d2 = await enqueue_dispatch(s, tenant_id=test_tenant.id, approval_id=aid,
-                                    conversation_id=cid, turn_index=0, execution_thread="t0")
+        d1 = await enqueue_dispatch(
+            s,
+            tenant_id=test_tenant.id,
+            approval_id=aid,
+            conversation_id=cid,
+            turn_index=0,
+            execution_thread="t0",
+        )
+        d2 = await enqueue_dispatch(
+            s,
+            tenant_id=test_tenant.id,
+            approval_id=aid,
+            conversation_id=cid,
+            turn_index=0,
+            execution_thread="t0",
+        )
         await s.commit()
         assert d1.id == d2.id
 
@@ -124,8 +167,16 @@ async def test_claim_once_and_skip_locked(pg_maker, test_tenant):
 async def test_expired_lease_is_recovered(pg_maker, test_tenant):
     aid, cid = await _seed(pg_maker, test_tenant.id)
     async with pg_maker() as s:
-        s.add(_row(test_tenant.id, aid, cid, status=DispatchStatus.PROCESSING, attempts=1,
-                   lease_expires_at=datetime.now(UTC) - timedelta(seconds=5)))
+        s.add(
+            _row(
+                test_tenant.id,
+                aid,
+                cid,
+                status=DispatchStatus.PROCESSING,
+                attempts=1,
+                lease_expires_at=datetime.now(UTC) - timedelta(seconds=5),
+            )
+        )
         await s.commit()
     async with pg_maker() as s:
         rows = await claim_dispatches(s, worker_id="recoverer", limit=1)
@@ -206,8 +257,14 @@ async def test_crash_after_business_commit_recovers_without_duplicate(pg_maker, 
         customer = await make_customer(s, test_tenant)
         principal = Principal(user=requester, tenant_id=test_tenant.id, roles=("manager",))
         approval = await request_action_approval(
-            s, principal, tool_name="create_support_case",
-            parameters={"customer_id": str(customer.id), "subject": "crash", "description": "تفاصيل الطلب"},
+            s,
+            principal,
+            tool_name="create_support_case",
+            parameters={
+                "customer_id": str(customer.id),
+                "subject": "crash",
+                "description": "تفاصيل الطلب",
+            },
             description="crash test",
         )
         approval.status = "approved"
@@ -218,8 +275,12 @@ async def test_crash_after_business_commit_recovers_without_duplicate(pg_maker, 
         req_id = requester.id
         conv_id = uuid.uuid4()
         dispatch = await enqueue_dispatch(
-            s, tenant_id=tenant_id, approval_id=aid, conversation_id=conv_id,
-            turn_index=0, execution_thread=f"agent-{tenant_id}-{conv_id}-t0",
+            s,
+            tenant_id=tenant_id,
+            approval_id=aid,
+            conversation_id=conv_id,
+            turn_index=0,
+            execution_thread=f"agent-{tenant_id}-{conv_id}-t0",
         )
         await s.commit()
         did = dispatch.id
@@ -260,5 +321,9 @@ async def test_crash_after_business_commit_recovers_without_duplicate(pg_maker, 
         assert row.status == DispatchStatus.COMPLETED
 
     async with pg_maker() as s:
-        rows = (await s.execute(select(Interaction).where(Interaction.approval_id == aid))).scalars().all()
+        rows = (
+            (await s.execute(select(Interaction).where(Interaction.approval_id == aid)))
+            .scalars()
+            .all()
+        )
         assert len([i for i in rows if i.status == "completed"]) == 1

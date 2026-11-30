@@ -224,7 +224,9 @@ async def login_submit(
 
     client_ip = resolve_client_ip(request)
     try:
-        user = await authenticate_user(session, email=email, password=password, tenant=tenant, ip=client_ip)
+        user = await authenticate_user(
+            session, email=email, password=password, tenant=tenant, ip=client_ip
+        )
     except AccountLockedError:
         return _render(request, "login.html", {"error": "الحساب مقفل مؤقتًا بعد محاولات فاشلة"})
     except TenantSelectionRequiredError:

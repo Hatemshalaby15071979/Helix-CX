@@ -112,7 +112,9 @@ async def test_pg_checkpointer_persists_and_resumes_same_thread(
     )
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
-    compiled = build_agent_graph(ctx, session=db_session).compile(checkpointer=pg_checkpointer.checkpointer)
+    compiled = build_agent_graph(ctx, session=db_session).compile(
+        checkpointer=pg_checkpointer.checkpointer
+    )
 
     with patch.object(chat_module, "OllamaChatClient") as chat_cls:
         chat_cls.return_value.generate = AsyncMock(return_value="تمت المعالجة")
@@ -124,7 +126,9 @@ async def test_pg_checkpointer_persists_and_resumes_same_thread(
 
     approvals = first.get("pending_approvals") or []
     approval_id = uuid.UUID(approvals[0]["approval_id"])
-    row = (await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))).scalar_one()
+    row = (
+        await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))
+    ).scalar_one()
     row.status = "approved"
     row.approver_id = approver.id
     row.approved_at = datetime.now(UTC)
@@ -134,15 +138,15 @@ async def test_pg_checkpointer_persists_and_resumes_same_thread(
         chat_cls.return_value.generate = AsyncMock(return_value="تم التنفيذ")
         resumed = await compiled.ainvoke(Command(resume={"decision": "approved"}), config=config)
 
-    writes = [r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"]
+    writes = [
+        r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"
+    ]
     assert len(writes) == 1
     assert writes[0].get("status") == "completed"
 
 
 @pytest.mark.asyncio
-async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(
-    db_session, test_tenant
-):
+async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(db_session, test_tenant):
     url = _pg_url()
     if not url or not await _pg_reachable(url):
         pytest.skip("PostgreSQL not available")
@@ -177,7 +181,9 @@ async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(
 
     manager1 = await create_checkpoint_manager(url, min_size=1, max_size=2)
     try:
-        compiled1 = build_agent_graph(ctx, session=db_session).compile(checkpointer=manager1.checkpointer)
+        compiled1 = build_agent_graph(ctx, session=db_session).compile(
+            checkpointer=manager1.checkpointer
+        )
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
             chat_cls.return_value.generate = AsyncMock(return_value="بانتظار الموافقة")
             first = await compiled1.ainvoke(state, config=config)
@@ -191,32 +197,45 @@ async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(
         snap = await manager2.checkpointer.aget_tuple(config)
         assert snap is not None, "checkpoint must survive restart/new checkpointer instance"
 
-        row = (await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))).scalar_one()
+        row = (
+            await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))
+        ).scalar_one()
         row.status = "approved"
         row.approver_id = approver.id
         row.approved_at = datetime.now(UTC)
         await db_session.commit()
 
-        compiled2 = build_agent_graph(ctx, session=db_session).compile(checkpointer=manager2.checkpointer)
+        compiled2 = build_agent_graph(ctx, session=db_session).compile(
+            checkpointer=manager2.checkpointer
+        )
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
             chat_cls.return_value.generate = AsyncMock(return_value="تم التنفيذ")
-            resumed = await compiled2.ainvoke(Command(resume={"decision": "approved"}), config=config)
+            resumed = await compiled2.ainvoke(
+                Command(resume={"decision": "approved"}), config=config
+            )
 
-        writes = [r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"]
+        writes = [
+            r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"
+        ]
         assert len(writes) == 1
         assert writes[0].get("status") == "completed"
         interactions = (
-            await db_session.execute(
-                select(Interaction).where(
-                    Interaction.tenant_id == test_tenant.id,
-                    Interaction.tool_name == "create_support_case",
-                    Interaction.status == "completed",
+            (
+                await db_session.execute(
+                    select(Interaction).where(
+                        Interaction.tenant_id == test_tenant.id,
+                        Interaction.tool_name == "create_support_case",
+                        Interaction.status == "completed",
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert len(interactions) == 1
     finally:
         await close_checkpoint_manager(manager2)
+
 
 @pytest.mark.asyncio
 async def test_pg_checkpoint_cross_tenant_resume_rejected(db_session, test_tenant, pg_checkpointer):
@@ -233,8 +252,19 @@ async def test_pg_checkpoint_cross_tenant_resume_rejected(db_session, test_tenan
     await db_session.refresh(conv)
 
     state = _state(
-        conv, actor, test_tenant,
-        llm_tool_proposal=[{"name": "create_support_case", "arguments": {"customer_id": str(customer.id), "subject": "طلب استرجاع", "description": "تفاصيل الطلب"}}],
+        conv,
+        actor,
+        test_tenant,
+        llm_tool_proposal=[
+            {
+                "name": "create_support_case",
+                "arguments": {
+                    "customer_id": str(customer.id),
+                    "subject": "طلب استرجاع",
+                    "description": "تفاصيل الطلب",
+                },
+            }
+        ],
     )
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
@@ -246,7 +276,12 @@ async def test_pg_checkpoint_cross_tenant_resume_rejected(db_session, test_tenan
         first = await compiled.ainvoke(state, config=config)
     assert first.get("__interrupt__")
 
-    other = Tenant(name="other-tenant", domain=f"ot-{uuid.uuid4().hex[:8]}.example.com", email=f"ot-{uuid.uuid4().hex[:8]}@e.com", is_active=True)
+    other = Tenant(
+        name="other-tenant",
+        domain=f"ot-{uuid.uuid4().hex[:8]}.example.com",
+        email=f"ot-{uuid.uuid4().hex[:8]}@e.com",
+        is_active=True,
+    )
     db_session.add(other)
     await db_session.commit()
     await db_session.refresh(other)
@@ -278,13 +313,15 @@ async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
             parent_checkpoint_id, type, checkpoint, metadata)
                VALUES ($1, '', $2, NULL, 'json', '{}'::jsonb, '{}'::jsonb)
                ON CONFLICT DO NOTHING""",
-            thread_a, cp_id,
+            thread_a,
+            cp_id,
         )
         await admin.execute(
             """INSERT INTO checkpoint_writes (thread_id, checkpoint_ns, checkpoint_id,
             task_id, idx, channel, type, blob)
                VALUES ($1,'',$2,'task1',0,'messages','json','{}'::bytea) ON CONFLICT DO NOTHING""",
-            thread_a, cp_id,
+            thread_a,
+            cp_id,
         )
         await admin.execute(
             """INSERT INTO checkpoint_blobs (thread_id, checkpoint_ns, channel, version, type, blob)
@@ -299,11 +336,17 @@ async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
     try:
         await runtime.execute("SELECT set_config('app.current_tenant_id', $1, false)", tenant_b)
         for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs"):
-            rows = await runtime.fetch(f"SELECT thread_id FROM {table} WHERE thread_id=$1", thread_a)
+            rows = await runtime.fetch(
+                f"SELECT thread_id FROM {table} WHERE thread_id=$1", thread_a
+            )
             assert rows == [], f"runtime role must not read other tenant {table}"
-        updated = await runtime.execute("UPDATE checkpoints SET checkpoint='{}'::jsonb WHERE thread_id=$1", thread_a)
+        updated = await runtime.execute(
+            "UPDATE checkpoints SET checkpoint='{}'::jsonb WHERE thread_id=$1", thread_a
+        )
         assert updated.endswith("0")
-        deleted = await runtime.execute("DELETE FROM checkpoint_writes WHERE thread_id=$1", thread_a)
+        deleted = await runtime.execute(
+            "DELETE FROM checkpoint_writes WHERE thread_id=$1", thread_a
+        )
         assert deleted.endswith("0")
         deleted = await runtime.execute("DELETE FROM checkpoint_blobs WHERE thread_id=$1", thread_a)
         assert deleted.endswith("0")
@@ -317,7 +360,9 @@ async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
 
 
 @pytest.mark.asyncio
-async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_tenant, pg_checkpointer):
+async def test_pg_checkpoint_saver_runtime_role_enforces_rls(
+    db_session, test_tenant, pg_checkpointer
+):
     """Saver operations under non-superuser runtime role must not read other tenant checkpoints."""
     from app.agents.checkpointer import (
         TenantScopedCheckpointSaver,
@@ -334,8 +379,19 @@ async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_te
     await db_session.refresh(conv)
 
     state = _state(
-        conv, actor, test_tenant,
-        llm_tool_proposal=[{"name": "create_support_case", "arguments": {"customer_id": str(customer.id), "subject": "طلب استرجاع", "description": "تفاصيل الطلب"}}],
+        conv,
+        actor,
+        test_tenant,
+        llm_tool_proposal=[
+            {
+                "name": "create_support_case",
+                "arguments": {
+                    "customer_id": str(customer.id),
+                    "subject": "طلب استرجاع",
+                    "description": "تفاصيل الطلب",
+                },
+            }
+        ],
     )
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
@@ -355,14 +411,20 @@ async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_te
 
     pool = AsyncConnectionPool(
         conninfo=runtime_url.replace("postgresql+asyncpg://", "postgresql://", 1),
-        min_size=1, max_size=1,
+        min_size=1,
+        max_size=1,
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
         configure=_configure_checkpoint_connection,
     )
     await pool.open()
     try:
         saver = AsyncPostgresSaver(conn=pool)
-        other = Tenant(name="other-rt", domain=f"ort-{uuid.uuid4().hex[:8]}.example.com", email=f"ort-{uuid.uuid4().hex[:8]}@e.com", is_active=True)
+        other = Tenant(
+            name="other-rt",
+            domain=f"ort-{uuid.uuid4().hex[:8]}.example.com",
+            email=f"ort-{uuid.uuid4().hex[:8]}@e.com",
+            is_active=True,
+        )
         db_session.add(other)
         await db_session.commit()
         await db_session.refresh(other)
@@ -399,6 +461,7 @@ async def test_pg_concurrent_approved_execution_single_business_action():
     # This test exercises the P4.2.8 approval-binding schema. Skip when the
     # target DB has not run migration a9b7c3d1e4f2 (e.g. the shared dev DB).
     import asyncpg as _apg
+
     _chk = await _apg.connect(url.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5)
     try:
         _has_binding = await _chk.fetchval(
@@ -412,29 +475,60 @@ async def test_pg_concurrent_approved_execution_single_business_action():
     maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     try:
         async with maker() as s:
-            tenant = Tenant(name="pgconc", domain=f"pgc-{uuid.uuid4().hex[:8]}.example.com", email=f"pgc-{uuid.uuid4().hex[:8]}@e.com", is_active=True)
+            tenant = Tenant(
+                name="pgconc",
+                domain=f"pgc-{uuid.uuid4().hex[:8]}.example.com",
+                email=f"pgc-{uuid.uuid4().hex[:8]}@e.com",
+                is_active=True,
+            )
             s.add(tenant)
             await s.flush()
-            manager_role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
+            manager_role = (
+                await s.execute(select(Role).where(Role.name == "manager"))
+            ).scalar_one_or_none()
             if manager_role is None:
                 manager_role = Role(name="manager", description="test")
                 s.add(manager_role)
                 await s.flush()
-            agent = User(email=f"a-{uuid.uuid4().hex[:8]}@e.com", full_name="A", password_hash="x", tenant_id=tenant.id, is_active=True)
-            manager = User(email=f"m-{uuid.uuid4().hex[:8]}@e.com", full_name="M", password_hash="x", tenant_id=tenant.id, is_active=True)
+            agent = User(
+                email=f"a-{uuid.uuid4().hex[:8]}@e.com",
+                full_name="A",
+                password_hash="x",
+                tenant_id=tenant.id,
+                is_active=True,
+            )
+            manager = User(
+                email=f"m-{uuid.uuid4().hex[:8]}@e.com",
+                full_name="M",
+                password_hash="x",
+                tenant_id=tenant.id,
+                is_active=True,
+            )
             s.add_all([agent, manager])
             await s.flush()
-            s.add_all([UserRole(user_id=agent.id, role_id=manager_role.id), UserRole(user_id=manager.id, role_id=manager_role.id)])
-            customer = Customer(tenant_id=tenant.id, name="C", email=f"c-{uuid.uuid4().hex[:8]}@e.com")
+            s.add_all(
+                [
+                    UserRole(user_id=agent.id, role_id=manager_role.id),
+                    UserRole(user_id=manager.id, role_id=manager_role.id),
+                ]
+            )
+            customer = Customer(
+                tenant_id=tenant.id, name="C", email=f"c-{uuid.uuid4().hex[:8]}@e.com"
+            )
             s.add(customer)
             await s.commit()
             for obj in (tenant, agent, manager, customer):
                 await s.refresh(obj)
 
             approval = await request_action_approval(
-                s, Principal(user=agent, tenant_id=tenant.id, roles=("manager",)),
+                s,
+                Principal(user=agent, tenant_id=tenant.id, roles=("manager",)),
                 tool_name="create_support_case",
-                parameters={"customer_id": str(customer.id), "subject": "concurrent", "description": "details"},
+                parameters={
+                    "customer_id": str(customer.id),
+                    "subject": "concurrent",
+                    "description": "details",
+                },
                 description="d",
             )
             approval.status = ApprovalStatus.APPROVED
@@ -447,7 +541,9 @@ async def test_pg_concurrent_approved_execution_single_business_action():
 
         async def run_once():
             async with maker() as s2:
-                principal = Principal(user=await s2.get(User, agent_id), tenant_id=tenant_id, roles=("manager",))
+                principal = Principal(
+                    user=await s2.get(User, agent_id), tenant_id=tenant_id, roles=("manager",)
+                )
                 try:
                     return await execute_approved(s2, principal, approval_id=approval_id)
                 except ApprovalAlreadyExecutedError as e:
@@ -460,7 +556,15 @@ async def test_pg_concurrent_approved_execution_single_business_action():
         assert len(successes) == 1
         assert len(failures) == 1
         async with maker() as s3:
-            interactions = (await s3.execute(select(Interaction).where(Interaction.approval_id == approval_id))).scalars().all()
+            interactions = (
+                (
+                    await s3.execute(
+                        select(Interaction).where(Interaction.approval_id == approval_id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
             assert len([i for i in interactions if i.status == "completed"]) == 1
     finally:
         await engine.dispose()
@@ -484,7 +588,8 @@ async def test_pg_checkpoint_connection_reuse_no_tenant_leak():
 
     pool = AsyncConnectionPool(
         conninfo=runtime_url.replace("postgresql+asyncpg://", "postgresql://", 1),
-        min_size=1, max_size=1,
+        min_size=1,
+        max_size=1,
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
         configure=_configure_checkpoint_connection,
         check=_configure_checkpoint_connection,
@@ -515,8 +620,8 @@ async def test_pg_checkpoint_connection_reuse_no_tenant_leak():
             async with pool.connection() as conn:
                 cur = await conn.execute("SELECT current_setting('app.current_tenant_id', true)")
                 row = await cur.fetchone()
-                val = (list(row.values())[0] if isinstance(row, dict) else row[0])
-                assert val in ('', None)
+                val = list(row.values())[0] if isinstance(row, dict) else row[0]
+                assert val in ("", None)
         finally:
             reset_checkpoint_tenant(tok)
     finally:
@@ -536,6 +641,7 @@ async def test_pg_checkpoint_rls_guc_spoofable_by_same_role():
     if not url or not await _pg_reachable(url):
         pytest.skip("PostgreSQL not available")
     import asyncpg
+
     dsn = url.replace("postgresql+asyncpg://", "postgresql://", 1)
     tenant_a = str(uuid.uuid4())
     thread_a = f"agent-{tenant_a}-{uuid.uuid4()}-t0"
@@ -554,7 +660,8 @@ async def test_pg_checkpoint_rls_guc_spoofable_by_same_role():
             parent_checkpoint_id, type, checkpoint, metadata)
                VALUES ($1, '', $2, NULL, 'json', '{}'::jsonb, '{}'::jsonb)
                ON CONFLICT DO NOTHING""",
-            thread_a, cp_id,
+            thread_a,
+            cp_id,
         )
     finally:
         await admin.close()
@@ -592,6 +699,7 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
         pytest.skip("PostgreSQL not available")
     # Graph now binds approvals to conversation/thread (migration a9b7c3d1e4f2).
     import asyncpg as _apg
+
     _c = await _apg.connect(url.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5)
     try:
         _ok = await _c.fetchval(
@@ -614,25 +722,37 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
     await db_session.refresh(conv)
 
     state = _state(
-        conv, actor, test_tenant,
-        llm_tool_proposal=[{
-            "name": "create_support_case",
-            "arguments": {"customer_id": str(customer.id), "subject": "طلب", "description": "تفاصيل الطلب"},
-        }],
+        conv,
+        actor,
+        test_tenant,
+        llm_tool_proposal=[
+            {
+                "name": "create_support_case",
+                "arguments": {
+                    "customer_id": str(customer.id),
+                    "subject": "طلب",
+                    "description": "تفاصيل الطلب",
+                },
+            }
+        ],
     )
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
 
     manager = await create_checkpoint_manager(url, min_size=2, max_size=4)
     try:
-        compiled = build_agent_graph(ctx, session=db_session).compile(checkpointer=manager.checkpointer)
+        compiled = build_agent_graph(ctx, session=db_session).compile(
+            checkpointer=manager.checkpointer
+        )
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
             chat_cls.return_value.generate = AsyncMock(return_value="بانتظار")
             first = await compiled.ainvoke(state, config=config)
         assert first.get("__interrupt__")
         approval_id = uuid.UUID((first.get("pending_approvals") or [])[0]["approval_id"])
 
-        row = (await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))).scalar_one()
+        row = (
+            await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))
+        ).scalar_one()
         row.status = "approved"
         row.approver_id = approver.id
         row.approved_at = datetime.now(UTC)
@@ -661,8 +781,14 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
     assert _inspect.isclass(chat_module.OllamaChatClient)
 
     interactions = (
-        await db_session.execute(
-            select(Interaction).where(Interaction.approval_id == approval_id, Interaction.status == "completed")
+        (
+            await db_session.execute(
+                select(Interaction).where(
+                    Interaction.approval_id == approval_id, Interaction.status == "completed"
+                )
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(interactions) == 1

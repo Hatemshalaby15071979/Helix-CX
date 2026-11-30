@@ -58,9 +58,7 @@ async def _run_one(
                     from app.db.tenant_context import set_tenant_context
 
                     await set_tenant_context(child, str(context.tenant_id))
-                    result = await asyncio.wait_for(
-                        attempt(child), timeout=task.deadline_seconds
-                    )
+                    result = await asyncio.wait_for(attempt(child), timeout=task.deadline_seconds)
             else:
                 result = await asyncio.wait_for(
                     attempt(session_factory), timeout=task.deadline_seconds
@@ -89,7 +87,9 @@ async def _run_one(
 
     AGENT_COORDINATION.labels(event="retry_exhausted").inc()
     failed = failed_result(task, AgentErrorCode.PROVIDER_ERROR, "specialist unavailable")
-    failed.error = AgentError(code=AgentErrorCode.PROVIDER_ERROR, detail=task.last_error_code or "failed")
+    failed.error = AgentError(
+        code=AgentErrorCode.PROVIDER_ERROR, detail=task.last_error_code or "failed"
+    )
     return failed
 
 
@@ -144,7 +144,7 @@ async def execute_plan(
             AGENT_PARALLEL_TASKS.set(min(len(runnable), MAX_PARALLEL_SPECIALISTS))
             try:
                 grouped = [
-                    runnable[i:i + MAX_PARALLEL_SPECIALISTS]
+                    runnable[i : i + MAX_PARALLEL_SPECIALISTS]
                     for i in range(0, len(runnable), MAX_PARALLEL_SPECIALISTS)
                 ]
                 for group in grouped:
@@ -159,7 +159,10 @@ async def execute_plan(
                         AGENT_SPECIALIST_INVOCATIONS.labels(
                             agent=str(task.assigned_agent), outcome=str(result.status)
                         ).inc()
-                        if result.status == "failed" and task.failure_policy == FailurePolicy.REQUIRED:
+                        if (
+                            result.status == "failed"
+                            and task.failure_policy == FailurePolicy.REQUIRED
+                        ):
                             failed_required.add(task.task_id)
                         events.append(f"{task.assigned_agent}:{result.status}")
             finally:

@@ -67,8 +67,12 @@ async def supervisor(db_session, test_tenant):
 
 def _ctx(actor, test_tenant, conversation, turn=0, initial_input=None):
     return make_context(
-        actor, test_tenant, ("agent",), conversation.id,
-        turn_index=turn, initial_input=initial_input or {},
+        actor,
+        test_tenant,
+        ("agent",),
+        conversation.id,
+        turn_index=turn,
+        initial_input=initial_input or {},
     )
 
 
@@ -123,7 +127,9 @@ class TestCompilation:
     def test_execution_config_is_server_owned(self, actor, test_tenant, conversation):
         ctx = _ctx(actor, test_tenant, conversation, turn=3)
         config = execution_config(ctx)
-        assert config["configurable"]["thread_id"] == thread_id_for(test_tenant.id, conversation.id, 3)
+        assert config["configurable"]["thread_id"] == thread_id_for(
+            test_tenant.id, conversation.id, 3
+        )
         assert config["configurable"]["conversation_id"] == str(conversation.id)
         assert config["configurable"]["turn_index"] == 3
 
@@ -132,7 +138,9 @@ class TestCompilation:
         malicious = {"configurable": {"thread_id": "attacker-controlled", "checkpoint_ns": "evil"}}
         config = execution_config(ctx, malicious)
         # The trusted values win; the attacker's keys are dropped.
-        assert config["configurable"]["thread_id"] == thread_id_for(test_tenant.id, conversation.id, 0)
+        assert config["configurable"]["thread_id"] == thread_id_for(
+            test_tenant.id, conversation.id, 0
+        )
         assert "attacker-controlled" not in str(config["configurable"].get("thread_id"))
         assert config["configurable"].get("checkpoint_ns") == ""
 
@@ -158,9 +166,7 @@ class TestRouting:
         # the test database and the graph degrades to an empty-evidence
         # answer path.
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
-            chat_cls.return_value.generate = AsyncMock(
-                return_value="الإجابة النهائية"
-            )
+            chat_cls.return_value.generate = AsyncMock(return_value="الإجابة النهائية")
             result = await compiled.ainvoke(state, config=execution_config(ctx))
 
         # No proposal → no READ lane, no approval lane, no escalation.
@@ -205,10 +211,14 @@ class TestRouting:
         from app.models import Interaction
 
         interactions = (
-            await db_session.execute(
-                select(Interaction).where(Interaction.tenant_id == test_tenant.id)
+            (
+                await db_session.execute(
+                    select(Interaction).where(Interaction.tenant_id == test_tenant.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         read_interactions = [i for i in interactions if i.tool_name == "get_customer"]
         assert len(read_interactions) == 1, "get_customer did not execute against the DB"
         assert read_interactions[0].status == "completed"
@@ -277,9 +287,7 @@ class TestRouting:
         tool_results = result.get("tool_results") or []
         read_results = [r for r in tool_results if r["tool"] == "get_customer"]
         # Exactly one READ result, exactly one approval record.
-        assert len(read_results) == 1, (
-            f"expected exactly one read result, got {len(read_results)}"
-        )
+        assert len(read_results) == 1, f"expected exactly one read result, got {len(read_results)}"
         approvals = result.get("pending_approvals") or []
         write_approvals = [a for a in approvals if a["tool_name"] == "create_support_case"]
         assert len(write_approvals) == 1, (
@@ -385,6 +393,7 @@ class TestInterruptResumeE2E:
         assert any(r["tool"] == "get_customer" for r in (first.get("tool_results") or []))
 
         from app.models import Approval as ApprovalRow
+
         approval_id = uuid.UUID(approvals[0]["approval_id"])
         row = (
             await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == approval_id))
@@ -396,7 +405,9 @@ class TestInterruptResumeE2E:
 
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
             chat_cls.return_value.generate = AsyncMock(return_value="تم تنفيذ الطلب")
-            resumed = await compiled.ainvoke(Command(resume={"decision": "approved"}), config=config)
+            resumed = await compiled.ainvoke(
+                Command(resume={"decision": "approved"}), config=config
+            )
 
         tool_results = resumed.get("tool_results") or []
         read_results = [r for r in tool_results if r.get("tool") == "get_customer"]
@@ -407,15 +418,20 @@ class TestInterruptResumeE2E:
         assert resumed.get("final_response", {}).get("status") in ("answered", "escalated")
 
         from app.models import Interaction
+
         interactions = (
-            await db_session.execute(
-                select(Interaction).where(
-                    Interaction.tenant_id == test_tenant.id,
-                    Interaction.tool_name == "create_support_case",
-                    Interaction.status == "completed",
+            (
+                await db_session.execute(
+                    select(Interaction).where(
+                        Interaction.tenant_id == test_tenant.id,
+                        Interaction.tool_name == "create_support_case",
+                        Interaction.status == "completed",
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert len(interactions) == 1
 
     async def test_rejected_approval_does_not_execute_write(
@@ -449,8 +465,11 @@ class TestInterruptResumeE2E:
         approvals = first.get("pending_approvals") or []
         assert approvals
         from app.models import Approval as ApprovalRow
+
         row = (
-            await db_session.execute(select(ApprovalRow).where(ApprovalRow.id == uuid.UUID(approvals[0]["approval_id"])))
+            await db_session.execute(
+                select(ApprovalRow).where(ApprovalRow.id == uuid.UUID(approvals[0]["approval_id"]))
+            )
         ).scalar_one()
         row.status = "rejected"
         row.approver_id = supervisor.id
@@ -459,7 +478,11 @@ class TestInterruptResumeE2E:
 
         with patch.object(chat_module, "OllamaChatClient") as chat_cls:
             chat_cls.return_value.generate = AsyncMock(return_value="تم الرفض")
-            resumed = await compiled.ainvoke(Command(resume={"decision": "rejected"}), config=config)
+            resumed = await compiled.ainvoke(
+                Command(resume={"decision": "rejected"}), config=config
+            )
 
-        write_results = [r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"]
+        write_results = [
+            r for r in (resumed.get("tool_results") or []) if r.get("tool") == "create_support_case"
+        ]
         assert all(r.get("status") != "completed" for r in write_results)

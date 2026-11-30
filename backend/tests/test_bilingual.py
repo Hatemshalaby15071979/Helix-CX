@@ -24,7 +24,9 @@ from app.services.retrieval import retrieve
 from tests.fakes import BagOfWordsEmbedder
 
 # Skip all retrieval tests on SQLite (no pgvector support)
-_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
+_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith(
+    "sqlite"
+)
 skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 
 POLICY = (

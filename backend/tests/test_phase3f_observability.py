@@ -21,7 +21,9 @@ from app.observability.tracing import configure_tracing, get_tracer, is_enabled
 
 
 async def _client(**headers):
-    return AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver", headers=headers)
+    return AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver", headers=headers
+    )
 
 
 # ---------------- A: metrics ----------------
@@ -40,7 +42,13 @@ def test_metrics_registered():
 
 
 def test_low_cardinality_route_classes():
-    for p in ("/api/v1/auth/token", "/api/v1/customers/aaaaaaaa", "/static/x.js", "/metrics", "/api/v1/health"):
+    for p in (
+        "/api/v1/auth/token",
+        "/api/v1/customers/aaaaaaaa",
+        "/static/x.js",
+        "/metrics",
+        "/api/v1/health",
+    ):
         assert len(route_class(p)) < 20
     assert route_class("/api/v1/customers/<uuid>") == "api"
     assert route_class("/static/vendor/htmx.min.js") == "static"
@@ -66,11 +74,15 @@ def test_error_recording_does_not_raise():
 @pytest.mark.asyncio
 async def test_http_instrumentation_records_request(monkeypatch):
     monkeypatch.setattr(settings, "METRICS_REQUIRE_AUTH", False)
-    before = HTTP_REQUESTS.labels(method="GET", route_class="health", status_class="2xx")._value.get()
+    before = HTTP_REQUESTS.labels(
+        method="GET", route_class="health", status_class="2xx"
+    )._value.get()
     async with await _client() as c:
         r = await c.get("/api/v1/health")
     assert r.status_code == 200
-    after = HTTP_REQUESTS.labels(method="GET", route_class="health", status_class="2xx")._value.get()
+    after = HTTP_REQUESTS.labels(
+        method="GET", route_class="health", status_class="2xx"
+    )._value.get()
     assert after > before
 
 
@@ -135,8 +147,13 @@ def test_tracer_creates_span_when_enabled(monkeypatch):
 def test_otel_security_settings_are_config_only():
     fields = set(type(settings).model_fields)
     for f in (
-        "OTEL_ENABLED", "OTEL_SERVICE_NAME", "OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_PROTOCOL",
-        "OTEL_TRACES_SAMPLER", "OTEL_TRACES_SAMPLER_ARG", "OTEL_EXPORT_TIMEOUT_MS",
+        "OTEL_ENABLED",
+        "OTEL_SERVICE_NAME",
+        "OTLP_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_PROTOCOL",
+        "OTEL_TRACES_SAMPLER",
+        "OTEL_TRACES_SAMPLER_ARG",
+        "OTEL_EXPORT_TIMEOUT_MS",
         "OTEL_EXPORTER_OTLP_HEADERS",
     ):
         assert f in fields

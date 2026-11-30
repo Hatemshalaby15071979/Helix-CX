@@ -55,10 +55,16 @@ async def resume_from_dispatch(
         raise approval_service.ApprovalRequesterMismatchError("dispatch requester is unavailable")
 
     role_names = (
-        await session.execute(
-            select(Role.name).join(UserRole, UserRole.role_id == Role.id).where(UserRole.user_id == requester.id)
+        (
+            await session.execute(
+                select(Role.name)
+                .join(UserRole, UserRole.role_id == Role.id)
+                .where(UserRole.user_id == requester.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     principal = Principal(user=requester, tenant_id=dispatch.tenant_id, roles=tuple(role_names))
     ctx = AgentExecutionContext(
         principal=principal,

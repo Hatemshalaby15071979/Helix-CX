@@ -46,9 +46,7 @@ async def make_user(
     await session.flush()
 
     for role_name in roles:
-        role = (
-            await session.execute(select(Role).where(Role.name == role_name))
-        ).scalar_one()
+        role = (await session.execute(select(Role).where(Role.name == role_name))).scalar_one()
         session.add(UserRole(user_id=user.id, role_id=role.id))
     await session.flush()
     await session.refresh(user)
@@ -96,4 +94,3 @@ async def make_customer(session, tenant: Tenant) -> Customer:
     session.add(customer)
     await session.flush()
     return customer
-

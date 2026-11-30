@@ -64,7 +64,9 @@ class CircuitBreaker:
             if self._state == HALF_OPEN:
                 if self._half_open_calls >= settings.CIRCUIT_BREAKER_HALF_OPEN_MAX_CALLS:
                     record_circuit_rejection(self.provider)
-                    raise CircuitOpenError(f"{self.provider} circuit is half-open; probe in progress")
+                    raise CircuitOpenError(
+                        f"{self.provider} circuit is half-open; probe in progress"
+                    )
                 self._half_open_calls += 1
 
     async def _on_success(self) -> None:

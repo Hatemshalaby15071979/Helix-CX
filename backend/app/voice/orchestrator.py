@@ -52,9 +52,7 @@ async def handle_final_transcript(
         execution_thread=thread_id_for(principal.tenant_id, conversation_id, turn_index),
         turn_index=turn_index,
     )
-    out = await run_multi_agent(
-        ctx, session, transcript.text, manager.checkpointer
-    )
+    out = await run_multi_agent(ctx, session, transcript.text, manager.checkpointer)
     response = out.get("final_response") or {}
     text = str(response.get("text", ""))[:4000]
     return VoiceAnswer(

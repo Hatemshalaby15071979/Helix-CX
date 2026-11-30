@@ -22,7 +22,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="",
                 SECRET_KEY="a" * 32,
                 DEBUG=False,
@@ -35,7 +35,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="changeme",
                 SECRET_KEY="a" * 32,
                 DEBUG=False,
@@ -48,7 +48,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 31,
                 SECRET_KEY="a" * 32,
                 DEBUG=False,
@@ -56,17 +56,20 @@ class TestProductionGuardrails:
             )
         assert "THROTTLE_ACCOUNT_KEY_SECRET must be at least 32 characters" in str(exc_info.value)
 
-    @pytest.mark.parametrize("url,host_desc", [
-        ("redis://localhost:6379/0", "localhost"),
-        ("redis://127.0.0.1:6379/0", "127.0.0.1"),
-        ("redis://[::1]:6379/0", "::1"),
-    ])
+    @pytest.mark.parametrize(
+        "url,host_desc",
+        [
+            ("redis://localhost:6379/0", "localhost"),
+            ("redis://127.0.0.1:6379/0", "127.0.0.1"),
+            ("redis://[::1]:6379/0", "::1"),
+        ],
+    )
     def test_production_rejects_localhost_redis_url(self, url, host_desc):
         """Production must reject REDIS_URL pointing at localhost."""
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 REDIS_URL=url,
                 SECRET_KEY="a" * 32,
@@ -80,7 +83,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 REDIS_URL="redis://redis:6379/0",
                 THROTTLE_REDIS_FAILURE_POLICY="fail_open",
@@ -88,14 +91,16 @@ class TestProductionGuardrails:
                 DEBUG=False,
                 BACKEND_CORS_ORIGINS=["https://example.com"],
             )
-        assert "THROTTLE_REDIS_FAILURE_POLICY must not be 'fail_open' in production" in str(exc_info.value)
+        assert "THROTTLE_REDIS_FAILURE_POLICY must not be 'fail_open' in production" in str(
+            exc_info.value
+        )
 
     def test_production_rejects_debug_true(self):
         """Production must reject DEBUG=true."""
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 SECRET_KEY="a" * 32,
                 DEBUG=True,
@@ -108,7 +113,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 SECRET_KEY="a" * 32,
                 DEBUG=False,
@@ -121,7 +126,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 SECRET_KEY="change-this-in-production",
                 DEBUG=False,
@@ -134,7 +139,7 @@ class TestProductionGuardrails:
         with pytest.raises(ValidationError) as exc_info:
             Settings(
                 ENVIRONMENT="production",
-            TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
+                TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
                 THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
                 SECRET_KEY="a" * 31,
                 DEBUG=False,
@@ -339,6 +344,7 @@ class TestStartupRedisCheck:
             with pytest.raises(redis.ConnectionError):
                 await verify_redis_available()
             mock_client.aclose.assert_called_once()
+
 
 class TestTenantContextHmacGuardrail:
     """Production must not run with a guessable tenant-authentication key."""

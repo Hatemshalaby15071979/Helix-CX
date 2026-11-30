@@ -13,7 +13,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
+_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith(
+    "sqlite"
+)
 skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 
 from app.core.deps import Principal  # noqa: E402
@@ -159,7 +161,9 @@ class TestCrossTenantCitationLeakage:
 
     @skip_if_sqlite
     @pytest.mark.asyncio
-    async def test_retrieval_never_returns_other_tenant_chunk(self, db_session, test_tenant) -> None:
+    async def test_retrieval_never_returns_other_tenant_chunk(
+        self, db_session, test_tenant
+    ) -> None:
         from app.services.ingestion import ingest_document
 
         other = await _tenant(db_session, "other-retrieval-tenant")

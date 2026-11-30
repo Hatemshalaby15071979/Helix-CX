@@ -13,7 +13,9 @@ from collections.abc import Iterable
 from app.agents.contracts import AgentResult, ArbitrationResult, EvidenceRef
 
 
-def arbitrate(results: Iterable[AgentResult], *, valid_citation_ids: set[uuid.UUID] | None = None) -> ArbitrationResult:
+def arbitrate(
+    results: Iterable[AgentResult], *, valid_citation_ids: set[uuid.UUID] | None = None
+) -> ArbitrationResult:
     """Consolidate results with deterministic, security-preserving rules."""
     results = list(results)
     out = ArbitrationResult()

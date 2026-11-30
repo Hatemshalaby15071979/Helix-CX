@@ -90,7 +90,10 @@ _SECRET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         r"\1\2" + REDACTED,
     ),
     # PEM blocks
-    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S), REDACTED),
+    (
+        re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
+        REDACTED,
+    ),
     # AWS-style keys
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), REDACTED),
     # Connection-string userinfo  scheme://user:pass@host
@@ -106,7 +109,19 @@ def _key_is_sensitive(key: str) -> bool:
     k = key.lower().replace("-", "_").replace(" ", "_")
     if k in SENSITIVE_KEYS:
         return True
-    return any(marker in k for marker in ("password", "secret", "token", "api_key", "apikey", "credential", "private_key", "session"))
+    return any(
+        marker in k
+        for marker in (
+            "password",
+            "secret",
+            "token",
+            "api_key",
+            "apikey",
+            "credential",
+            "private_key",
+            "session",
+        )
+    )
 
 
 def sanitize_string(text: str) -> str:
@@ -150,7 +165,15 @@ class JsonFormatter(logging.Formatter):
             "message": sanitize_string(record.getMessage()),
         }
         # request correlation
-        for attr in ("request_id", "event", "severity", "category", "actor_id", "tenant_id", "ip_address"):
+        for attr in (
+            "request_id",
+            "event",
+            "severity",
+            "category",
+            "actor_id",
+            "tenant_id",
+            "ip_address",
+        ):
             if hasattr(record, attr):
                 payload[attr] = sanitize(getattr(record, attr))
         if record.exc_info:

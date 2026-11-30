@@ -35,13 +35,26 @@ async def test_dispatch_rls_blocks_cross_tenant_read_write():
         for tid in (ta, tb):
             session.add(Tenant(id=uuid.UUID(tid), name=f"t-{tid[:6]}", domain=f"{tid[:8]}.example"))
         await session.flush()
-        user = User(tenant_id=uuid.UUID(ta), email=f"rls-{uuid.uuid4().hex[:8]}@e.com",
-                    full_name="RLS", password_hash="x", is_active=True, is_verified=True)
+        user = User(
+            tenant_id=uuid.UUID(ta),
+            email=f"rls-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="RLS",
+            password_hash="x",
+            is_active=True,
+            is_verified=True,
+        )
         session.add(user)
         await session.flush()
-        approval = Approval(tenant_id=uuid.UUID(ta), requester_id=user.id, action_type="tool_use",
-                            action_description="rls", action_details={}, tool_parameters={},
-                            status="approved", priority="normal")
+        approval = Approval(
+            tenant_id=uuid.UUID(ta),
+            requester_id=user.id,
+            action_type="tool_use",
+            action_description="rls",
+            action_details={},
+            tool_parameters={},
+            status="approved",
+            priority="normal",
+        )
         session.add(approval)
         await session.flush()
         approval_id = str(approval.id)
@@ -53,7 +66,11 @@ async def test_dispatch_rls_blocks_cross_tenant_read_write():
                    execution_thread,idempotency_key,status,attempts,next_attempt_at,created_at,updated_at)
                VALUES($1,$2,$3,$4,0,'t',$5,'pending',0,now(),now(),now())
                ON CONFLICT DO NOTHING""",
-            dispatch_id, ta, approval_id, str(uuid.uuid4()), f"key-{dispatch_id}",
+            dispatch_id,
+            ta,
+            approval_id,
+            str(uuid.uuid4()),
+            f"key-{dispatch_id}",
         )
     finally:
         await admin.close()
@@ -64,30 +81,41 @@ async def test_dispatch_rls_blocks_cross_tenant_read_write():
         from app.db.tenant_hmac import mint_tenant_token
 
         await runtime.execute("SELECT set_config('app.tenant_id',$1,false)", tb)
-        await runtime.execute("SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(tb))
-        assert await runtime.fetchval(
-            "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
-        ) == 0
+        await runtime.execute(
+            "SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(tb)
+        )
+        assert (
+            await runtime.fetchval(
+                "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
+            )
+            == 0
+        )
         updated = await runtime.execute(
             "UPDATE resume_dispatches SET status='completed' WHERE id=$1", dispatch_id
         )
         assert updated.endswith("0")
-        deleted = await runtime.execute(
-            "DELETE FROM resume_dispatches WHERE id=$1", dispatch_id
-        )
+        deleted = await runtime.execute("DELETE FROM resume_dispatches WHERE id=$1", dispatch_id)
         assert deleted.endswith("0")
         # Missing context also fails closed.
         await runtime.execute("SELECT set_config('app.tenant_id','',false)")
         await runtime.execute("SELECT set_config('app.tenant_token','',false)")
-        assert await runtime.fetchval(
-            "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
-        ) == 0
+        assert (
+            await runtime.fetchval(
+                "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
+            )
+            == 0
+        )
         # Correct tenant can read (proves policy is not simply denying everything).
         await runtime.execute("SELECT set_config('app.tenant_id',$1,false)", ta)
-        await runtime.execute("SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(ta))
-        assert await runtime.fetchval(
-            "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
-        ) == 1
+        await runtime.execute(
+            "SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(ta)
+        )
+        assert (
+            await runtime.fetchval(
+                "SELECT count(*) FROM resume_dispatches WHERE id=$1", dispatch_id
+            )
+            == 1
+        )
     finally:
         await runtime.close()
     await engine.dispose()
@@ -99,7 +127,9 @@ async def test_migration_head_and_policy_present():
         pytest.skip("isolated PostgreSQL required")
     import asyncpg
 
-    conn = await asyncpg.connect(PG_URL.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5)
+    conn = await asyncpg.connect(
+        PG_URL.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5
+    )
     try:
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == "a1b2c3d4e5f6"
         policy = await conn.fetchval(
@@ -110,6 +140,8 @@ async def test_migration_head_and_policy_present():
             "SELECT grantee, privilege_type FROM information_schema.role_table_grants "
             "WHERE table_name='resume_dispatches'"
         )
-        assert any(g["grantee"] == "helix_runtime_test" and g["privilege_type"] == "SELECT" for g in grants)
+        assert any(
+            g["grantee"] == "helix_runtime_test" and g["privilege_type"] == "SELECT" for g in grants
+        )
     finally:
         await conn.close()

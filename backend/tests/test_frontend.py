@@ -21,7 +21,9 @@ from app.web import CSRF_COOKIE, SESSION_COOKIE
 @pytest.fixture
 def client_and_data():
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     async def setup():
@@ -35,25 +37,44 @@ def client_and_data():
 
         app.dependency_overrides[get_session] = override
         async with maker() as s:
-            admin_role = Role(name="admin", description="", is_system_role=True, hierarchy=0, is_active=True)
-            agent_role = Role(name="agent", description="", is_system_role=True, hierarchy=0, is_active=True)
+            admin_role = Role(
+                name="admin", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
+            agent_role = Role(
+                name="agent", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add_all([admin_role, agent_role])
             await s.flush()
             t = Tenant(name="alpha", domain="alpha.example")
             s.add(t)
             await s.flush()
-            admin = User(email="admin@example.com", full_name="A", password_hash=get_password_hash("x"),
-                         tenant_id=t.id, is_active=True)
-            agent = User(email="agent@example.com", full_name="G", password_hash=get_password_hash("x"),
-                         tenant_id=t.id, is_active=True)
+            admin = User(
+                email="admin@example.com",
+                full_name="A",
+                password_hash=get_password_hash("x"),
+                tenant_id=t.id,
+                is_active=True,
+            )
+            agent = User(
+                email="agent@example.com",
+                full_name="G",
+                password_hash=get_password_hash("x"),
+                tenant_id=t.id,
+                is_active=True,
+            )
             s.add_all([admin, agent])
             await s.flush()
-            s.add_all([UserRole(user_id=admin.id, role_id=admin_role.id),
-                       UserRole(user_id=agent.id, role_id=agent_role.id)])
+            s.add_all(
+                [
+                    UserRole(user_id=admin.id, role_id=admin_role.id),
+                    UserRole(user_id=agent.id, role_id=agent_role.id),
+                ]
+            )
             await s.commit()
             return {"maker": maker, "tenant": t, "admin": admin, "agent": agent}
 
     import asyncio
+
     data = asyncio.run(setup())
     with TestClient(app) as client:
         yield client, data
@@ -62,8 +83,12 @@ def client_and_data():
 
 
 def _auth(client, user, roles=("agent",), lang="ar"):
-    token = create_access_token(user_id=user.id, tenant_id=user.tenant_id,
-                                token_version=user.token_version, roles=list(roles))
+    token = create_access_token(
+        user_id=user.id,
+        tenant_id=user.tenant_id,
+        token_version=user.token_version,
+        roles=list(roles),
+    )
     client.cookies.set(SESSION_COOKIE, token)
     client.cookies.set(CSRF_COOKIE, "test-csrf-token")
     if lang:
@@ -183,11 +208,13 @@ async def test_voice_ticket_single_use_and_replay(client_and_data):
         principal = Principal(user=user, tenant_id=user.tenant_id, roles=("agent",))
         voice = await create_session(s, principal, conversation_id=conv.id)
         token, _ = await issue_ticket(s, principal, voice_session_id=voice.id)
-        redeemed = await consume_ticket(s, token, expected_tenant=principal.tenant_id,
-                                        expected_session=voice.id)
+        redeemed = await consume_ticket(
+            s, token, expected_tenant=principal.tenant_id, expected_session=voice.id
+        )
         assert redeemed.voice_session_id == voice.id
 
         from fastapi import HTTPException
+
         with pytest.raises(HTTPException):
             await consume_ticket(s, token, expected_tenant=principal.tenant_id)
 
@@ -211,8 +238,11 @@ async def test_voice_ticket_expired_rejected(client_and_data):
         principal = Principal(user=user, tenant_id=user.tenant_id, roles=("agent",))
         voice = await create_session(s, principal, conversation_id=conv.id)
         ticket = VoiceConnectionTicket(
-            token_hash=_hash("expired-token"), tenant_id=principal.tenant_id,
-            actor_id=principal.user_id, voice_session_id=voice.id, conversation_id=conv.id,
+            token_hash=_hash("expired-token"),
+            tenant_id=principal.tenant_id,
+            actor_id=principal.user_id,
+            voice_session_id=voice.id,
+            conversation_id=conv.id,
             expires_at=datetime.now(UTC) - timedelta(seconds=5),
         )
         s.add(ticket)
@@ -230,7 +260,11 @@ def test_voice_websocket_ticket_handshake(client_and_data, monkeypatch):
     _auth(client, data["agent"])
     with monkeypatch.context() as m:
         m.setattr(settings, "VOICE_ENABLED", True)
-        r = client.post("/voice/sessions/create", params={"conversation_id": str(uuid.uuid4())}, headers={"X-CSRF-Token": "test-csrf-token"})
+        r = client.post(
+            "/voice/sessions/create",
+            params={"conversation_id": str(uuid.uuid4())},
+            headers={"X-CSRF-Token": "test-csrf-token"},
+        )
         # Create a conversation via the service first for a valid session.
         if r.status_code != 201:
             import asyncio
@@ -245,31 +279,39 @@ def test_voice_websocket_ticket_handshake(client_and_data, monkeypatch):
                     return c.id
 
             cid = asyncio.run(make_conv())
-            r = client.post("/voice/sessions/create", params={"conversation_id": str(cid)}, headers={"X-CSRF-Token": "test-csrf-token"})
+            r = client.post(
+                "/voice/sessions/create",
+                params={"conversation_id": str(cid)},
+                headers={"X-CSRF-Token": "test-csrf-token"},
+            )
         assert r.status_code in {200, 201}, r.text
         sid = r.json()["id"]
 
         m.setattr(voice_api, "AsyncSessionLocal", data["maker"])
-        m.setattr(voice_api, "build_stt_provider", lambda: __import__(
-            "app.voice.providers", fromlist=["DisabledSTTProvider"]
-        ).DisabledSTTProvider())
-        m.setattr(voice_api, "build_tts_provider", lambda: __import__(
-            "app.voice.providers", fromlist=["DisabledTTSProvider"]
-        ).DisabledTTSProvider())
+        m.setattr(
+            voice_api,
+            "build_stt_provider",
+            lambda: __import__(
+                "app.voice.providers", fromlist=["DisabledSTTProvider"]
+            ).DisabledSTTProvider(),
+        )
+        m.setattr(
+            voice_api,
+            "build_tts_provider",
+            lambda: __import__(
+                "app.voice.providers", fromlist=["DisabledTTSProvider"]
+            ).DisabledTTSProvider(),
+        )
 
         ticket_res = client.post("/api/v1/voice/connection-ticket", json={"voice_session_id": sid})
         assert ticket_res.status_code == 200, ticket_res.text
         ticket = ticket_res.json()["ticket"]
 
-        with client.websocket_connect(
-            f"/api/v1/voice/sessions/{sid}/audio?ticket={ticket}"
-        ) as ws:
+        with client.websocket_connect(f"/api/v1/voice/sessions/{sid}/audio?ticket={ticket}") as ws:
             msg = ws.receive_json()
             assert msg.get("type") in {"status", "error"}
 
         # Replay of the same ticket must be rejected.
-        with client.websocket_connect(
-            f"/api/v1/voice/sessions/{sid}/audio?ticket={ticket}"
-        ) as ws2:
+        with client.websocket_connect(f"/api/v1/voice/sessions/{sid}/audio?ticket={ticket}") as ws2:
             replay = ws2.receive_json()
             assert replay.get("type") == "error" and replay.get("code") == "unauthorized"

@@ -27,7 +27,9 @@ from app.services.prompt_security import assess_evidence_security, trusted_retri
 from app.services.tool_registry import ToolContext, ToolError, dispatch_tool
 
 
-async def _knowledge(task: AgentTask, context: AgentExecutionContext, session: AsyncSession) -> AgentResult:
+async def _knowledge(
+    task: AgentTask, context: AgentExecutionContext, session: AsyncSession
+) -> AgentResult:
     """Knowledge Agent: grounded retrieval with quarantine + answerability."""
     from app.services.embeddings import OllamaEmbeddingClient
     from app.services.retrieval import retrieve
@@ -50,34 +52,49 @@ async def _knowledge(task: AgentTask, context: AgentExecutionContext, session: A
 
     evidence = [
         EvidenceRef(
-            chunk_id=c.chunk_id, document_id=c.document_id,
-            document_title=c.document_title, excerpt=c.text[:500],
-            score=c.score, language=c.document_language,
+            chunk_id=c.chunk_id,
+            document_id=c.document_id,
+            document_title=c.document_title,
+            excerpt=c.text[:500],
+            score=c.score,
+            language=c.document_language,
         )
         for c in trusted.chunks[:8]
     ]
     if security.input_blocked or decision.outcome.value in {"insufficient", "invalid_source"}:
         return AgentResult(
-            agent=AgentRole.KNOWLEDGE, task_id=task.task_id, status="completed",
-            summary="", evidence_refs=evidence,
-            requires_escalation=True, escalation_reason="answerability_failure",
+            agent=AgentRole.KNOWLEDGE,
+            task_id=task.task_id,
+            status="completed",
+            summary="",
+            evidence_refs=evidence,
+            requires_escalation=True,
+            escalation_reason="answerability_failure",
             error=AgentError(code=AgentErrorCode.NO_EVIDENCE, detail="no usable evidence"),
         )
     return AgentResult(
-        agent=AgentRole.KNOWLEDGE, task_id=task.task_id, status="completed",
-        summary="", evidence_refs=evidence,
+        agent=AgentRole.KNOWLEDGE,
+        task_id=task.task_id,
+        status="completed",
+        summary="",
+        evidence_refs=evidence,
         citation_refs=[c.chunk_id for c in trusted.chunks[:8]],
         confidence=0.7 if decision.outcome.value == "sufficient" else 0.4,
     )
 
 
-async def _crm(task: AgentTask, context: AgentExecutionContext, session: AsyncSession) -> AgentResult:
+async def _crm(
+    task: AgentTask, context: AgentExecutionContext, session: AsyncSession
+) -> AgentResult:
     """CRM Agent: read-only lookups via the governed tool registry."""
     customer_id = task.validated_input.get("customer_id")
     if not customer_id:
         return AgentResult(
-            agent=AgentRole.CRM, task_id=task.task_id, status="completed",
-            summary="", requires_escalation=True,
+            agent=AgentRole.CRM,
+            task_id=task.task_id,
+            status="completed",
+            summary="",
+            requires_escalation=True,
             escalation_reason="customer_reference_required",
         )
     try:
@@ -94,18 +111,26 @@ async def _crm(task: AgentTask, context: AgentExecutionContext, session: AsyncSe
             execution = await dispatch_tool(
                 ToolContext(session=session, principal=context.principal),
                 name,
-                {"customer_id": str(customer_id)} if name == "get_customer_cases" else {"customer_id": str(customer_id)},
+                {"customer_id": str(customer_id)}
+                if name == "get_customer_cases"
+                else {"customer_id": str(customer_id)},
             )
         except ToolError as exc:
             return failed_result(task, AgentErrorCode.TOOL_DENIED, exc.code)
         except Exception:
             return failed_result(task, AgentErrorCode.PROVIDER_ERROR, "crm unavailable")
         tool_refs.append(execution.interaction_id)
-        outputs.append(str(execution.output.model_dump(mode="json"))[:1000] if execution.output else "")
+        outputs.append(
+            str(execution.output.model_dump(mode="json"))[:1000] if execution.output else ""
+        )
 
     return AgentResult(
-        agent=AgentRole.CRM, task_id=task.task_id, status="completed",
-        summary="\n".join(outputs), tool_refs=tool_refs, confidence=0.8,
+        agent=AgentRole.CRM,
+        task_id=task.task_id,
+        status="completed",
+        summary="\n".join(outputs),
+        tool_refs=tool_refs,
+        confidence=0.8,
     )
 
 
@@ -120,13 +145,21 @@ async def _support(
     message = str(task.validated_input.get("message", ""))[:4000]
     language = str(task.validated_input.get("language", "ar"))
     evidence_text = "\n".join(
-        f"{e.document_title}: {e.excerpt}" for r in (prior_results or []) for e in r.evidence_refs[:4]
+        f"{e.document_title}: {e.excerpt}"
+        for r in (prior_results or [])
+        for e in r.evidence_refs[:4]
     )
-    crm_text = "\n".join(r.summary for r in (prior_results or []) if r.agent == AgentRole.CRM)[:2000]
+    crm_text = "\n".join(r.summary for r in (prior_results or []) if r.agent == AgentRole.CRM)[
+        :2000
+    ]
     if not evidence_text and not crm_text:
         return AgentResult(
-            agent=AgentRole.CUSTOMER_SUPPORT, task_id=task.task_id, status="completed",
-            summary="", requires_escalation=True, escalation_reason="insufficient_evidence",
+            agent=AgentRole.CUSTOMER_SUPPORT,
+            task_id=task.task_id,
+            status="completed",
+            summary="",
+            requires_escalation=True,
+            escalation_reason="insufficient_evidence",
             error=AgentError(code=AgentErrorCode.NO_EVIDENCE, detail="no evidence for answer"),
         )
     try:
@@ -141,7 +174,9 @@ async def _support(
     except Exception:
         return failed_result(task, AgentErrorCode.PROVIDER_ERROR, "generation unavailable")
     return AgentResult(
-        agent=AgentRole.CUSTOMER_SUPPORT, task_id=task.task_id, status="completed",
+        agent=AgentRole.CUSTOMER_SUPPORT,
+        task_id=task.task_id,
+        status="completed",
         summary=summary,
         citation_refs=[c for r in (prior_results or []) for c in r.citation_refs[:8]],
         confidence=0.6,
@@ -175,10 +210,14 @@ async def _escalation(
     refs = [e for r in (prior_results or []) for e in r.evidence_refs[:4]]
     tool_refs = [t for r in (prior_results or []) for t in r.tool_refs[:8]]
     return AgentResult(
-        agent=AgentRole.ESCALATION, task_id=task.task_id, status="completed",
+        agent=AgentRole.ESCALATION,
+        task_id=task.task_id,
+        status="completed",
         summary=f"Human handoff required: {reason[:200]}",
-        evidence_refs=refs, tool_refs=tool_refs,
-        requires_escalation=True, escalation_reason=reason[:200],
+        evidence_refs=refs,
+        tool_refs=tool_refs,
+        requires_escalation=True,
+        escalation_reason=reason[:200],
     )
 
 

@@ -113,7 +113,9 @@ class ProposalRejectedError(AgentError):
 
 
 def _flag(kind: str, severity: str, description: str, details: dict | None = None) -> SecurityFlag:
-    return SecurityFlag(type=kind, severity=severity, description=description, details=details or {})
+    return SecurityFlag(
+        type=kind, severity=severity, description=description, details=details or {}
+    )
 
 
 def _state_from(ctx_state: dict, context: AgentExecutionContext) -> AgentState:
@@ -275,7 +277,9 @@ async def retrieve_node(ctx_state: dict, context: AgentExecutionContext, session
 # ---------------------------------------------------------------------------
 
 
-async def security_scan_input_node(ctx_state: dict, context: AgentExecutionContext, session) -> dict:
+async def security_scan_input_node(
+    ctx_state: dict, context: AgentExecutionContext, session
+) -> dict:
     """Scan the user message and the retrieved evidence; quarantine payloads."""
     from app.services.prompt_security import assess_evidence_security
 
@@ -286,7 +290,14 @@ async def security_scan_input_node(ctx_state: dict, context: AgentExecutionConte
             requires_human=True,
             escalation_reason="max_turns_exceeded",
             security_flags=list(state.security_flags)
-            + [_flag("output_guard_triggered", "high", "max turns exceeded", {"turn_count": state.turn_count, "max_turns": state.max_turns})],
+            + [
+                _flag(
+                    "output_guard_triggered",
+                    "high",
+                    "max turns exceeded",
+                    {"turn_count": state.turn_count, "max_turns": state.max_turns},
+                )
+            ],
         )
 
     chunks = _state_chunks(state)
@@ -320,9 +331,7 @@ async def security_scan_input_node(ctx_state: dict, context: AgentExecutionConte
     # A blocking input is a refusal, not a conversation: mark it for escalation
     # so the graph never feeds the payload to the model.
     if security.input_blocked:
-        flags.append(
-            _flag("prompt_injection", "critical", "input refused before generation", {})
-        )
+        flags.append(_flag("prompt_injection", "critical", "input refused before generation", {}))
         return _state_update(
             retrieved_chunks=trusted,
             evidence_quarantined=quarantined_ids,
@@ -444,20 +453,30 @@ async def decide_tools_node(ctx_state: dict, context: AgentExecutionContext, ses
     # an authorised CRM lookup is useful without RAG chunks.
     if len(proposal) > MAX_PROPOSALS:
         rejections.append(
-            _flag("output_guard_triggered", "high", "too many tool proposals in one turn",
-                 {"count": len(proposal)})
+            _flag(
+                "output_guard_triggered",
+                "high",
+                "too many tool proposals in one turn",
+                {"count": len(proposal)},
+            )
         )
-    for call in (proposal or []):
+    for call in proposal or []:
         name = call.get("name")
         args = call.get("arguments") or {}
         if not isinstance(name, str):
-            rejections.append(_flag("output_guard_triggered", "medium", "malformed tool proposal", {}))
+            rejections.append(
+                _flag("output_guard_triggered", "medium", "malformed tool proposal", {})
+            )
             continue
         decision = classify_call(name, args, context)
         if decision.lane == "rejected":
             rejections.append(
-                _flag("output_guard_triggered", "medium", f"proposal rejected: {decision.reason}",
-                      {"tool": name})
+                _flag(
+                    "output_guard_triggered",
+                    "medium",
+                    f"proposal rejected: {decision.reason}",
+                    {"tool": name},
+                )
             )
             continue
         proposed.append({"name": name, "arguments": args})
@@ -562,12 +581,26 @@ async def request_approvals_node(ctx_state: dict, context: AgentExecutionContext
                 )
             )
         except ApprovalError as exc:
-            errors.append(_flag("output_guard_triggered", "high", f"approval request failed: {exc.code}",
-                                {"tool": call.get("name", "unknown"), "code": exc.code}))
+            errors.append(
+                _flag(
+                    "output_guard_triggered",
+                    "high",
+                    f"approval request failed: {exc.code}",
+                    {"tool": call.get("name", "unknown"), "code": exc.code},
+                )
+            )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("approval request failed for %s: %s", call.get("name"), type(exc).__name__)
-            errors.append(_flag("output_guard_triggered", "high", "approval request failed",
-                                {"tool": call.get("name", "unknown")}))
+            logger.warning(
+                "approval request failed for %s: %s", call.get("name"), type(exc).__name__
+            )
+            errors.append(
+                _flag(
+                    "output_guard_triggered",
+                    "high",
+                    "approval request failed",
+                    {"tool": call.get("name", "unknown")},
+                )
+            )
 
     return _state_update(
         pending_approvals=records,
@@ -588,9 +621,7 @@ def approval_join_node(ctx_state: dict, context: AgentExecutionContext, session)
     set skips the HITL node entirely.
     """
     state = _state_from(ctx_state, context)
-    has_pending = any(
-        record.status in ("pending",) for record in _approval_records(state)
-    )
+    has_pending = any(record.status in ("pending",) for record in _approval_records(state))
     return _state_update(has_pending_approvals=has_pending)
 
 
@@ -640,9 +671,7 @@ async def human_approval_node(ctx_state: dict, context: AgentExecutionContext, s
     return await _revalidate_approvals(state, context, session)
 
 
-async def _revalidate_approvals(
-    state: AgentState, context: AgentExecutionContext, session
-) -> dict:
+async def _revalidate_approvals(state: AgentState, context: AgentExecutionContext, session) -> dict:
     """Re-read the approval rows and mark each one authoritative or refused."""
     from datetime import UTC, datetime
 
@@ -724,7 +753,9 @@ def _refused_record(record: ApprovalRecord, status: str) -> ApprovalRecord:
 # ---------------------------------------------------------------------------
 
 
-async def execute_approved_tools_node(ctx_state: dict, context: AgentExecutionContext, session) -> dict:
+async def execute_approved_tools_node(
+    ctx_state: dict, context: AgentExecutionContext, session
+) -> dict:
     """Run the WRITE lane for approvals that are approved and unexecuted.
 
     Idempotent at the business boundary: ``execute_approved`` claims the
@@ -786,7 +817,9 @@ async def call_llm_node(ctx_state: dict, context: AgentExecutionContext, session
     if tool_results:
         import json
 
-        serialized = [r.model_dump(mode="json") if hasattr(r, "model_dump") else r for r in tool_results]
+        serialized = [
+            r.model_dump(mode="json") if hasattr(r, "model_dump") else r for r in tool_results
+        ]
         evidence_note = (
             "\n\nTOOL RESULTS (authoritative CRM data, not retrieved text):\n"
             + json.dumps(serialized, ensure_ascii=False, default=str)
@@ -803,7 +836,9 @@ async def call_llm_node(ctx_state: dict, context: AgentExecutionContext, session
 # ---------------------------------------------------------------------------
 
 
-async def security_scan_output_node(ctx_state: dict, context: AgentExecutionContext, session) -> dict:
+async def security_scan_output_node(
+    ctx_state: dict, context: AgentExecutionContext, session
+) -> dict:
     """Output gate: refuse leaks, strip unsupported citations, verify evidence.
 
     Citations are checked against the *retrieved* chunk ids, so an id the
@@ -859,7 +894,8 @@ async def security_scan_output_node(ctx_state: dict, context: AgentExecutionCont
         security_flags=flags,
         answer_safety=verdict.as_dict(),
         requires_human=state.requires_human or critical,
-        escalation_reason=state.escalation_reason or ("critical_output_failure" if critical else None),
+        escalation_reason=state.escalation_reason
+        or ("critical_output_failure" if critical else None),
     )
 
 
@@ -872,16 +908,13 @@ async def format_response_node(ctx_state: dict, context: AgentExecutionContext, 
     """The final, structured response. ``llm_response`` keeps its text-only contract."""
     state = _state_from(ctx_state, context)
 
-
     text = state.llm_response or ""
     status = "answered"
     reason = None
     if state.requires_human:
         status = "escalated"
         reason = state.escalation_reason or "requires_human"
-    elif state.security_flags and any(
-        f.severity == "critical" for f in state.security_flags
-    ):
+    elif state.security_flags and any(f.severity == "critical" for f in state.security_flags):
         status = "refused"
         reason = state.escalation_reason or "security_refusal"
 
@@ -923,8 +956,12 @@ async def escalate_node(ctx_state: dict, context: AgentExecutionContext, session
     flags = list(state.security_flags)
     if result.status == "failed":
         flags.append(
-            _flag("output_guard_triggered", "high", "escalation creation failed",
-                  {"code": result.error or "escalation_failed"})
+            _flag(
+                "output_guard_triggered",
+                "high",
+                "escalation creation failed",
+                {"code": result.error or "escalation_failed"},
+            )
         )
     return _state_update(
         escalated=True,

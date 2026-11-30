@@ -76,21 +76,29 @@ class VoiceSessionRead(BaseModel):
 
 def _read(row) -> VoiceSessionRead:
     return VoiceSessionRead(
-        id=row.id, conversation_id=row.conversation_id, status=row.status,
-        language=row.language, current_turn=row.current_turn,
-        stt_provider=row.stt_provider, tts_provider=row.tts_provider,
+        id=row.id,
+        conversation_id=row.conversation_id,
+        status=row.status,
+        language=row.language,
+        current_turn=row.current_turn,
+        stt_provider=row.stt_provider,
+        tts_provider=row.tts_provider,
         created_at=row.started_at,
     )
 
 
-@voice_router.post("/sessions", response_model=VoiceSessionRead, status_code=status.HTTP_201_CREATED)
+@voice_router.post(
+    "/sessions", response_model=VoiceSessionRead, status_code=status.HTTP_201_CREATED
+)
 async def create_voice_session(
     payload: VoiceSessionCreate,
     principal: Principal = Depends(require(Permission.CONVERSATION_WRITE)),
     session: AsyncSession = Depends(get_session),
 ):
     if not settings.VOICE_ENABLED:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="voice is disabled")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="voice is disabled"
+        )
     row = await create_session(
         session, principal, conversation_id=payload.conversation_id, language=payload.language
     )
@@ -118,13 +126,18 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
         )
         user = await session.get(User, redeemed.actor_id)
         if user is None or not user.is_active or user.tenant_id != redeemed.tenant_id:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid ticket principal")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid ticket principal"
+            )
         tenant = await session.get(Tenant, redeemed.tenant_id)
         if tenant is None or not tenant.is_active:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="tenant inactive")
         from app.db.tenant_context import set_tenant_context
+
         await set_tenant_context(session, str(redeemed.tenant_id))
-        return Principal(user=user, tenant_id=redeemed.tenant_id, roles=tuple(user.active_role_names))
+        return Principal(
+            user=user, tenant_id=redeemed.tenant_id, roles=tuple(user.active_role_names)
+        )
 
     header = websocket.headers.get("authorization", "")
     if not header.lower().startswith("bearer "):
@@ -135,14 +148,18 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
         user_id = uuid.UUID(payload.sub)
         tenant_id = uuid.UUID(payload.tenant_id)
     except (TokenError, ValueError, TypeError) as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token") from exc
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token"
+        ) from exc
 
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if user is None or not user.is_active or user.tenant_id != tenant_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid principal")
     if payload.token_version != user.token_version:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="stale token")
-    tenant = (await session.execute(select(Tenant).where(Tenant.id == tenant_id))).scalar_one_or_none()
+    tenant = (
+        await session.execute(select(Tenant).where(Tenant.id == tenant_id))
+    ).scalar_one_or_none()
     if tenant is None or not tenant.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="tenant inactive")
 
@@ -163,8 +180,12 @@ async def issue_voice_ticket(
     from app.web import current_principal
 
     principal = await current_principal(request, session)
-    token, expires = await issue_ticket(session, principal, voice_session_id=payload.voice_session_id)
-    return VoiceTicketResponse(ticket=token, expires_at=expires, session_id=payload.voice_session_id)
+    token, expires = await issue_ticket(
+        session, principal, voice_session_id=payload.voice_session_id
+    )
+    return VoiceTicketResponse(
+        ticket=token, expires_at=expires, session_id=payload.voice_session_id
+    )
 
 
 @voice_router.websocket("/sessions/{session_id}/audio")
@@ -180,10 +201,7 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
         from urllib.parse import urlparse
 
         host = (urlparse(origin).netloc or "").lower()
-        allowed = {
-            (urlparse(o).netloc or "").lower()
-            for o in settings.BACKEND_CORS_ORIGINS
-        }
+        allowed = {(urlparse(o).netloc or "").lower() for o in settings.BACKEND_CORS_ORIGINS}
         local_prefixes = ("localhost:", "127.0.0.1:", "[::1]:")
         dev_local = host in {"localhost", "127.0.0.1", "::1"} or host.startswith(local_prefixes)
         if host not in allowed and not dev_local and settings.is_production:
@@ -217,8 +235,11 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
         await transition(session, row, VoiceSessionStatus.CONNECTED)
         await transition(session, row, VoiceSessionStatus.LISTENING)
         from app.observability.voice_metrics import VOICE_ACTIVE, VOICE_EVENTS
+
         VOICE_ACTIVE.inc()
-        await websocket.send_json({"type": "status", "status": row.status, "turn": row.current_turn})
+        await websocket.send_json(
+            {"type": "status", "status": row.status, "turn": row.current_turn}
+        )
 
         started = time.monotonic()
         force_final = False
@@ -250,14 +271,18 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                         await tts.cancel(row.generation_id)
                         await stt.cancel()
                         await transition(session, row, VoiceSessionStatus.INTERRUPTED)
-                        await websocket.send_json({"type": "status", "status": "interrupted", "turn": row.current_turn})
+                        await websocket.send_json(
+                            {"type": "status", "status": "interrupted", "turn": row.current_turn}
+                        )
                         await transition(session, row, VoiceSessionStatus.LISTENING)
                         await begin_turn(session, row)
                     elif ctype == "finalize":
                         # Provider-managed VAD can signal end-of-turn explicitly.
                         force_final = True
                     elif ctype == "end":
-                        await transition(session, row, VoiceSessionStatus.COMPLETED, reason="client_end")
+                        await transition(
+                            session, row, VoiceSessionStatus.COMPLETED, reason="client_end"
+                        )
                         break
                     else:
                         await websocket.send_json({"type": "error", "code": "unknown_control"})
@@ -286,10 +311,13 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                 events, decision = await stt.push(frame)
                 for event in events:
                     if event.kind == "partial":
-                        await websocket.send_json({
-                            "type": "partial", "text": event.text[:4000],
-                            "turn_id": str(event.turn_id),
-                        })
+                        await websocket.send_json(
+                            {
+                                "type": "partial",
+                                "text": event.text[:4000],
+                                "turn_id": str(event.turn_id),
+                            }
+                        )
 
                 if decision.end_of_turn or force_final:
                     force_final = False
@@ -298,30 +326,44 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                     if final is None:
                         await transition(session, row, VoiceSessionStatus.LISTENING)
                         continue
-                    await websocket.send_json({
-                        "type": "final", "text": final.text, "language": final.language,
-                        "turn_id": str(final.turn_id), "status": final.detail or "ok",
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "final",
+                            "text": final.text,
+                            "language": final.language,
+                            "turn_id": str(final.turn_id),
+                            "status": final.detail or "ok",
+                        }
+                    )
                     await transition(session, row, VoiceSessionStatus.PROCESSING)
                     answer = await handle_final_transcript(
-                        session, principal, conversation_id=row.conversation_id, transcript=final,
+                        session,
+                        principal,
+                        conversation_id=row.conversation_id,
+                        transcript=final,
                         turn_index=row.current_turn,
                     )
                     await transition(session, row, VoiceSessionStatus.RESPONDING)
                     generation_id = row.generation_id
                     if answer.text:
                         async for chunk in tts.stream(
-                            answer.text, language=answer.language, voice=settings.VOICE_TTS_VOICE,
+                            answer.text,
+                            language=answer.language,
+                            voice=settings.VOICE_TTS_VOICE,
                             generation_id=generation_id,
                             is_current=lambda gid=generation_id: (
                                 row.generation_id == gid and not row.cancellation_requested
                             ),
                         ):
                             await websocket.send_bytes(chunk)
-                    await websocket.send_json({
-                        "type": "status", "status": answer.status, "turn": row.current_turn,
-                        "generation_id": str(generation_id),
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "status",
+                            "status": answer.status,
+                            "turn": row.current_turn,
+                            "generation_id": str(generation_id),
+                        }
+                    )
                     await transition(session, row, VoiceSessionStatus.LISTENING)
                     await begin_turn(session, row)
         except TimeoutError:
@@ -334,7 +376,9 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
         except Exception:  # noqa: BLE001 - stable code only
             await websocket.send_json({"type": "error", "code": "voice_processing_failed"})
             if row.status not in VoiceSessionStatus.TERMINAL:
-                await transition(session, row, VoiceSessionStatus.FAILED, error_code="voice_processing_failed")
+                await transition(
+                    session, row, VoiceSessionStatus.FAILED, error_code="voice_processing_failed"
+                )
         finally:
             VOICE_ACTIVE.dec()
             await stt.cancel()

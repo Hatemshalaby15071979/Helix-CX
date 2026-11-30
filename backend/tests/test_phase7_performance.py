@@ -24,7 +24,9 @@ OUT = Path(__file__).resolve().parents[1] / "evaluation" / "phase7_performance_b
 @pytest.fixture
 def env():
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     async def setup():
@@ -38,13 +40,21 @@ def env():
 
         app.dependency_overrides[get_session] = override
         async with maker() as s:
-            r = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            r = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(r)
             await s.flush()
             t = Tenant(name="p", domain="p.example")
             s.add(t)
             await s.flush()
-            u = User(email="u@example.com", full_name="U", password_hash=get_password_hash("x"), tenant_id=t.id, is_active=True)
+            u = User(
+                email="u@example.com",
+                full_name="U",
+                password_hash=get_password_hash("x"),
+                tenant_id=t.id,
+                is_active=True,
+            )
             s.add(u)
             await s.flush()
             s.add(UserRole(user_id=u.id, role_id=r.id))
@@ -54,10 +64,15 @@ def env():
             return {"maker": maker, "tenant": t, "user": u, "conv": conv}
 
     import asyncio
+
     data = asyncio.run(setup())
     with TestClient(app) as c:
-        token = create_access_token(user_id=data["user"].id, tenant_id=data["tenant"].id,
-                                    token_version=data["user"].token_version, roles=["manager"])
+        token = create_access_token(
+            user_id=data["user"].id,
+            tenant_id=data["tenant"].id,
+            token_version=data["user"].token_version,
+            roles=["manager"],
+        )
         c.cookies.set(SESSION_COOKIE, token)
         c.cookies.set(CSRF_COOKIE, "csrf")
         yield c, data
@@ -69,8 +84,11 @@ def test_performance_baseline(env):
     """Measure real timings over repeated requests; report as baselines."""
     client, data = env
     samples: dict[str, list[float]] = {
-        "workspace_page": [], "approvals_page": [], "supervisor_page": [],
-        "conversation_fragment": [], "voice_ticket_issue": [],
+        "workspace_page": [],
+        "approvals_page": [],
+        "supervisor_page": [],
+        "conversation_fragment": [],
+        "voice_ticket_issue": [],
     }
 
     def timed(key, fn, n=10):
@@ -83,11 +101,16 @@ def test_performance_baseline(env):
     timed("workspace_page", lambda: client.get("/workspace"))
     timed("approvals_page", lambda: client.get("/approvals"))
     timed("supervisor_page", lambda: client.get("/supervisor"))
-    timed("conversation_fragment", lambda: client.get(f"/workspace/conversations/{data['conv'].id}"))
+    timed(
+        "conversation_fragment", lambda: client.get(f"/workspace/conversations/{data['conv'].id}")
+    )
 
     sid = None
-    r = client.post("/voice/sessions/create", params={"conversation_id": str(data["conv"].id)},
-                    headers={"X-CSRF-Token": "csrf"})
+    r = client.post(
+        "/voice/sessions/create",
+        params={"conversation_id": str(data["conv"].id)},
+        headers={"X-CSRF-Token": "csrf"},
+    )
     if r.status_code in {200, 201}:
         sid = r.json()["id"]
         for _ in range(10):

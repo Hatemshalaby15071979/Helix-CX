@@ -180,8 +180,12 @@ class HTTPSTTProvider:
         if not text.strip():
             return None
         return TranscriptionEvent(
-            kind="final", text=text[:4000], turn_id=turn_id, provider=self.provider_id,
-            language=body.get("language"), confidence=body.get("confidence"),
+            kind="final",
+            text=text[:4000],
+            turn_id=turn_id,
+            provider=self.provider_id,
+            language=body.get("language"),
+            confidence=body.get("confidence"),
         )
 
     async def cancel(self) -> None:
@@ -214,8 +218,13 @@ class HTTPTTSProvider:
         )
 
     async def synthesize(self, text, *, language, voice, generation_id):
-        payload = {"text": text, "language": language, "voice": voice or self.voice,
-                   "model": self.model, "generation_id": str(generation_id)}
+        payload = {
+            "text": text,
+            "language": language,
+            "voice": voice or self.voice,
+            "model": self.model,
+            "generation_id": str(generation_id),
+        }
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.post(f"{self.url}/synthesize", json=payload)
@@ -263,9 +272,21 @@ def build_tts_provider() -> TextToSpeechProvider:
 
 
 __all__ = [
-    "AudioFrame", "TranscriptionEvent", "VADResult", "ProviderHealth", "DataHandling",
-    "VoiceError", "VoiceProviderError", "VoiceDisabledError", "VoiceConfigError",
-    "SpeechToTextProvider", "TextToSpeechProvider", "DisabledSTTProvider",
-    "DisabledTTSProvider", "HTTPSTTProvider", "HTTPTTSProvider",
-    "build_stt_provider", "build_tts_provider",
+    "AudioFrame",
+    "TranscriptionEvent",
+    "VADResult",
+    "ProviderHealth",
+    "DataHandling",
+    "VoiceError",
+    "VoiceProviderError",
+    "VoiceDisabledError",
+    "VoiceConfigError",
+    "SpeechToTextProvider",
+    "TextToSpeechProvider",
+    "DisabledSTTProvider",
+    "DisabledTTSProvider",
+    "HTTPSTTProvider",
+    "HTTPTTSProvider",
+    "build_stt_provider",
+    "build_tts_provider",
 ]

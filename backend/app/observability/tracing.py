@@ -57,7 +57,11 @@ def _exporter():
         )
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 
-    return OTLPSpanExporter(endpoint=settings.OTLP_ENDPOINT or None, headers=headers or None, timeout=settings.OTEL_EXPORT_TIMEOUT_MS / 1000)
+    return OTLPSpanExporter(
+        endpoint=settings.OTLP_ENDPOINT or None,
+        headers=headers or None,
+        timeout=settings.OTEL_EXPORT_TIMEOUT_MS / 1000,
+    )
 
 
 def configure_tracing() -> bool:
@@ -106,4 +110,6 @@ def get_tracer_provider_class() -> str:
 
 
 def is_enabled() -> bool:
-    return settings.OTEL_ENABLED and _started and get_tracer_provider_class() != "NoOpTracerProvider"
+    return (
+        settings.OTEL_ENABLED and _started and get_tracer_provider_class() != "NoOpTracerProvider"
+    )

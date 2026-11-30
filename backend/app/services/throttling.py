@@ -296,13 +296,19 @@ async def record_login_attempt(
         acc_count: int | None = None
         if ip:
             ip_count = await _client.eval(
-                _INCR_WITH_TTL, 1, _ip_key(ip),
-                settings.THROTTLE_IP_MAX_ATTEMPTS, settings.THROTTLE_IP_WINDOW_SECONDS,
+                _INCR_WITH_TTL,
+                1,
+                _ip_key(ip),
+                settings.THROTTLE_IP_MAX_ATTEMPTS,
+                settings.THROTTLE_IP_WINDOW_SECONDS,
             )
         if email:
             acc_count = await _client.eval(
-                _INCR_WITH_TTL, 1, _hmac_account_key(email),
-                settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS, settings.THROTTLE_ACCOUNT_WINDOW_SECONDS,
+                _INCR_WITH_TTL,
+                1,
+                _hmac_account_key(email),
+                settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS,
+                settings.THROTTLE_ACCOUNT_WINDOW_SECONDS,
             )
         return ip_count, acc_count
     except redis.RedisError as exc:
@@ -321,7 +327,9 @@ async def throttle_retry_after(
 ) -> int:
     """Seconds until the counters' windows expire; at least 1."""
     _client = client or _get_redis_client()
-    keys = [k for k in (_ip_key(ip) if ip else None, _hmac_account_key(email) if email else None) if k]
+    keys = [
+        k for k in (_ip_key(ip) if ip else None, _hmac_account_key(email) if email else None) if k
+    ]
     try:
         ttls = [await _client.ttl(k) for k in keys]
         ttls = [t for t in ttls if t > 0]

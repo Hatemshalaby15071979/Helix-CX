@@ -31,9 +31,13 @@ def test_disabled_providers_fail_closed():
     with pytest.raises(VoiceDisabledError):
         asyncio.run(DisabledSTTProvider().push(_frame(b"\x00\x00", 0)))
     with pytest.raises(VoiceDisabledError):
+
         async def _collect():
-            async for _ in DisabledTTSProvider().synthesize("x", language="ar", voice="", generation_id=uuid.uuid4()):
+            async for _ in DisabledTTSProvider().synthesize(
+                "x", language="ar", voice="", generation_id=uuid.uuid4()
+            ):
                 pass
+
         asyncio.run(_collect())
     assert not asyncio.run(DisabledSTTProvider().health()).healthy
     assert not asyncio.run(DisabledTTSProvider().health()).healthy
@@ -50,16 +54,16 @@ def test_default_provider_selection_is_disabled(monkeypatch):
 
 def test_vad_detects_silence_and_speech():
     vad = EnergyVAD()
-    loud = (b"\xff\x7f" * 160)
-    quiet = (b"\x00\x00" * 160)
+    loud = b"\xff\x7f" * 160
+    quiet = b"\x00\x00" * 160
     assert vad.feed(_frame(loud, 0)).speech is True
     assert vad.feed(_frame(quiet, 1000)).speech is False
 
 
 def test_turn_detector_emits_silence_end_of_turn():
     det = TurnDetector()
-    loud = (b"\xff\x7f" * 160)
-    quiet = (b"\x00\x00" * 160)
+    loud = b"\xff\x7f" * 160
+    quiet = b"\x00\x00" * 160
     det.feed(EnergyVAD().feed(_frame(loud, 0)))
     # Feed silence beyond the configured threshold.
     first_silence = det.silence_threshold_ms + 1000
@@ -76,15 +80,18 @@ def test_turn_detector_max_utterance():
     assert out.end_of_turn and out.reason == "max_utterance"
 
 
-@pytest.mark.parametrize("current,target,expected", [
-    (VoiceSessionStatus.CREATED, VoiceSessionStatus.CONNECTED, True),
-    (VoiceSessionStatus.CREATED, VoiceSessionStatus.RESPONDING, False),
-    (VoiceSessionStatus.LISTENING, VoiceSessionStatus.TRANSCRIBING, True),
-    (VoiceSessionStatus.PROCESSING, VoiceSessionStatus.RESPONDING, True),
-    (VoiceSessionStatus.COMPLETED, VoiceSessionStatus.LISTENING, False),
-    (VoiceSessionStatus.CANCELLED, VoiceSessionStatus.CONNECTED, False),
-    (VoiceSessionStatus.RESPONDING, VoiceSessionStatus.INTERRUPTED, True),
-])
+@pytest.mark.parametrize(
+    "current,target,expected",
+    [
+        (VoiceSessionStatus.CREATED, VoiceSessionStatus.CONNECTED, True),
+        (VoiceSessionStatus.CREATED, VoiceSessionStatus.RESPONDING, False),
+        (VoiceSessionStatus.LISTENING, VoiceSessionStatus.TRANSCRIBING, True),
+        (VoiceSessionStatus.PROCESSING, VoiceSessionStatus.RESPONDING, True),
+        (VoiceSessionStatus.COMPLETED, VoiceSessionStatus.LISTENING, False),
+        (VoiceSessionStatus.CANCELLED, VoiceSessionStatus.CONNECTED, False),
+        (VoiceSessionStatus.RESPONDING, VoiceSessionStatus.INTERRUPTED, True),
+    ],
+)
 def test_session_transitions(current, target, expected):
     assert can_transition(current, target) is expected
 
@@ -101,7 +108,10 @@ class _FakeSTT:
 
     async def finalize(self, turn_id):
         from app.voice.providers import TranscriptionEvent
-        return TranscriptionEvent(kind="final", text=self.text, turn_id=turn_id, provider="fake", language="ar")
+
+        return TranscriptionEvent(
+            kind="final", text=self.text, turn_id=turn_id, provider="fake", language="ar"
+        )
 
     async def cancel(self):
         self.cancelled = True
@@ -145,10 +155,16 @@ async def test_tts_drops_stale_chunks_on_barge_in():
     current = {"value": True}
 
     async def run():
-        return [c async for c in service.stream(
-            "answer", language="ar", voice="", generation_id=gen,
-            is_current=lambda: current["value"],
-        )]
+        return [
+            c
+            async for c in service.stream(
+                "answer",
+                language="ar",
+                voice="",
+                generation_id=gen,
+                is_current=lambda: current["value"],
+            )
+        ]
 
     # Cancel before consuming the stream: no stale audio should be yielded.
     current["value"] = False
@@ -158,7 +174,9 @@ async def test_tts_drops_stale_chunks_on_barge_in():
 
 def test_voice_session_model_fields():
     row = VoiceSession(
-        tenant_id=uuid.uuid4(), conversation_id=uuid.uuid4(), actor_id=uuid.uuid4(),
+        tenant_id=uuid.uuid4(),
+        conversation_id=uuid.uuid4(),
+        actor_id=uuid.uuid4(),
         status=VoiceSessionStatus.CREATED,
     )
     assert row.status == VoiceSessionStatus.CREATED

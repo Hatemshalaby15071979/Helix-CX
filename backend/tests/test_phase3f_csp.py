@@ -15,7 +15,9 @@ from app.main import app
 
 
 async def _client(**headers):
-    return AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver", headers=headers)
+    return AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver", headers=headers
+    )
 
 
 def _nonce(header: str) -> str | None:

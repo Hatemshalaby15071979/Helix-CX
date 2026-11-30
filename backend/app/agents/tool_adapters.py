@@ -142,7 +142,9 @@ async def execute_approved_tool(
                 if row is not None and row.execution_interaction_id is not None:
                     interaction = (
                         await session.execute(
-                            select(Interaction).where(Interaction.id == row.execution_interaction_id)
+                            select(Interaction).where(
+                                Interaction.id == row.execution_interaction_id
+                            )
                         )
                     ).scalar_one_or_none()
                     if interaction is not None and interaction.status == "completed":

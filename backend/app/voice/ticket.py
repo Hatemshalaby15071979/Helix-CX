@@ -71,15 +71,23 @@ async def consume_ticket(
     if consumed is not None and consumed.tzinfo is None:
         consumed = consumed.replace(tzinfo=UTC)
     if expires < now or consumed is not None or row.revoked:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket unavailable"
+        )
     if expected_tenant is not None and row.tenant_id != expected_tenant:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket tenant mismatch")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket tenant mismatch"
+        )
     if expected_session is not None and row.voice_session_id != expected_session:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket session mismatch")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket session mismatch"
+        )
 
     voice = await session.get(VoiceSession, row.voice_session_id)
     if voice is None or voice.tenant_id != row.tenant_id or voice.actor_id != row.actor_id:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket identity mismatch")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="voice ticket identity mismatch"
+        )
 
     row.attempts += 1
     row.consumed_at = now

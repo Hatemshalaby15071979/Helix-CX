@@ -31,11 +31,21 @@ _NOW = datetime(2026, 6, 1, tzinfo=UTC)
 
 def _chunk(**over):
     base = {
-        "chunk_id": uuid.uuid4(), "document_id": uuid.uuid4(), "document_title": "policy",
-        "document_version": 1, "chunk_index": 0, "text": _TEXT, "source_location": None,
-        "page_number": None, "score": 0.8, "vector_score": 0.9, "lexical_score": 0.5,
+        "chunk_id": uuid.uuid4(),
+        "document_id": uuid.uuid4(),
+        "document_title": "policy",
+        "document_version": 1,
+        "chunk_index": 0,
+        "text": _TEXT,
+        "source_location": None,
+        "page_number": None,
+        "score": 0.8,
+        "vector_score": 0.9,
+        "lexical_score": 0.5,
         "document_status": DocumentStatus.PUBLISHED.value,
-        "effective_from": datetime(2026, 1, 1, tzinfo=UTC), "effective_to": None, "expires_at": None,
+        "effective_from": datetime(2026, 1, 1, tzinfo=UTC),
+        "effective_to": None,
+        "expires_at": None,
     }
     base.update(over)
     return RetrievedChunk(**base)
@@ -107,6 +117,7 @@ def test_valid_citation_resolves():
 def test_foreign_document_citation_rejected():
     """A citation whose document_id does not match the chunk is rejected."""
     from app.services.citations import CitationRef
+
     chunk = _chunk()
     forged = CitationRef(document_id=uuid.uuid4(), chunk_id=chunk.chunk_id)
     validation = validate_refs_against_evidence([forged], [chunk])

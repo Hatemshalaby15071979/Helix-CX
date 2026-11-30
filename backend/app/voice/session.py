@@ -56,9 +56,13 @@ async def create_session(
     session.add(row)
     await session.flush()
     await record_event(
-        session, tenant_id=principal.tenant_id, actor_id=principal.user_id,
-        action="voice.session_created", resource_type="voice_session",
-        resource_id=str(row.id), description="voice session created",
+        session,
+        tenant_id=principal.tenant_id,
+        actor_id=principal.user_id,
+        action="voice.session_created",
+        resource_type="voice_session",
+        resource_id=str(row.id),
+        description="voice session created",
         details={"conversation_id": str(conversation_id), "language": row.language},
         category=AuditEventType.USER_ACTION,
     )
@@ -132,5 +136,9 @@ async def request_cancellation(session: AsyncSession, row: VoiceSession) -> Voic
 
 
 __all__ = [
-    "create_session", "get_owned_session", "transition", "begin_turn", "request_cancellation",
+    "create_session",
+    "get_owned_session",
+    "transition",
+    "begin_turn",
+    "request_cancellation",
 ]

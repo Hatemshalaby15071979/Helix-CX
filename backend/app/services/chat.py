@@ -80,6 +80,7 @@ class OllamaChatClient:
             from app.resilience.retry import with_retry
 
             async with httpx.AsyncClient(timeout=self.timeout) as client:
+
                 async def _call():
                     with PROVIDER_LATENCY.labels(provider="ollama", operation="chat").time():
                         return await client.post(f"{self.base_url}/api/chat", json=payload)

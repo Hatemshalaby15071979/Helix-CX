@@ -73,6 +73,7 @@ async def test_reset_tenant_context_clears_both(db_session, test_tenant, monkeyp
 
 # --- Real PostgreSQL integration tests ------------------------------------
 
+
 async def _ensure_runtime_grants(admin_url: str) -> None:
     """Grant the test runtime role the DML/schema rights it needs.
 
@@ -121,14 +122,20 @@ async def test_pg_hmac_business_rls_blocks_spoofing():
             "INSERT INTO tenants(id,name,domain,settings,is_active,created_at,updated_at) "
             "VALUES($1,'a',$3,'{}'::json,true,now(),now()),($2,'b',$4,'{}'::json,true,now(),now()) "
             "ON CONFLICT DO NOTHING",
-            ta, tb, f"{da}.test", f"{db}.test",
+            ta,
+            tb,
+            f"{da}.test",
+            f"{db}.test",
         )
         await admin.execute(
             "INSERT INTO customers(id,tenant_id,name,is_active,customer_type,preferred_language,"
             "preferred_channel,status,created_at,updated_at,metadata,tags) "
             "VALUES($1,$2,'A',true,'individual','ar','chat','active',now(),now(),'{}'::json,'[]'::json),"
             "($3,$4,'B',true,'individual','ar','chat','active',now(),now(),'{}'::json,'[]'::json)",
-            ca, ta, cb, tb,
+            ca,
+            ta,
+            cb,
+            tb,
         )
     finally:
         await admin.close()
@@ -142,7 +149,9 @@ async def test_pg_hmac_business_rls_blocks_spoofing():
 
         # Legitimate tenant token -> sees only own rows.
         await runtime.execute("SELECT set_config('app.tenant_id',$1,false)", str(ta))
-        await runtime.execute("SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(str(ta)))
+        await runtime.execute(
+            "SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(str(ta))
+        )
         assert [r["name"] for r in await runtime.fetch("SELECT name FROM customers")] == ["A"]
     finally:
         await runtime.close()
@@ -165,7 +174,8 @@ async def test_pg_hmac_checkpoint_rls_blocks_spoofing():
             "INSERT INTO checkpoints(thread_id,checkpoint_ns,checkpoint_id,type,"
             "checkpoint,metadata) "
             "VALUES($1,'',$2,'json','{}'::jsonb,'{}'::jsonb)",
-            thr_a, str(uuid.uuid4()),
+            thr_a,
+            str(uuid.uuid4()),
         )
     finally:
         await admin.close()
@@ -175,10 +185,15 @@ async def test_pg_hmac_checkpoint_rls_blocks_spoofing():
         await runtime.execute("SELECT set_config('app.tenant_id',$1,false)", str(tb))
         await runtime.execute("SELECT set_config('app.tenant_token',$1,false)", "f" * 64)
         assert len(await runtime.fetch("SELECT thread_id FROM checkpoints")) == 0
-        assert len(await runtime.fetch("SELECT thread_id FROM checkpoints WHERE thread_id=$1", thr_a)) == 0
+        assert (
+            len(await runtime.fetch("SELECT thread_id FROM checkpoints WHERE thread_id=$1", thr_a))
+            == 0
+        )
 
         await runtime.execute("SELECT set_config('app.tenant_id',$1,false)", str(ta))
-        await runtime.execute("SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(str(ta)))
+        await runtime.execute(
+            "SELECT set_config('app.tenant_token',$1,false)", mint_tenant_token(str(ta))
+        )
         rows = await runtime.fetch("SELECT thread_id FROM checkpoints WHERE thread_id=$1", thr_a)
         assert len(rows) == 1
     finally:

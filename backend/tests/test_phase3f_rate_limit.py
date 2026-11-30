@@ -27,7 +27,9 @@ def _restore_real_redis(monkeypatch):
 
 
 async def _client(**headers):
-    return AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver", headers=headers)
+    return AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver", headers=headers
+    )
 
 
 def test_policy_table():

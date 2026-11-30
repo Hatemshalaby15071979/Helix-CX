@@ -48,9 +48,7 @@ async def enqueue_dispatch(
     """
     key = dispatch_key(approval_id, turn_index)
     existing = (
-        await session.execute(
-            select(ResumeDispatch).where(ResumeDispatch.idempotency_key == key)
-        )
+        await session.execute(select(ResumeDispatch).where(ResumeDispatch.idempotency_key == key))
     ).scalar_one_or_none()
     if existing is not None:
         return existing
@@ -99,14 +97,18 @@ async def claim_dispatches(
         ),
     )
     rows = (
-        await session.execute(
-            select(ResumeDispatch)
-            .where(eligible)
-            .order_by(ResumeDispatch.created_at)
-            .limit(limit)
-            .with_for_update(skip_locked=True)
+        (
+            await session.execute(
+                select(ResumeDispatch)
+                .where(eligible)
+                .order_by(ResumeDispatch.created_at)
+                .limit(limit)
+                .with_for_update(skip_locked=True)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for row in rows:
         row.status = DispatchStatus.PROCESSING
         row.worker_id = worker_id
@@ -118,9 +120,7 @@ async def claim_dispatches(
     return rows
 
 
-async def complete_dispatch(
-    session: AsyncSession, dispatch_id, *, worker_id: str
-) -> None:
+async def complete_dispatch(session: AsyncSession, dispatch_id, *, worker_id: str) -> None:
     row = await session.get(ResumeDispatch, dispatch_id)
     # An inline API resume processes the event it just committed without a
     # separate claim; allow completion when unclaimed, otherwise require the
@@ -164,13 +164,17 @@ async def fail_dispatch(
 async def cancel_dispatches_for_approval(session: AsyncSession, approval_id) -> None:
     """Cancel any in-flight dispatch for a rejected/expired approval."""
     rows = (
-        await session.execute(
-            select(ResumeDispatch).where(
-                ResumeDispatch.approval_id == approval_id,
-                ResumeDispatch.status.notin_(DispatchStatus.TERMINAL),
+        (
+            await session.execute(
+                select(ResumeDispatch).where(
+                    ResumeDispatch.approval_id == approval_id,
+                    ResumeDispatch.status.notin_(DispatchStatus.TERMINAL),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for row in rows:
         row.status = DispatchStatus.CANCELLED
         row.updated_at = datetime.now(UTC)
@@ -202,8 +206,9 @@ async def process_dispatch(
             await resume_fn(session, target)
         except Exception as exc:  # noqa: BLE001 - stable code only
             code = type(exc).__name__
-            await fail_dispatch(session, target.id, worker_id=worker_id,
-                                error_code=code, max_attempts=max_attempts)
+            await fail_dispatch(
+                session, target.id, worker_id=worker_id, error_code=code, max_attempts=max_attempts
+            )
             return "failed"
         await complete_dispatch(session, target.id, worker_id=worker_id)
         return "completed"
@@ -224,7 +229,9 @@ async def dispatcher_loop(
                 claimed = await claim_dispatches(session, worker_id=worker_id, limit=5)
                 await session.commit()
             for dispatch in claimed:
-                await process_dispatch(session_factory, dispatch.id, worker_id=worker_id, resume_fn=resume_fn)
+                await process_dispatch(
+                    session_factory, dispatch.id, worker_id=worker_id, resume_fn=resume_fn
+                )
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001 - keep the worker alive

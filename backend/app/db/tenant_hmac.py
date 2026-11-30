@@ -23,9 +23,7 @@ from app.core.config import settings
 
 # Development-only default key (hex, 32 bytes). Public by design; production
 # requires TENANT_CONTEXT_HMAC_SECRET to be set (enforced by config guards).
-DEV_TENANT_CONTEXT_HMAC_SECRET_HEX = hashlib.sha256(
-    b"helix-cx-dev-tenant-context-key"
-).hexdigest()
+DEV_TENANT_CONTEXT_HMAC_SECRET_HEX = hashlib.sha256(b"helix-cx-dev-tenant-context-key").hexdigest()
 
 
 def tenant_hmac_secret() -> bytes:

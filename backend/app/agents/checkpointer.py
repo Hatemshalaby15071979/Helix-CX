@@ -103,8 +103,14 @@ async def validate_runtime_role(connection_url: str) -> dict[str, bool | str]:
     from psycopg.rows import dict_row
 
     dsn = _psycopg_url(connection_url)
-    async with await psycopg.AsyncConnection.connect(dsn, autocommit=True, row_factory=dict_row) as conn:
-        row = await (await conn.execute("SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")).fetchone()
+    async with await psycopg.AsyncConnection.connect(
+        dsn, autocommit=True, row_factory=dict_row
+    ) as conn:
+        row = await (
+            await conn.execute(
+                "SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+            )
+        ).fetchone()
     return dict(row or {})
 
 
@@ -199,7 +205,9 @@ class TenantScopedCheckpointSaver(BaseCheckpointSaver):
 
     def list(self, config, *, filter=None, before=None, limit=None):
         with self._tenant_scope():
-            return self.inner.list(self._validate_config(config), filter=filter, before=before, limit=limit)
+            return self.inner.list(
+                self._validate_config(config), filter=filter, before=before, limit=limit
+            )
 
     def put(self, config, checkpoint, metadata, new_versions):
         with self._tenant_scope():
@@ -207,7 +215,9 @@ class TenantScopedCheckpointSaver(BaseCheckpointSaver):
 
     def put_writes(self, config, writes, task_id, task_path=""):
         with self._tenant_scope():
-            return self.inner.put_writes(self._validate_config(config), writes, task_id, task_path=task_path)
+            return self.inner.put_writes(
+                self._validate_config(config), writes, task_id, task_path=task_path
+            )
 
     async def aget_tuple(self, config):
         with self._tenant_scope():
@@ -215,16 +225,22 @@ class TenantScopedCheckpointSaver(BaseCheckpointSaver):
 
     async def alist(self, config, *, filter=None, before=None, limit=None):
         with self._tenant_scope():
-            async for item in self.inner.alist(self._validate_config(config), filter=filter, before=before, limit=limit):
+            async for item in self.inner.alist(
+                self._validate_config(config), filter=filter, before=before, limit=limit
+            ):
                 yield item
 
     async def aput(self, config, checkpoint, metadata, new_versions):
         with self._tenant_scope():
-            return await self.inner.aput(self._validate_config(config), checkpoint, metadata, new_versions)
+            return await self.inner.aput(
+                self._validate_config(config), checkpoint, metadata, new_versions
+            )
 
     async def aput_writes(self, config, writes, task_id, task_path=""):
         with self._tenant_scope():
-            return await self.inner.aput_writes(self._validate_config(config), writes, task_id, task_path=task_path)
+            return await self.inner.aput_writes(
+                self._validate_config(config), writes, task_id, task_path=task_path
+            )
 
     def get_next_version(self, current, channel):
         return self.inner.get_next_version(current, channel)

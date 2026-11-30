@@ -47,8 +47,10 @@ class TaskLifecycleState(StrEnum):
 
 TERMINAL_LIFECYCLE_STATES = frozenset(
     {
-        TaskLifecycleState.COMPLETED, TaskLifecycleState.PARTIAL,
-        TaskLifecycleState.FAILED, TaskLifecycleState.CANCELLED,
+        TaskLifecycleState.COMPLETED,
+        TaskLifecycleState.PARTIAL,
+        TaskLifecycleState.FAILED,
+        TaskLifecycleState.CANCELLED,
         TaskLifecycleState.EXPIRED,
     }
 )
@@ -121,8 +123,11 @@ class AgentTask(BaseModel):
 
     def is_read_only(self) -> bool:
         """Only READ-oriented specialists may run in parallel."""
-        return self.assigned_agent in {AgentRole.KNOWLEDGE, AgentRole.CRM,
-                                       AgentRole.CUSTOMER_SUPPORT}
+        return self.assigned_agent in {
+            AgentRole.KNOWLEDGE,
+            AgentRole.CRM,
+            AgentRole.CUSTOMER_SUPPORT,
+        }
 
     def signature(self) -> tuple[str, str, str]:
         """Loop-detection key: agent + intent + deterministic input digest."""
@@ -178,7 +183,16 @@ class ArbitrationResult(BaseModel):
 
 
 __all__ = [
-    "AgentRole", "TaskStatus", "AgentErrorCode", "EvidenceRef", "AgentError",
-    "AgentTask", "AgentResult", "SupervisorPlan", "TaskLifecycleState", "TERMINAL_LIFECYCLE_STATES",
-    "FailurePolicy", "ArbitrationResult",
+    "AgentRole",
+    "TaskStatus",
+    "AgentErrorCode",
+    "EvidenceRef",
+    "AgentError",
+    "AgentTask",
+    "AgentResult",
+    "SupervisorPlan",
+    "TaskLifecycleState",
+    "TERMINAL_LIFECYCLE_STATES",
+    "FailurePolicy",
+    "ArbitrationResult",
 ]

@@ -21,10 +21,15 @@ from app.agents.supervisor import classify_intent, detect_language
 
 def _task(tenant_id, requester_id, agent=AgentRole.KNOWLEDGE, *, deps=(), **over):
     data = {
-        "parent_execution_id": uuid.uuid4(), "conversation_id": uuid.uuid4(),
-        "tenant_id": tenant_id, "requester_id": requester_id, "assigned_agent": agent,
-        "intent": "knowledge", "validated_input": {"message": "q"},
-        "approved_capabilities": frozenset(), "depends_on": tuple(deps),
+        "parent_execution_id": uuid.uuid4(),
+        "conversation_id": uuid.uuid4(),
+        "tenant_id": tenant_id,
+        "requester_id": requester_id,
+        "assigned_agent": agent,
+        "intent": "knowledge",
+        "validated_input": {"message": "q"},
+        "approved_capabilities": frozenset(),
+        "depends_on": tuple(deps),
     }
     data.update(over)
     return AgentTask(**data)
@@ -93,8 +98,12 @@ def test_depth_limit_enforced():
     tasks = []
     prev = None
     for i in range(4):
-        task = _task(t, r, agent=AgentRole.CRM if i % 2 else AgentRole.KNOWLEDGE,
-                     deps=(prev,) if prev else ())
+        task = _task(
+            t,
+            r,
+            agent=AgentRole.CRM if i % 2 else AgentRole.KNOWLEDGE,
+            deps=(prev,) if prev else (),
+        )
         tasks.append(task)
         prev = task.task_id
     ok, reason, _ = validate_task_graph(tasks, tenant_id=t, requester_id=r, max_depth=2)
@@ -107,10 +116,22 @@ def test_depth_limit_enforced():
 def test_arbitration_deduplicates_and_keeps_facts_separate():
     chunk = uuid.uuid4()
     ref = EvidenceRef(chunk_id=chunk, document_id=uuid.uuid4(), document_title="p", excerpt="x")
-    r1 = AgentResult(agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed",
-                     evidence_refs=[ref], citation_refs=[chunk], summary="generated A")
-    r2 = AgentResult(agent=AgentRole.CRM, task_id=uuid.uuid4(), status="completed",
-                     evidence_refs=[ref], citation_refs=[chunk], summary="generated B")
+    r1 = AgentResult(
+        agent=AgentRole.KNOWLEDGE,
+        task_id=uuid.uuid4(),
+        status="completed",
+        evidence_refs=[ref],
+        citation_refs=[chunk],
+        summary="generated A",
+    )
+    r2 = AgentResult(
+        agent=AgentRole.CRM,
+        task_id=uuid.uuid4(),
+        status="completed",
+        evidence_refs=[ref],
+        citation_refs=[chunk],
+        summary="generated B",
+    )
     arb = arbitrate([r1, r2], valid_citation_ids={chunk})
     assert len(arb.evidence_refs) == 1
     assert len(arb.citation_refs) == 1
@@ -119,8 +140,13 @@ def test_arbitration_deduplicates_and_keeps_facts_separate():
 
 def test_arbitration_rejects_fabricated_citations():
     fake = uuid.uuid4()
-    r = AgentResult(agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed",
-                    citation_refs=[fake], summary="invented")
+    r = AgentResult(
+        agent=AgentRole.KNOWLEDGE,
+        task_id=uuid.uuid4(),
+        status="completed",
+        citation_refs=[fake],
+        summary="invented",
+    )
     arb = arbitrate([r], valid_citation_ids=set())
     assert arb.citation_refs == []
 
@@ -129,8 +155,12 @@ def test_arbitration_marks_conflicting_evidence():
     doc = uuid.uuid4()
     a = EvidenceRef(chunk_id=uuid.uuid4(), document_id=doc, document_title="p", excerpt="14 days")
     b = EvidenceRef(chunk_id=uuid.uuid4(), document_id=doc, document_title="p", excerpt="30 days")
-    r1 = AgentResult(agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed", evidence_refs=[a])
-    r2 = AgentResult(agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed", evidence_refs=[b])
+    r1 = AgentResult(
+        agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed", evidence_refs=[a]
+    )
+    r2 = AgentResult(
+        agent=AgentRole.KNOWLEDGE, task_id=uuid.uuid4(), status="completed", evidence_refs=[b]
+    )
     arb = arbitrate([r1, r2])
     assert str(doc) in arb.unresolved_conflicts
 
@@ -147,12 +177,18 @@ async def test_required_failure_cancels_dependent(db_session, test_tenant):
     actor = await make_user(db_session, test_tenant, ("manager",))
     ctx = make_context(actor, test_tenant, ("manager",), uuid.uuid4())
     a = _task(ctx.tenant_id, ctx.user_id, agent=AgentRole.KNOWLEDGE)
-    b = _task(ctx.tenant_id, ctx.user_id, agent=AgentRole.CUSTOMER_SUPPORT,
-              deps=(a.task_id,), requires_outputs=(a.task_id,))
+    b = _task(
+        ctx.tenant_id,
+        ctx.user_id,
+        agent=AgentRole.CUSTOMER_SUPPORT,
+        deps=(a.task_id,),
+        requires_outputs=(a.task_id,),
+    )
     with __import__("unittest.mock", fromlist=["patch"]).patch(
         "app.agents.specialists.run_specialist",
         __import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock(
-            side_effect=RuntimeError("provider down")),
+            side_effect=RuntimeError("provider down")
+        ),
     ):
         results, reason, events = await execute_plan(ctx, db_session, [a, b])
     assert reason is None
@@ -173,12 +209,16 @@ async def test_optional_failure_does_not_cancel_siblings(db_session, test_tenant
     with __import__("unittest.mock", fromlist=["patch"]).patch(
         "app.agents.specialists.run_specialist",
         __import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock(
-            side_effect=RuntimeError("provider down")),
+            side_effect=RuntimeError("provider down")
+        ),
     ):
         results, reason, events = await execute_plan(ctx, db_session, [a, b])
     assert not any("cancelled" in e for e in events)
-    assert b.lifecycle_state in {TaskLifecycleState.COMPLETED, TaskLifecycleState.RETRY,
-                                 TaskLifecycleState.FAILED}
+    assert b.lifecycle_state in {
+        TaskLifecycleState.COMPLETED,
+        TaskLifecycleState.RETRY,
+        TaskLifecycleState.FAILED,
+    }
 
 
 # --- Evaluation harness ----------------------------------------------------
@@ -212,6 +252,10 @@ def test_bilingual_corpus_classification():
     assert any(c["language"] == "mixed" for c in corpus)
     for case in corpus:
         assert classify_intent(case["message"]) in {
-            "knowledge", "crm_inquiry", "general_support", "complaint", "combined"
+            "knowledge",
+            "crm_inquiry",
+            "general_support",
+            "complaint",
+            "combined",
         }
         assert detect_language(case["message"]) in {"ar", "en"}

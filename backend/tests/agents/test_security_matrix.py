@@ -41,7 +41,12 @@ def _state(conv, actor, tenant, **overrides):
 async def test_cross_tenant_state_validation_rejected(db_session, test_tenant):
     from app.models import Tenant
 
-    other = Tenant(name="other", domain=f"o-{uuid.uuid4().hex[:8]}.example.com", email=f"o-{uuid.uuid4().hex[:8]}@e.com", is_active=True)
+    other = Tenant(
+        name="other",
+        domain=f"o-{uuid.uuid4().hex[:8]}.example.com",
+        email=f"o-{uuid.uuid4().hex[:8]}@e.com",
+        is_active=True,
+    )
     db_session.add(other)
     await db_session.commit()
     await db_session.refresh(other)
@@ -53,7 +58,14 @@ async def test_cross_tenant_state_validation_rejected(db_session, test_tenant):
     ctx = make_context(actor, test_tenant, ("manager",), conv.id)
 
     with pytest.raises(AgentContextError):
-        validate_state_against_context({"tenant_id": str(other.id), "actor_id": str(actor.id), "conversation_id": str(conv.id)}, ctx)
+        validate_state_against_context(
+            {
+                "tenant_id": str(other.id),
+                "actor_id": str(actor.id),
+                "conversation_id": str(conv.id),
+            },
+            ctx,
+        )
 
 
 @pytest.mark.asyncio
@@ -64,11 +76,26 @@ async def test_execution_config_drops_sensitive_caller_keys(db_session, test_ten
     await db_session.commit()
     await db_session.refresh(conv)
     ctx = make_context(actor, test_tenant, ("agent",), conv.id, turn_index=2)
-    cfg = execution_config(ctx, {"configurable": {"thread_id": "evil", "checkpoint_ns": "evil", "tenant_id": "evil", "actor_id": "evil"}, "metadata": {"x": 1}})
+    cfg = execution_config(
+        ctx,
+        {
+            "configurable": {
+                "thread_id": "evil",
+                "checkpoint_ns": "evil",
+                "tenant_id": "evil",
+                "actor_id": "evil",
+            },
+            "metadata": {"x": 1},
+        },
+    )
     assert cfg["configurable"]["thread_id"] == thread_id_for(test_tenant.id, conv.id, 2)
     assert cfg["configurable"]["checkpoint_ns"] == ""
-    assert "tenant_id" not in cfg["configurable"] or cfg["configurable"].get("tenant_id") == str(test_tenant.id)
-    assert "actor_id" not in cfg["configurable"] or cfg["configurable"].get("actor_id") == str(actor.id)
+    assert "tenant_id" not in cfg["configurable"] or cfg["configurable"].get("tenant_id") == str(
+        test_tenant.id
+    )
+    assert "actor_id" not in cfg["configurable"] or cfg["configurable"].get("actor_id") == str(
+        actor.id
+    )
 
 
 @pytest.mark.asyncio
@@ -103,19 +130,32 @@ async def test_duplicate_approved_execution_is_idempotent(db_session, test_tenan
         await execute_approved(db_session, principal, approval_id=approval.id)
 
     interactions = (
-        await db_session.execute(
-            select(Interaction).where(Interaction.tenant_id == test_tenant.id, Interaction.tool_name == "create_support_case")
+        (
+            await db_session.execute(
+                select(Interaction).where(
+                    Interaction.tenant_id == test_tenant.id,
+                    Interaction.tool_name == "create_support_case",
+                )
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     completed = [i for i in interactions if i.status == "completed"]
     assert len(completed) == 1
+
 
 @pytest.mark.asyncio
 async def test_tenant_scoped_checkpointer_rejects_cross_tenant_thread(db_session, test_tenant):
     from app.agents.checkpointer import TenantScopedCheckpointSaver
     from app.models import Tenant
 
-    other = Tenant(name="other2", domain=f"o2-{uuid.uuid4().hex[:8]}.example.com", email=f"o2-{uuid.uuid4().hex[:8]}@e.com", is_active=True)
+    other = Tenant(
+        name="other2",
+        domain=f"o2-{uuid.uuid4().hex[:8]}.example.com",
+        email=f"o2-{uuid.uuid4().hex[:8]}@e.com",
+        is_active=True,
+    )
     db_session.add(other)
     await db_session.commit()
     await db_session.refresh(other)
@@ -127,7 +167,9 @@ async def test_tenant_scoped_checkpointer_rejects_cross_tenant_thread(db_session
 
     inner = MemorySaver()
     scoped = TenantScopedCheckpointSaver(inner, str(test_tenant.id))
-    bad_config = {"configurable": {"thread_id": f"agent-{other.id}-{conv.id}-t0", "checkpoint_ns": ""}}
+    bad_config = {
+        "configurable": {"thread_id": f"agent-{other.id}-{conv.id}-t0", "checkpoint_ns": ""}
+    }
     with pytest.raises(PermissionError):
         await scoped.aget_tuple(bad_config)
 
@@ -136,6 +178,7 @@ async def test_tenant_scoped_checkpointer_rejects_cross_tenant_thread(db_session
 async def test_tool_error_sanitization_does_not_leak_secret_marker(db_session, test_tenant):
     from app.agents.tool_adapters import run_tool_in_session
     from app.core.deps import Principal
+
     # unknown tool should return stable code, not raw internal text
     agent = await make_user(db_session, test_tenant, ("manager",))
     principal = Principal(user=agent, tenant_id=test_tenant.id, roles=("manager",))

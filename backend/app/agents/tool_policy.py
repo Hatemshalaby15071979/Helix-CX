@@ -110,9 +110,7 @@ def classify_call(
     try:
         spec = get_tool(tool_name)
     except UnknownToolError as exc:
-        return ToolDecision(
-            tool_name=tool_name, lane="rejected", reason=str(exc), spec=None
-        )
+        return ToolDecision(tool_name=tool_name, lane="rejected", reason=str(exc), spec=None)
 
     offending = tuple(sorted((arguments or {}).keys() & SERVER_CONTROLLED_KEYS))
     if offending:

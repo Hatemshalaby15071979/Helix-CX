@@ -100,7 +100,8 @@ def topological_waves(tasks: list[AgentTask]) -> list[list[uuid.UUID]]:
     done: set[uuid.UUID] = set()
     while remaining:
         ready = [
-            tid for tid, task in remaining.items()
+            tid
+            for tid, task in remaining.items()
             if set(task.depends_on) <= done and set(task.requires_outputs) <= done
         ]
         if not ready:
@@ -130,7 +131,9 @@ def build_dependency_plan(
         # Support consumes Knowledge evidence; make the dependency explicit so
         # scheduling cannot run it before evidence exists.
         support.depends_on = tuple(dict.fromkeys(support.depends_on + (knowledge.task_id,)))
-        support.requires_outputs = tuple(dict.fromkeys(support.requires_outputs + (knowledge.task_id,)))
+        support.requires_outputs = tuple(
+            dict.fromkeys(support.requires_outputs + (knowledge.task_id,))
+        )
     if intent == "combined" and support and crm:
         support.depends_on = tuple(dict.fromkeys(support.depends_on + (crm.task_id,)))
         support.requires_outputs = tuple(dict.fromkeys(support.requires_outputs + (crm.task_id,)))
@@ -140,6 +143,10 @@ def build_dependency_plan(
 
 
 __all__ = [
-    "validate_task_graph", "topological_waves", "build_dependency_plan",
-    "MAX_DEPENDENCY_DEPTH", "MAX_PLAN_TASKS", "SUPPORTED_SPECIALISTS",
+    "validate_task_graph",
+    "topological_waves",
+    "build_dependency_plan",
+    "MAX_DEPENDENCY_DEPTH",
+    "MAX_PLAN_TASKS",
+    "SUPPORTED_SPECIALISTS",
 ]

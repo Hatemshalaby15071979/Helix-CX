@@ -55,10 +55,14 @@ class AgentRunResponse(BaseModel):
     result: dict[str, Any] | None = None
 
 
-async def _get_conversation(session: AsyncSession, conversation_id: uuid.UUID, tenant_id: uuid.UUID) -> Conversation:
+async def _get_conversation(
+    session: AsyncSession, conversation_id: uuid.UUID, tenant_id: uuid.UUID
+) -> Conversation:
     row = (
         await session.execute(
-            select(Conversation).where(Conversation.id == conversation_id, Conversation.tenant_id == tenant_id)
+            select(Conversation).where(
+                Conversation.id == conversation_id, Conversation.tenant_id == tenant_id
+            )
         )
     ).scalar_one_or_none()
     if row is None:
@@ -66,7 +70,9 @@ async def _get_conversation(session: AsyncSession, conversation_id: uuid.UUID, t
     return row
 
 
-def _response(thread_id: str, conversation_id: uuid.UUID, turn_index: int, out: dict[str, Any]) -> AgentRunResponse:
+def _response(
+    thread_id: str, conversation_id: uuid.UUID, turn_index: int, out: dict[str, Any]
+) -> AgentRunResponse:
     interrupts = out.get("__interrupt__")
     interrupt_payload = None
     if interrupts:
@@ -99,7 +105,10 @@ async def start_agent_run(
     conversation = await _get_conversation(session, payload.conversation_id, principal.tenant_id)
     manager = get_checkpoint_manager()
     if manager is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Agent checkpointing unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Agent checkpointing unavailable",
+        )
 
     thread_id = thread_id_for(principal.tenant_id, conversation.id, payload.turn_index)
     try:
@@ -137,9 +146,17 @@ async def get_agent_run(
     conversation = await _get_conversation(session, conversation_id, principal.tenant_id)
     manager = get_checkpoint_manager()
     if manager is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Agent checkpointing unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Agent checkpointing unavailable",
+        )
     thread_id = thread_id_for(principal.tenant_id, conversation.id, turn_index)
-    ctx = AgentExecutionContext(principal=principal, conversation_id=conversation.id, execution_thread=thread_id, turn_index=turn_index)
+    ctx = AgentExecutionContext(
+        principal=principal,
+        conversation_id=conversation.id,
+        execution_thread=thread_id,
+        turn_index=turn_index,
+    )
     compiled = await get_compiled_graph(ctx, session, manager.checkpointer)
     snap = await compiled.aget_state(execution_config(ctx))
     values = dict(snap.values or {}) if snap else {}
@@ -160,7 +177,10 @@ async def resume_agent_run(
     conversation = await _get_conversation(session, conversation_id, principal.tenant_id)
     manager = get_checkpoint_manager()
     if manager is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Agent checkpointing unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Agent checkpointing unavailable",
+        )
 
     # 1-6: authenticate/authorize/ownership/expiry/self-approval via trusted services
     approval = await session.get(Approval, payload.approval_id)
@@ -169,19 +189,26 @@ async def resume_agent_run(
     # Durable ownership: reject an approval bound to a different conversation or
     # execution thread. Legacy NULL-bound approvals remain valid.
     if approval.conversation_id is not None and approval.conversation_id != conversation.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Approval belongs to another conversation")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Approval belongs to another conversation"
+        )
     expected_thread = thread_id_for(principal.tenant_id, conversation.id, turn_index)
     if approval.execution_thread is not None and approval.execution_thread != expected_thread:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Approval belongs to another execution")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Approval belongs to another execution"
+        )
 
     # Persist decision before resume (7-8)
     approved = payload.decision == "approved"
     dispatch = None
     from datetime import UTC, datetime
+
     now_dt = datetime.now(UTC)
     if approval.status != "pending":
         if approval.status not in {"approved", "rejected"}:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Approval is {approval.status}")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=f"Approval is {approval.status}"
+            )
     else:
         expires = as_utc(approval.expires_at) if approval.expires_at else None
         if expires is not None and now_dt >= expires:
@@ -189,7 +216,9 @@ async def resume_agent_run(
             await session.commit()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Approval expired")
         if approval.requester_id == principal.user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Self-approval forbidden")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Self-approval forbidden"
+            )
         if not principal.can(Permission.APPROVAL_DECIDE):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not permitted")
         approval.status = "approved" if approved else "rejected"
@@ -275,15 +304,23 @@ async def start_multi_agent_run(
     conversation = await _get_conversation(session, payload.conversation_id, principal.tenant_id)
     manager = get_checkpoint_manager()
     if manager is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Agent checkpointing unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Agent checkpointing unavailable",
+        )
 
     thread_id = thread_id_for(principal.tenant_id, conversation.id, 0)
     ctx = AgentExecutionContext(
-        principal=principal, conversation_id=conversation.id,
-        execution_thread=thread_id, turn_index=0,
+        principal=principal,
+        conversation_id=conversation.id,
+        execution_thread=thread_id,
+        turn_index=0,
     )
     out = await run_multi_agent(
-        ctx, session, payload.message, manager.checkpointer,
+        ctx,
+        session,
+        payload.message,
+        manager.checkpointer,
         proposed_intent=payload.proposed_intent,
     )
     return _response(thread_id, conversation.id, 0, out)

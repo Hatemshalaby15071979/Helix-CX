@@ -96,10 +96,9 @@ async def authenticate_user(
     acc_count: int | None = None
     if ip or email:
         ip_count, acc_count = await record_login_attempt(ip, email)
-    over_limit = (
-        (ip_count or 0) > settings.THROTTLE_IP_MAX_ATTEMPTS
-        or (acc_count or 0) > settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
-    )
+    over_limit = (ip_count or 0) > settings.THROTTLE_IP_MAX_ATTEMPTS or (
+        acc_count or 0
+    ) > settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
 
     async def _blocked() -> ThrottleError:
         emit_security_event(
@@ -129,7 +128,9 @@ async def authenticate_user(
         verify_password(password, DUMMY_HASH)
         if ip:
             await clear_account_throttle(email)
-        emit_security_event(AUTH_FAILURE, ip_address=ip, subject=_email_pseudonym(email), reason="unknown_account")
+        emit_security_event(
+            AUTH_FAILURE, ip_address=ip, subject=_email_pseudonym(email), reason="unknown_account"
+        )
         raise AuthenticationError("incorrect email or password")
 
     if len(candidates) > 1:
@@ -143,14 +144,23 @@ async def authenticate_user(
     if user.locked_until is not None and as_aware(user.locked_until) > now:
         if over_limit:
             raise await _blocked()
-        emit_security_event(ACCOUNT_LOCKOUT, ip_address=ip, subject=_email_pseudonym(email), reason="already_locked")
+        emit_security_event(
+            ACCOUNT_LOCKOUT, ip_address=ip, subject=_email_pseudonym(email), reason="already_locked"
+        )
         raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
     if not user.is_active:
         raise AuthenticationError("incorrect email or password")
 
     if not verify_password(password, user.password_hash):
-        emit_security_event(AUTH_FAILURE, ip_address=ip, subject=_email_pseudonym(email), actor_id=str(user.id), tenant_id=str(user.tenant_id), reason="bad_password")
+        emit_security_event(
+            AUTH_FAILURE,
+            ip_address=ip,
+            subject=_email_pseudonym(email),
+            actor_id=str(user.id),
+            tenant_id=str(user.tenant_id),
+            reason="bad_password",
+        )
         if over_limit:
             raise await _blocked()
 
@@ -185,7 +195,14 @@ async def authenticate_user(
             await session.refresh(user)
             if result.rowcount == 0:
                 raise AuthenticationError("incorrect email or password")
-            emit_security_event(ACCOUNT_LOCKOUT, ip_address=ip, subject=_email_pseudonym(email), actor_id=str(user.id), tenant_id=str(user.tenant_id), reason="max_failed_logins")
+            emit_security_event(
+                ACCOUNT_LOCKOUT,
+                ip_address=ip,
+                subject=_email_pseudonym(email),
+                actor_id=str(user.id),
+                tenant_id=str(user.tenant_id),
+                reason="max_failed_logins",
+            )
             raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
         result = await session.execute(
@@ -214,5 +231,11 @@ async def authenticate_user(
 
     # Return refreshed user
     await session.refresh(user)
-    emit_security_event(AUTH_SUCCESS, ip_address=ip, actor_id=str(user.id), tenant_id=str(user.tenant_id), subject=_email_pseudonym(email))
+    emit_security_event(
+        AUTH_SUCCESS,
+        ip_address=ip,
+        actor_id=str(user.id),
+        tenant_id=str(user.tenant_id),
+        subject=_email_pseudonym(email),
+    )
     return user

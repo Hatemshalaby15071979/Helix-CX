@@ -39,17 +39,44 @@ DB_OPERATIONS = Histogram(
     buckets=(0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5),
     registry=REGISTRY,
 )
-DB_ERRORS = Counter("db_connection_errors_total", "Database errors", ["operation"], registry=REGISTRY)
-DB_POOL_UTILIZATION = Gauge("db_pool_utilization", "Database pool utilization (0..1)", ["pool"], registry=REGISTRY)
+DB_ERRORS = Counter(
+    "db_connection_errors_total", "Database errors", ["operation"], registry=REGISTRY
+)
+DB_POOL_UTILIZATION = Gauge(
+    "db_pool_utilization", "Database pool utilization (0..1)", ["pool"], registry=REGISTRY
+)
 
-REDIS_FAILURES = Counter("redis_connection_failures_total", "Redis connection failures", ["operation"], registry=REGISTRY)
-RATE_LIMIT_EVENTS = Counter("rate_limit_events_total", "Rate limit decisions", ["scope", "decision"], registry=REGISTRY)
-LOGIN_THROTTLE_EVENTS = Counter("login_throttle_events_total", "Login throttle events", ["event"], registry=REGISTRY)
-CIRCUIT_STATE = Gauge("circuit_breaker_state", "Circuit breaker state (0 closed,1 open,2 half-open)", ["provider"], registry=REGISTRY)
-CIRCUIT_TRANSITIONS = Counter("circuit_breaker_transitions_total", "Circuit breaker transitions", ["provider", "state"], registry=REGISTRY)
-CIRCUIT_REJECTIONS = Counter("circuit_breaker_rejections_total", "Calls rejected by open circuit", ["provider"], registry=REGISTRY)
+REDIS_FAILURES = Counter(
+    "redis_connection_failures_total", "Redis connection failures", ["operation"], registry=REGISTRY
+)
+RATE_LIMIT_EVENTS = Counter(
+    "rate_limit_events_total", "Rate limit decisions", ["scope", "decision"], registry=REGISTRY
+)
+LOGIN_THROTTLE_EVENTS = Counter(
+    "login_throttle_events_total", "Login throttle events", ["event"], registry=REGISTRY
+)
+CIRCUIT_STATE = Gauge(
+    "circuit_breaker_state",
+    "Circuit breaker state (0 closed,1 open,2 half-open)",
+    ["provider"],
+    registry=REGISTRY,
+)
+CIRCUIT_TRANSITIONS = Counter(
+    "circuit_breaker_transitions_total",
+    "Circuit breaker transitions",
+    ["provider", "state"],
+    registry=REGISTRY,
+)
+CIRCUIT_REJECTIONS = Counter(
+    "circuit_breaker_rejections_total",
+    "Calls rejected by open circuit",
+    ["provider"],
+    registry=REGISTRY,
+)
 
-BACKGROUND_TASKS = Counter("background_tasks_total", "Background tasks", ["outcome"], registry=REGISTRY)
+BACKGROUND_TASKS = Counter(
+    "background_tasks_total", "Background tasks", ["outcome"], registry=REGISTRY
+)
 PROVIDER_LATENCY = Histogram(
     "external_provider_duration_seconds",
     "External provider latency",
@@ -57,7 +84,12 @@ PROVIDER_LATENCY = Histogram(
     buckets=(0.01, 0.05, 0.1, 0.5, 1, 5, 10, 30),
     registry=REGISTRY,
 )
-PROVIDER_ERRORS = Counter("external_provider_errors_total", "External provider errors", ["provider", "operation"], registry=REGISTRY)
+PROVIDER_ERRORS = Counter(
+    "external_provider_errors_total",
+    "External provider errors",
+    ["provider", "operation"],
+    registry=REGISTRY,
+)
 EMBEDDING_LATENCY = Histogram(
     "embedding_duration_seconds",
     "Embedding generation latency",
@@ -105,7 +137,7 @@ def record_circuit_rejection(provider: str) -> None:
 
 
 def record_rate_limit(scope: str, decision: str) -> None:
-    """ decision in {allowed, limited, error} (no identities). """
+    """decision in {allowed, limited, error} (no identities)."""
     RATE_LIMIT_EVENTS.labels(scope=scope, decision=decision).inc()
 
 
@@ -228,6 +260,10 @@ def route_class(path: str) -> str:
         return "auth"
     if path.startswith("/api/v1"):
         return "api"
-    if path in {"/", "/login", "/logout", "/customers", "/knowledge", "/tools"} or path.startswith("/customers/") or path.startswith("/knowledge/"):
+    if (
+        path in {"/", "/login", "/logout", "/customers", "/knowledge", "/tools"}
+        or path.startswith("/customers/")
+        or path.startswith("/knowledge/")
+    ):
         return "web"
     return "other"

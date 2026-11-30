@@ -66,9 +66,7 @@ class Approval(Base):
     # belongs to. NULL is allowed for legacy / non-agent approvals so existing
     # records remain valid; when present, values are immutable and checked on
     # resume and execution.
-    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True
-    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     execution_thread: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Requester info

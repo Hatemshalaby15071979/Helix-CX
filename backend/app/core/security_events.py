@@ -72,7 +72,11 @@ def emit_security_event(
     sev = severity or _DEFAULT_SEVERITY.get(event, SEV_INFO)
     clean = sanitize(fields)
     extra_fields = {k: v for k, v in clean.items() if v is not None}
-    level = logging.INFO if sev == SEV_INFO else (logging.WARNING if sev in (SEV_WARNING,) else logging.ERROR)
+    level = (
+        logging.INFO
+        if sev == SEV_INFO
+        else (logging.WARNING if sev in (SEV_WARNING,) else logging.ERROR)
+    )
     _log.log(
         level,
         event,

@@ -357,8 +357,12 @@ def assess_answerability(
     # Arabic question over English evidence both lose lexical overlap, so both
     # need the calibrated vector floor instead of the coverage rule. A "mixed"
     # chunk contains the query language and is therefore not cross-lingual.
-    cross_lingual = bool(evidence_languages) and query_language in {"ar", "en"} and all(
-        language != query_language and language != "mixed" for language in evidence_languages
+    cross_lingual = (
+        bool(evidence_languages)
+        and query_language in {"ar", "en"}
+        and all(
+            language != query_language and language != "mixed" for language in evidence_languages
+        )
     )
     lexical_hits = sum(1 for chunk in usable if chunk.lexical_score > 0)
 

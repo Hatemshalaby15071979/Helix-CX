@@ -54,6 +54,7 @@ async def env():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     import asyncpg
+
     c = await asyncpg.connect(URL.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5)
     try:
         ok = await c.fetchval(
@@ -86,8 +87,9 @@ async def env():
 
 
 def _auth(user, role):
-    token = create_access_token(user_id=user.id, tenant_id=user.tenant_id,
-                                token_version=user.token_version, roles=[role])
+    token = create_access_token(
+        user_id=user.id, tenant_id=user.tenant_id, token_version=user.token_version, roles=[role]
+    )
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -96,26 +98,48 @@ async def test_live_pg_http_approval_happy_path(env):
     """Authenticated HTTP approval resumes a real PG-checkpointed graph once."""
     http, maker, manager = env["http"], env["maker"], env["manager"]
     async with maker() as s:
-        role_agent = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
-        role_sup = (await s.execute(select(Role).where(Role.name == "supervisor"))).scalar_one_or_none()
+        role_agent = (
+            await s.execute(select(Role).where(Role.name == "manager"))
+        ).scalar_one_or_none()
+        role_sup = (
+            await s.execute(select(Role).where(Role.name == "supervisor"))
+        ).scalar_one_or_none()
         if role_agent is None:
-            role_agent = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role_agent = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role_agent)
         if role_sup is None:
-            role_sup = Role(name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role_sup = Role(
+                name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role_sup)
         await s.flush()
         t = Tenant(name="live", domain=f"live-{uuid.uuid4().hex[:8]}.example")
         s.add(t)
         await s.flush()
-        requester = User(email=f"req-{uuid.uuid4().hex[:8]}@e.com", full_name="req",
-                         password_hash=get_password_hash("pw"), tenant_id=t.id, is_active=True)
-        approver = User(email=f"app-{uuid.uuid4().hex[:8]}@e.com", full_name="app",
-                        password_hash=get_password_hash("pw"), tenant_id=t.id, is_active=True)
+        requester = User(
+            email=f"req-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="req",
+            password_hash=get_password_hash("pw"),
+            tenant_id=t.id,
+            is_active=True,
+        )
+        approver = User(
+            email=f"app-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="app",
+            password_hash=get_password_hash("pw"),
+            tenant_id=t.id,
+            is_active=True,
+        )
         s.add_all([requester, approver])
         await s.flush()
-        s.add_all([UserRole(user_id=requester.id, role_id=role_agent.id),
-                   UserRole(user_id=approver.id, role_id=role_sup.id)])
+        s.add_all(
+            [
+                UserRole(user_id=requester.id, role_id=role_agent.id),
+                UserRole(user_id=approver.id, role_id=role_sup.id),
+            ]
+        )
         conv = Conversation(tenant_id=t.id, channel="chat", language="ar")
         s.add(conv)
         await s.flush()
@@ -129,37 +153,61 @@ async def test_live_pg_http_approval_happy_path(env):
 
     # Pause a graph on the live PG checkpointer using a deterministic proposal.
     state = {
-        "conversation_id": str(conv_id), "tenant_id": str(tenant_id),
-        "actor_id": str(req_id), "user_message": "طلب استرجاع", "user_language": "ar",
-        "turn_count": 0, "max_turns": 10,
-        "llm_tool_proposal": [{"name": "create_support_case", "arguments": {
-            "customer_id": str(customer_id), "subject": "استرجاع", "description": "تفاصيل الطلب"}}],
+        "conversation_id": str(conv_id),
+        "tenant_id": str(tenant_id),
+        "actor_id": str(req_id),
+        "user_message": "طلب استرجاع",
+        "user_language": "ar",
+        "turn_count": 0,
+        "max_turns": 10,
+        "llm_tool_proposal": [
+            {
+                "name": "create_support_case",
+                "arguments": {
+                    "customer_id": str(customer_id),
+                    "subject": "استرجاع",
+                    "description": "تفاصيل الطلب",
+                },
+            }
+        ],
     }
     ctx = AgentExecutionContext(
-        principal=principal, conversation_id=conv_id,
-        execution_thread=thread_id_for(tenant_id, conv_id, 0), turn_index=0,
+        principal=principal,
+        conversation_id=conv_id,
+        execution_thread=thread_id_for(tenant_id, conv_id, 0),
+        turn_index=0,
         initial_input=state,
     )
     config = execution_config(ctx)
     async with maker() as graph_session:
-        compiled = build_agent_graph(ctx, session=graph_session).compile(checkpointer=manager.checkpointer)
-        with patch.object(chat_module, "OllamaChatClient") as chat_cls, \
-             patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls:
+        compiled = build_agent_graph(ctx, session=graph_session).compile(
+            checkpointer=manager.checkpointer
+        )
+        with (
+            patch.object(chat_module, "OllamaChatClient") as chat_cls,
+            patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls,
+        ):
             chat_cls.return_value.generate = AsyncMock(return_value="بانتظار الموافقة")
-            emb_cls.return_value.embed = AsyncMock(return_value=__import__(
-                "app.services.embeddings", fromlist=["EmbeddingResult"]
-            ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768))
+            emb_cls.return_value.embed = AsyncMock(
+                return_value=__import__(
+                    "app.services.embeddings", fromlist=["EmbeddingResult"]
+                ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768)
+            )
             first = await compiled.ainvoke(state, config=config)
     assert first.get("__interrupt__")
     approval_id = (first.get("pending_approvals") or [])[0]["approval_id"]
 
     # Authenticated HTTP approval + trusted resume.
-    with patch.object(chat_module, "OllamaChatClient") as chat_cls, \
-         patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls:
+    with (
+        patch.object(chat_module, "OllamaChatClient") as chat_cls,
+        patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls,
+    ):
         chat_cls.return_value.generate = AsyncMock(return_value="تم التنفيذ")
-        emb_cls.return_value.embed = AsyncMock(return_value=__import__(
-            "app.services.embeddings", fromlist=["EmbeddingResult"]
-        ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768))
+        emb_cls.return_value.embed = AsyncMock(
+            return_value=__import__(
+                "app.services.embeddings", fromlist=["EmbeddingResult"]
+            ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768)
+        )
         r = await http.post(
             f"/api/v1/agents/runs/{conv_id}/0/resume",
             json={"approval_id": approval_id, "decision": "approved"},
@@ -168,16 +216,26 @@ async def test_live_pg_http_approval_happy_path(env):
     assert r.status_code == 200, r.text
 
     async with maker() as s:
-        approval = (await s.execute(select(Approval).where(Approval.id == uuid.UUID(approval_id)))).scalar_one()
+        approval = (
+            await s.execute(select(Approval).where(Approval.id == uuid.UUID(approval_id)))
+        ).scalar_one()
         assert approval.status == "approved"
         assert approval.executed_at is not None
-        interactions = (await s.execute(
-            select(Interaction).where(Interaction.approval_id == approval.id, Interaction.status == "completed")
-        )).scalars().all()
+        interactions = (
+            (
+                await s.execute(
+                    select(Interaction).where(
+                        Interaction.approval_id == approval.id, Interaction.status == "completed"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
         assert len(interactions) == 1
-        dispatch = (await s.execute(
-            select(ResumeDispatch).where(ResumeDispatch.approval_id == approval.id)
-        )).scalar_one()
+        dispatch = (
+            await s.execute(select(ResumeDispatch).where(ResumeDispatch.approval_id == approval.id))
+        ).scalar_one()
         assert dispatch.status == "completed"
 
 
@@ -186,26 +244,48 @@ async def test_live_pg_http_rejection_cancels_and_never_executes(env):
     """Authenticated rejection reaches a terminal state and never runs WRITE."""
     http, maker, manager = env["http"], env["maker"], env["manager"]
     async with maker() as s:
-        role_agent = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
-        role_sup = (await s.execute(select(Role).where(Role.name == "supervisor"))).scalar_one_or_none()
+        role_agent = (
+            await s.execute(select(Role).where(Role.name == "manager"))
+        ).scalar_one_or_none()
+        role_sup = (
+            await s.execute(select(Role).where(Role.name == "supervisor"))
+        ).scalar_one_or_none()
         if role_agent is None:
-            role_agent = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role_agent = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role_agent)
         if role_sup is None:
-            role_sup = Role(name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role_sup = Role(
+                name="supervisor", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role_sup)
         await s.flush()
         t = Tenant(name="reject", domain=f"rej-{uuid.uuid4().hex[:8]}.example")
         s.add(t)
         await s.flush()
-        requester = User(email=f"r-{uuid.uuid4().hex[:8]}@e.com", full_name="r",
-                         password_hash=get_password_hash("pw"), tenant_id=t.id, is_active=True)
-        approver = User(email=f"a-{uuid.uuid4().hex[:8]}@e.com", full_name="a",
-                        password_hash=get_password_hash("pw"), tenant_id=t.id, is_active=True)
+        requester = User(
+            email=f"r-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="r",
+            password_hash=get_password_hash("pw"),
+            tenant_id=t.id,
+            is_active=True,
+        )
+        approver = User(
+            email=f"a-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="a",
+            password_hash=get_password_hash("pw"),
+            tenant_id=t.id,
+            is_active=True,
+        )
         s.add_all([requester, approver])
         await s.flush()
-        s.add_all([UserRole(user_id=requester.id, role_id=role_agent.id),
-                   UserRole(user_id=approver.id, role_id=role_sup.id)])
+        s.add_all(
+            [
+                UserRole(user_id=requester.id, role_id=role_agent.id),
+                UserRole(user_id=approver.id, role_id=role_sup.id),
+            ]
+        )
         conv = Conversation(tenant_id=t.id, channel="chat", language="ar")
         s.add(conv)
         await s.flush()
@@ -218,36 +298,61 @@ async def test_live_pg_http_rejection_cancels_and_never_executes(env):
         principal = Principal(user=requester, tenant_id=t.id, roles=("manager",))
 
     state = {
-        "conversation_id": str(conv_id), "tenant_id": str(tenant_id),
-        "actor_id": str(req_id), "user_message": "طلب استرجاع", "user_language": "ar",
-        "turn_count": 0, "max_turns": 10,
-        "llm_tool_proposal": [{"name": "create_support_case", "arguments": {
-            "customer_id": str(customer_id), "subject": "استرجاع", "description": "تفاصيل الطلب"}}],
+        "conversation_id": str(conv_id),
+        "tenant_id": str(tenant_id),
+        "actor_id": str(req_id),
+        "user_message": "طلب استرجاع",
+        "user_language": "ar",
+        "turn_count": 0,
+        "max_turns": 10,
+        "llm_tool_proposal": [
+            {
+                "name": "create_support_case",
+                "arguments": {
+                    "customer_id": str(customer_id),
+                    "subject": "استرجاع",
+                    "description": "تفاصيل الطلب",
+                },
+            }
+        ],
     }
     ctx = AgentExecutionContext(
-        principal=principal, conversation_id=conv_id,
-        execution_thread=thread_id_for(tenant_id, conv_id, 0), turn_index=0, initial_input=state,
+        principal=principal,
+        conversation_id=conv_id,
+        execution_thread=thread_id_for(tenant_id, conv_id, 0),
+        turn_index=0,
+        initial_input=state,
     )
     config = execution_config(ctx)
     async with maker() as graph_session:
-        compiled = build_agent_graph(ctx, session=graph_session).compile(checkpointer=manager.checkpointer)
-        with patch.object(chat_module, "OllamaChatClient") as chat_cls, \
-             patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls:
+        compiled = build_agent_graph(ctx, session=graph_session).compile(
+            checkpointer=manager.checkpointer
+        )
+        with (
+            patch.object(chat_module, "OllamaChatClient") as chat_cls,
+            patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls,
+        ):
             chat_cls.return_value.generate = AsyncMock(return_value="بانتظار الموافقة")
-            emb_cls.return_value.embed = AsyncMock(return_value=__import__(
-                "app.services.embeddings", fromlist=["EmbeddingResult"]
-            ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768))
+            emb_cls.return_value.embed = AsyncMock(
+                return_value=__import__(
+                    "app.services.embeddings", fromlist=["EmbeddingResult"]
+                ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768)
+            )
             first = await compiled.ainvoke(state, config=config)
     assert first.get("__interrupt__")
     approval_id = (first.get("pending_approvals") or [])[0]["approval_id"]
 
     # Reject through the real HTTP endpoint.
-    with patch.object(chat_module, "OllamaChatClient") as chat_cls, \
-         patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls:
+    with (
+        patch.object(chat_module, "OllamaChatClient") as chat_cls,
+        patch("app.services.embeddings.OllamaEmbeddingClient") as emb_cls,
+    ):
         chat_cls.return_value.generate = AsyncMock(return_value="مرفوض")
-        emb_cls.return_value.embed = AsyncMock(return_value=__import__(
-            "app.services.embeddings", fromlist=["EmbeddingResult"]
-        ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768))
+        emb_cls.return_value.embed = AsyncMock(
+            return_value=__import__(
+                "app.services.embeddings", fromlist=["EmbeddingResult"]
+            ).EmbeddingResult(vectors=[[0.0] * 768], model="test", dimensions=768)
+        )
         r = await http.post(
             f"/api/v1/agents/runs/{conv_id}/0/resume",
             json={"approval_id": approval_id, "decision": "rejected"},
@@ -263,14 +368,24 @@ async def test_live_pg_http_rejection_cancels_and_never_executes(env):
         assert r2.status_code == 200, r2.text
 
     async with maker() as s:
-        approval = (await s.execute(select(Approval).where(Approval.id == uuid.UUID(approval_id)))).scalar_one()
+        approval = (
+            await s.execute(select(Approval).where(Approval.id == uuid.UUID(approval_id)))
+        ).scalar_one()
         assert approval.status == "rejected"
         assert approval.executed_at is None
-        interactions = (await s.execute(
-            select(Interaction).where(Interaction.approval_id == approval.id)
-        )).scalars().all()
+        interactions = (
+            (await s.execute(select(Interaction).where(Interaction.approval_id == approval.id)))
+            .scalars()
+            .all()
+        )
         assert not [i for i in interactions if i.status == "completed"]
-        dispatches = (await s.execute(
-            select(ResumeDispatch).where(ResumeDispatch.approval_id == approval.id)
-        )).scalars().all()
+        dispatches = (
+            (
+                await s.execute(
+                    select(ResumeDispatch).where(ResumeDispatch.approval_id == approval.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
         assert not [d for d in dispatches if d.status in {"pending", "processing"}]

@@ -30,6 +30,7 @@ def fakeredis_client():
     Function-scoped to ensure test isolation.
     """
     import fakeredis.aioredis
+
     return fakeredis.aioredis.FakeRedis(decode_responses=True)
 
 
@@ -60,11 +61,14 @@ def override_redis_for_tests(fakeredis_client, monkeypatch):
 
     # Also patch settings to use fail_open policy for tests (so Redis errors don't block)
     import app.core.config as config_module
+
     original_policy = config_module.settings.THROTTLE_REDIS_FAILURE_POLICY
     monkeypatch.setattr(config_module.settings, "THROTTLE_REDIS_FAILURE_POLICY", "fail_open")
 
     # Set a test secret for HMAC
-    monkeypatch.setattr(config_module.settings, "THROTTLE_ACCOUNT_KEY_SECRET", "test-secret-for-hmac")
+    monkeypatch.setattr(
+        config_module.settings, "THROTTLE_ACCOUNT_KEY_SECRET", "test-secret-for-hmac"
+    )
 
     yield
 

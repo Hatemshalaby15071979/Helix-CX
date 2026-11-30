@@ -56,9 +56,7 @@ class Settings(BaseSettings):
     # that is actually pulled in this deployment (qwen3.5, 9B, Arabic-capable,
     # 768-dim compatible with the embedding side's context). Verified against
     # the running provider on 2026-11-27.
-    CHAT_MODEL: str = Field(
-        default="qwen3.5:9b-heretic", description="Chat model name"
-    )
+    CHAT_MODEL: str = Field(default="qwen3.5:9b-heretic", description="Chat model name")
     CHAT_PROBE_ON_STARTUP: bool = Field(
         default=True,
         description="Verify the chat model is present on the provider at startup",
@@ -141,8 +139,7 @@ class Settings(BaseSettings):
     THROTTLE_REDIS_FAILURE_POLICY: str = Field(
         default="fail_closed",
         description=(
-            "Behavior when Redis is unavailable: 'fail_closed' (deny) or "
-            "'fail_open' (allow)"
+            "Behavior when Redis is unavailable: 'fail_closed' (deny) or 'fail_open' (allow)"
         ),
     )
 
@@ -178,38 +175,60 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
     ]
 
-
     # ---- Phase 3F: observability & resilience ----
     # Metrics
     METRICS_ENABLED: bool = Field(default=True, description="Expose /metrics endpoint")
     METRICS_REQUIRE_AUTH: bool = Field(default=True, description="Require token for /metrics")
-    METRICS_AUTH_TOKEN: str = Field(default="", description="Token guarding /metrics when auth required")
+    METRICS_AUTH_TOKEN: str = Field(
+        default="", description="Token guarding /metrics when auth required"
+    )
 
     # General-purpose API rate limiting (separate from Phase 3B login throttle)
-    API_RATE_LIMIT_ENABLED: bool = Field(default=False, description="Enable Redis-backed API rate limiting (set true in production with Redis)")
-    API_RATE_LIMIT_FAILURE_POLICY: str = Field(default="fail_closed", description="fail_closed or fail_open")
-    API_RATE_LIMIT_DEFAULT_RPM: int = Field(default=300, description="Requests per minute per client")
-    API_RATE_LIMIT_USER_RPM: int = Field(default=600, description="Requests per minute per authenticated user")
-    API_RATE_LIMIT_TENANT_RPM: int = Field(default=1200, description="Requests per minute per tenant")
+    API_RATE_LIMIT_ENABLED: bool = Field(
+        default=False,
+        description="Enable Redis-backed API rate limiting (set true in production with Redis)",
+    )
+    API_RATE_LIMIT_FAILURE_POLICY: str = Field(
+        default="fail_closed", description="fail_closed or fail_open"
+    )
+    API_RATE_LIMIT_DEFAULT_RPM: int = Field(
+        default=300, description="Requests per minute per client"
+    )
+    API_RATE_LIMIT_USER_RPM: int = Field(
+        default=600, description="Requests per minute per authenticated user"
+    )
+    API_RATE_LIMIT_TENANT_RPM: int = Field(
+        default=1200, description="Requests per minute per tenant"
+    )
     API_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, description="Rate limit window")
 
     # Circuit breakers
-    CIRCUIT_BREAKER_ENABLED: bool = Field(default=False, description="Enable circuit breakers for external providers")
+    CIRCUIT_BREAKER_ENABLED: bool = Field(
+        default=False, description="Enable circuit breakers for external providers"
+    )
     CIRCUIT_BREAKER_FAILURE_THRESHOLD: int = Field(default=5, description="Failures before opening")
-    CIRCUIT_BREAKER_RECOVERY_TIMEOUT: float = Field(default=30.0, description="Seconds before half-open")
+    CIRCUIT_BREAKER_RECOVERY_TIMEOUT: float = Field(
+        default=30.0, description="Seconds before half-open"
+    )
     CIRCUIT_BREAKER_HALF_OPEN_MAX_CALLS: int = Field(default=1, description="Half-open probe limit")
     CIRCUIT_BREAKER_RETRY_MAX_ATTEMPTS: int = Field(default=3, description="Bounded retry attempts")
-    CIRCUIT_BREAKER_RETRY_BASE_DELAY: float = Field(default=0.25, description="Retry base delay seconds")
+    CIRCUIT_BREAKER_RETRY_BASE_DELAY: float = Field(
+        default=0.25, description="Retry base delay seconds"
+    )
 
     # OpenTelemetry tracing (disabled by default; external collector at deploy)
     OTEL_ENABLED: bool = Field(default=False, description="Enable OpenTelemetry tracing")
     OTEL_SERVICE_NAME: str = Field(default="aiccp-backend", description="OTel service name")
-    OTLP_ENDPOINT: str = Field(default="", description="OTLP HTTP endpoint (no hardcoded collector)")
+    OTLP_ENDPOINT: str = Field(
+        default="", description="OTLP HTTP endpoint (no hardcoded collector)"
+    )
     OTEL_EXPORTER_OTLP_PROTOCOL: str = Field(default="http/protobuf", description="OTLP protocol")
     OTEL_TRACES_SAMPLER: str = Field(default="parentbased_traceidratio", description="Sampler name")
     OTEL_TRACES_SAMPLER_ARG: str = Field(default="1.0", description="Sampler argument")
     OTEL_EXPORT_TIMEOUT_MS: int = Field(default=10000, description="OTLP export timeout ms")
-    OTEL_EXPORTER_OTLP_HEADERS: str = Field(default="", description="Optional OTLP auth headers (secret)")
+    OTEL_EXPORTER_OTLP_HEADERS: str = Field(
+        default="", description="Optional OTLP auth headers (secret)"
+    )
 
     # CSP nonce
     CSP_NONCE_ENABLED: bool = Field(default=True, description="Nonce-based CSP for HTML responses")
@@ -224,10 +243,18 @@ class Settings(BaseSettings):
 
     # ---- Phase 5: real-time voice ----
     VOICE_ENABLED: bool = Field(default=False, description="Enable voice endpoints")
-    VOICE_STT_PROVIDER: str = Field(default="disabled", description="STT provider id (disabled by default)")
-    VOICE_TTS_PROVIDER: str = Field(default="disabled", description="TTS provider id (disabled by default)")
-    VOICE_STT_URL: str = Field(default="", description="STT provider endpoint (no hardcoded credentials)")
-    VOICE_TTS_URL: str = Field(default="", description="TTS provider endpoint (no hardcoded credentials)")
+    VOICE_STT_PROVIDER: str = Field(
+        default="disabled", description="STT provider id (disabled by default)"
+    )
+    VOICE_TTS_PROVIDER: str = Field(
+        default="disabled", description="TTS provider id (disabled by default)"
+    )
+    VOICE_STT_URL: str = Field(
+        default="", description="STT provider endpoint (no hardcoded credentials)"
+    )
+    VOICE_TTS_URL: str = Field(
+        default="", description="TTS provider endpoint (no hardcoded credentials)"
+    )
     VOICE_STT_MODEL: str = Field(default="", description="STT model identifier")
     VOICE_TTS_MODEL: str = Field(default="", description="TTS model identifier")
     VOICE_TTS_VOICE: str = Field(default="", description="Validated TTS voice identifier")
@@ -237,11 +264,17 @@ class Settings(BaseSettings):
     VOICE_NO_SPEECH_TIMEOUT_SECONDS: int = Field(default=10, ge=3, le=60)
     VOICE_IDLE_TIMEOUT_SECONDS: int = Field(default=300, ge=30, le=3600)
     VOICE_SESSION_TIMEOUT_SECONDS: int = Field(default=1800, ge=60, le=14400)
-    VOICE_TICKET_TTL_SECONDS: int = Field(default=30, ge=5, le=120, description="Short-lived voice WebSocket ticket TTL")
-    VOICE_STORE_AUDIO: bool = Field(default=False, description="Raw audio storage is off by default")
+    VOICE_TICKET_TTL_SECONDS: int = Field(
+        default=30, ge=5, le=120, description="Short-lived voice WebSocket ticket TTL"
+    )
+    VOICE_STORE_AUDIO: bool = Field(
+        default=False, description="Raw audio storage is off by default"
+    )
     VOICE_TRANSCRIPT_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
     VOICE_DATA_REGION: str = Field(default="", description="Operator-declared processing region")
-    VOICE_PROVIDER_RETENTION_POLICY: str = Field(default="", description="Operator-approved provider retention policy")
+    VOICE_PROVIDER_RETENTION_POLICY: str = Field(
+        default="", description="Operator-approved provider retention policy"
+    )
 
     @property
     def is_production(self) -> bool:
@@ -326,11 +359,18 @@ class Settings(BaseSettings):
         # Voice must not be enabled in production with disabled providers or
         # without an explicit data-handling policy.
         if self.VOICE_ENABLED:
-            if self.VOICE_STT_PROVIDER in {"", "disabled"} or self.VOICE_TTS_PROVIDER in {"", "disabled"}:
+            if self.VOICE_STT_PROVIDER in {"", "disabled"} or self.VOICE_TTS_PROVIDER in {
+                "",
+                "disabled",
+            }:
                 raise ValueError("VOICE_ENABLED requires configured STT and TTS providers")
             if not self.VOICE_DATA_REGION or not self.VOICE_PROVIDER_RETENTION_POLICY:
-                raise ValueError("VOICE_ENABLED requires VOICE_DATA_REGION and VOICE_PROVIDER_RETENTION_POLICY")
-            if not self.VOICE_STT_URL.startswith("https://") or not self.VOICE_TTS_URL.startswith("https://"):
+                raise ValueError(
+                    "VOICE_ENABLED requires VOICE_DATA_REGION and VOICE_PROVIDER_RETENTION_POLICY"
+                )
+            if not self.VOICE_STT_URL.startswith("https://") or not self.VOICE_TTS_URL.startswith(
+                "https://"
+            ):
                 raise ValueError("production voice providers must use HTTPS endpoints")
 
         # A localhost Redis URL cannot serve a networked deployment; it points
@@ -354,7 +394,9 @@ class Settings(BaseSettings):
         # localhost + postgres:postgres development default is NOT acceptable.
         db_url = self.DATABASE_URL.strip()
         if not db_url:
-            raise ValueError("DATABASE_URL must be set in production; no usable default is provided")
+            raise ValueError(
+                "DATABASE_URL must be set in production; no usable default is provided"
+            )
         if db_url == _DEFAULT_DATABASE_URL or "postgres:postgres@" in db_url:
             raise ValueError(
                 "DATABASE_URL uses a placeholder/default credential in production; "

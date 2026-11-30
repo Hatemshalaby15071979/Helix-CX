@@ -31,7 +31,13 @@ async def test_pg_migrations_rls_and_verifier():
     try:
         head = await conn.fetchval("SELECT version_num FROM alembic_version")
         assert head == "a1b2c3d4e5f6", head
-        for table in ("checkpoints", "resume_dispatches", "voice_sessions", "voice_connection_tickets", "approvals"):
+        for table in (
+            "checkpoints",
+            "resume_dispatches",
+            "voice_sessions",
+            "voice_connection_tickets",
+            "approvals",
+        ):
             row = await conn.fetchrow(
                 "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname=$1", table
             )
@@ -129,14 +135,21 @@ async def test_voice_ticket_lifecycle_on_real_pg():
     async with maker() as s:
         role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
         if role is None:
-            role = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            role = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(role)
             await s.flush()
         t = Tenant(name="infra", domain=f"i-{uuid.uuid4().hex[:8]}.example")
         s.add(t)
         await s.flush()
-        u = User(email=f"i-{uuid.uuid4().hex[:8]}@e.com", full_name="I",
-                 password_hash="x", tenant_id=t.id, is_active=True)
+        u = User(
+            email=f"i-{uuid.uuid4().hex[:8]}@e.com",
+            full_name="I",
+            password_hash="x",
+            tenant_id=t.id,
+            is_active=True,
+        )
         s.add(u)
         await s.flush()
         s.add(UserRole(user_id=u.id, role_id=role.id))

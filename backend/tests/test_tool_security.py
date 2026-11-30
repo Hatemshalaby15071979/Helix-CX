@@ -30,6 +30,7 @@ from tests.fakes import DeterministicEmbedder
 @pytest.fixture
 def ctx(principal) -> ToolContext:
     from unittest.mock import AsyncMock, MagicMock
+
     session = MagicMock()
     session.commit = AsyncMock()
     return ToolContext(
@@ -84,21 +85,27 @@ class TestServerControlledFields:
     async def test_tenant_id_rejected(self, ctx) -> None:
         get_tool("search_knowledge")
         with pytest.raises(ToolArgumentError) as exc:
-            await dispatch_tool(ctx, "search_knowledge", {"query": "test", "tenant_id": uuid.uuid4()})
+            await dispatch_tool(
+                ctx, "search_knowledge", {"query": "test", "tenant_id": uuid.uuid4()}
+            )
         assert "tenant_id" in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_actor_id_rejected(self, ctx) -> None:
         get_tool("search_knowledge")
         with pytest.raises(ToolArgumentError) as exc:
-            await dispatch_tool(ctx, "search_knowledge", {"query": "test", "actor_id": uuid.uuid4()})
+            await dispatch_tool(
+                ctx, "search_knowledge", {"query": "test", "actor_id": uuid.uuid4()}
+            )
         assert "actor_id" in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_approved_rejected(self, ctx) -> None:
         get_tool("request_approval")
         with pytest.raises(ToolArgumentError) as exc:
-            await dispatch_tool(ctx, "request_approval", {"case_id": uuid.uuid4(), "approved": True})
+            await dispatch_tool(
+                ctx, "request_approval", {"case_id": uuid.uuid4(), "approved": True}
+            )
         assert "approved" in str(exc.value)
 
 
@@ -112,7 +119,9 @@ class TestWriteToolsRequireApproval:
         assert spec.requires_approval is True
         assert spec.enabled is False  # not directly dispatchable
         with pytest.raises(ToolDisabledError):
-            await dispatch_tool(ctx, "create_support_case", {"customer_id": uuid.uuid4(), "subject": "test"})
+            await dispatch_tool(
+                ctx, "create_support_case", {"customer_id": uuid.uuid4(), "subject": "test"}
+            )
 
     @pytest.mark.asyncio
     async def test_update_support_case_requires_approval(self, ctx) -> None:
@@ -120,7 +129,9 @@ class TestWriteToolsRequireApproval:
         assert spec.requires_approval is True
         assert spec.enabled is False
         with pytest.raises(ToolDisabledError):
-            await dispatch_tool(ctx, "update_support_case", {"case_id": uuid.uuid4(), "status": "open"})
+            await dispatch_tool(
+                ctx, "update_support_case", {"case_id": uuid.uuid4(), "status": "open"}
+            )
 
     @pytest.mark.asyncio
     async def test_create_escalation_is_enabled_agent_action(self, ctx) -> None:
@@ -135,7 +146,12 @@ class TestWriteToolsRequireApproval:
 
     @pytest.mark.asyncio
     async def test_read_only_tools_are_enabled(self, ctx) -> None:
-        for name in ("search_knowledge", "get_customer", "get_customer_history", "get_customer_cases"):
+        for name in (
+            "search_knowledge",
+            "get_customer",
+            "get_customer_history",
+            "get_customer_cases",
+        ):
             spec = get_tool(name)
             assert spec.enabled is True
             assert spec.requires_approval is False
@@ -148,6 +164,7 @@ class TestPermissions:
     async def test_missing_permission_raises(self, ctx) -> None:
         # The agent role does not have the "admin" permission required by some tools
         from app.core.deps import Principal
+
         low_principal = Principal(
             user=type("User", (), {"id": uuid.uuid4()}),
             tenant_id=uuid.uuid4(),

@@ -26,7 +26,7 @@ BASE = "http://127.0.0.1:8765"  # overwritten per fixture with a free port
 PASSWORD = "TestPass123!"
 
 
-SEED_SCRIPT = r'''
+SEED_SCRIPT = r"""
 import asyncio, sys
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from app.db import Base
@@ -66,7 +66,7 @@ async def main(url, password):
     await engine.dispose()
 
 asyncio.run(main(sys.argv[1], sys.argv[2]))
-'''
+"""
 
 
 @pytest.fixture(scope="module")
@@ -81,14 +81,24 @@ def live_server():
 
     # Login throttling requires Redis. Start a disposable instance on a free port.
     import socket as _socket
+
     rsock = _socket.socket()
     rsock.bind(("127.0.0.1", 0))
     redis_port = rsock.getsockname()[1]
     rsock.close()
     redis_proc = subprocess.Popen(
-        ["docker", "run", "--rm", "--name", f"helix-e2e-redis-{redis_port}",
-         "-p", f"127.0.0.1:{redis_port}:6379", "redis:7-alpine"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        [
+            "docker",
+            "run",
+            "--rm",
+            "--name",
+            f"helix-e2e-redis-{redis_port}",
+            "-p",
+            f"127.0.0.1:{redis_port}:6379",
+            "redis:7-alpine",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     env["REDIS_URL"] = f"redis://127.0.0.1:{redis_port}/0"
     deadline_r = time.time() + 30
@@ -106,7 +116,11 @@ def live_server():
 
     seed = subprocess.run(
         [sys.executable, "-c", SEED_SCRIPT, db_url, PASSWORD],
-        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=120,
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
     assert seed.returncode == 0, seed.stderr[-1000:]
 
@@ -119,8 +133,20 @@ def live_server():
     base = f"http://127.0.0.1:{port}"
 
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=open('/tmp/opencode/uvicorn_browser.log','w'),
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(ROOT),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=open("/tmp/opencode/uvicorn_browser.log", "w"),
     )
     print("BASE_PORT", base)
     deadline = time.time() + 90
@@ -139,12 +165,15 @@ def live_server():
     if not ready:
         print("SEED_RC", seed.returncode, seed.stderr[-800:])
         print("SERVER_STILL_ALIVE", proc.poll())
-        print("UVICORN_LOG", open('/tmp/opencode/uvicorn_browser.log').read()[-1500:])
+        print("UVICORN_LOG", open("/tmp/opencode/uvicorn_browser.log").read()[-1500:])
     assert ready, "uvicorn did not become ready"
     yield base
     proc.terminate()
-    subprocess.run(["docker", "rm", "-f", f"helix-e2e-redis-{redis_port}"],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        ["docker", "rm", "-f", f"helix-e2e-redis-{redis_port}"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     try:
         proc.wait(timeout=10)
     except Exception:
@@ -228,12 +257,15 @@ def test_skip_link_and_keyboard_focus(live_server, driver):
 # --- B/C/D/E/F. Pages render from real backend -----------------------------
 
 
-@pytest.mark.parametrize("path,heading", [
-    ("/workspace", "المحادثات"),
-    ("/approvals", "الموافقات"),
-    ("/supervisor", "لوحة الإشراف"),
-    ("/voice", "الصوت"),
-])
+@pytest.mark.parametrize(
+    "path,heading",
+    [
+        ("/workspace", "المحادثات"),
+        ("/approvals", "الموافقات"),
+        ("/supervisor", "لوحة الإشراف"),
+        ("/voice", "الصوت"),
+    ],
+)
 def test_pages_render_real_content(live_server, driver, path, heading):
     login(driver, live_server)
     driver.get(live_server + path)
@@ -290,9 +322,13 @@ def test_axe_accessibility(live_server, driver, path):
     driver.get(live_server + path)
     time.sleep(1)
     result = _axe(driver)
-    serious = [v for v in result.get("violations", []) if v.get("impact") in ("serious", "critical")]
+    serious = [
+        v for v in result.get("violations", []) if v.get("impact") in ("serious", "critical")
+    ]
     # Report but do not fail on pre-existing third-party/structural issues;
     # actionable application violations are asserted below by id.
     assert isinstance(result.get("violations"), list)
-    assert not any(v.get("id") == "button-name" for v in serious), "buttons must have accessible names"
+    assert not any(v.get("id") == "button-name" for v in serious), (
+        "buttons must have accessible names"
+    )
     assert not any(v.get("id") == "image-alt" for v in serious), "images must have alt text"

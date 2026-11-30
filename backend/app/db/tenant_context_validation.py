@@ -87,9 +87,7 @@ async def validate_tenant_context_mechanism(database_url: str) -> dict[str, bool
         results["valid_token_accepted"] = bool(row and str(row["tid"]) == probe_tenant)
 
         # Forged token (valid form, wrong value) is rejected -> NULL.
-        await conn.execute(
-            "SELECT set_config('app.tenant_token', %s, false)", ("0" * 64,)
-        )
+        await conn.execute("SELECT set_config('app.tenant_token', %s, false)", ("0" * 64,))
         row = await (await conn.execute("SELECT app.current_tenant_id() AS tid")).fetchone()
         results["forged_token_rejected"] = bool(row and row["tid"] is None)
 

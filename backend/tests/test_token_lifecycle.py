@@ -366,31 +366,35 @@ class TestRefreshTokenReplayDetection:
         access2 = login2.json()["access_token"]
 
         # Both access tokens should work initially
-        response1 = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access1}"})
+        response1 = await client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {access1}"}
+        )
         assert response1.status_code == 200
-        response2 = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access2}"})
+        response2 = await client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {access2}"}
+        )
         assert response2.status_code == 200
 
         # Legitimately rotate session 1: use refresh1 to get new tokens
-        rotated = await client.post(
-            "/api/v1/auth/token/refresh", json={"refresh_token": refresh1}
-        )
+        rotated = await client.post("/api/v1/auth/token/refresh", json={"refresh_token": refresh1})
         assert rotated.status_code == 200
         new_access1 = rotated.json()["access_token"]
 
         # Session 1's new access token should work
-        response1_new = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access1}"})
+        response1_new = await client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access1}"}
+        )
         assert response1_new.status_code == 200
 
         # Session 2's access token should STILL work (not revoked by session 1's
         # legitimate rotation)
-        response2_still = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access2}"})
+        response2_still = await client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {access2}"}
+        )
         assert response2_still.status_code == 200
 
         # Session 2's refresh token should STILL be usable
-        rotated2 = await client.post(
-            "/api/v1/auth/token/refresh", json={"refresh_token": refresh2}
-        )
+        rotated2 = await client.post("/api/v1/auth/token/refresh", json={"refresh_token": refresh2})
         assert rotated2.status_code == 200
 
     async def test_replay_of_consumed_refresh_token_revokes_all_sessions(
@@ -477,13 +481,17 @@ class TestRefreshTokenReplayDetection:
 
         # No unrevoked tokens remain for this user.
         remaining = (
-            await api_db_session.execute(
-                select(RefreshToken).where(
-                    RefreshToken.user_id == user.id,
-                    RefreshToken.revoked_at.is_(None),
+            (
+                await api_db_session.execute(
+                    select(RefreshToken).where(
+                        RefreshToken.user_id == user.id,
+                        RefreshToken.revoked_at.is_(None),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert len(remaining) == 0
 
 
@@ -577,9 +585,7 @@ class TestLogoutFunctionality:
         )
         refresh1 = login1.json()["refresh_token"]
 
-        rotated = await client.post(
-            "/api/v1/auth/token/refresh", json={"refresh_token": refresh1}
-        )
+        rotated = await client.post("/api/v1/auth/token/refresh", json={"refresh_token": refresh1})
         assert rotated.status_code == 200
 
         # Logout all requires a valid access token.
@@ -589,13 +595,17 @@ class TestLogoutFunctionality:
 
         # All tokens should be revoked.
         remaining = (
-            await api_db_session.execute(
-                select(RefreshToken).where(
-                    RefreshToken.user_id == user.id,
-                    RefreshToken.revoked_at.is_(None),
+            (
+                await api_db_session.execute(
+                    select(RefreshToken).where(
+                        RefreshToken.user_id == user.id,
+                        RefreshToken.revoked_at.is_(None),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert len(remaining) == 0
 
         # Version should have been bumped.
@@ -670,9 +680,7 @@ class TestTokenExpiration:
         )
         await api_db_session.commit()
 
-        response = await client.post(
-            "/api/v1/auth/token/refresh", json={"refresh_token": token}
-        )
+        response = await client.post("/api/v1/auth/token/refresh", json={"refresh_token": token})
         assert response.status_code == 401
 
     async def test_stored_expired_token_is_rejected(self, client, world, api_db_session):
@@ -696,9 +704,7 @@ class TestTokenExpiration:
         )
         await api_db_session.commit()
 
-        response = await client.post(
-            "/api/v1/auth/token/refresh", json={"refresh_token": token}
-        )
+        response = await client.post("/api/v1/auth/token/refresh", json={"refresh_token": token})
         assert response.status_code == 401
 
 

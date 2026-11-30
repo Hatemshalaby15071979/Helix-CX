@@ -17,7 +17,9 @@ from app.models import Role, Tenant, User, UserRole
 @pytest.fixture
 def client():
     engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     async def setup():
@@ -31,14 +33,21 @@ def client():
 
         app.dependency_overrides[get_session] = override
         async with maker() as s:
-            r = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
+            r = Role(
+                name="manager", description="", is_system_role=True, hierarchy=0, is_active=True
+            )
             s.add(r)
             await s.flush()
             t = Tenant(name="ops", domain="ops.example")
             s.add(t)
             await s.flush()
-            u = User(email="ops@example.com", full_name="O", password_hash=get_password_hash("TestPass123!"),
-                     tenant_id=t.id, is_active=True)
+            u = User(
+                email="ops@example.com",
+                full_name="O",
+                password_hash=get_password_hash("TestPass123!"),
+                tenant_id=t.id,
+                is_active=True,
+            )
             s.add(u)
             await s.flush()
             s.add(UserRole(user_id=u.id, role_id=r.id))
@@ -46,6 +55,7 @@ def client():
         return maker
 
     import asyncio
+
     asyncio.run(setup())
     with TestClient(app) as c:
         yield c
@@ -91,9 +101,14 @@ def test_login_sets_secure_cookie_attributes(client, monkeypatch):
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     r = client.post(
         "/login",
-        data={"email": "ops@example.com", "password": "TestPass123!",
-              "tenant": "ops.example", "csrf_token": csrf},
-        headers={"X-CSRF-Token": csrf}, follow_redirects=False,
+        data={
+            "email": "ops@example.com",
+            "password": "TestPass123!",
+            "tenant": "ops.example",
+            "csrf_token": csrf,
+        },
+        headers={"X-CSRF-Token": csrf},
+        follow_redirects=False,
     )
     assert r.status_code == 303, r.text[:200]
     set_cookie = r.headers.get("set-cookie", "")
@@ -104,16 +119,27 @@ def test_login_sets_secure_cookie_attributes(client, monkeypatch):
 
 
 def test_production_config_rejects_unsafe_values():
-    base = {"ENVIRONMENT": "production", "SECRET_KEY": "x" * 40,
-                "THROTTLE_ACCOUNT_KEY_SECRET": "y" * 40, "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
-                "DEBUG": False, "BACKEND_CORS_ORIGINS": ["https://example.com"]}
+    base = {
+        "ENVIRONMENT": "production",
+        "SECRET_KEY": "x" * 40,
+        "THROTTLE_ACCOUNT_KEY_SECRET": "y" * 40,
+        "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+        "DEBUG": False,
+        "BACKEND_CORS_ORIGINS": ["https://example.com"],
+    }
     with pytest.raises(ValueError):
         Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db")
     with pytest.raises(ValueError):
-        Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",
-                 REDIS_URL="redis://localhost:6379/0")
-    cfg = Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",
-                   REDIS_URL="redis://redis:6379/0")
+        Settings(
+            **base,
+            DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",
+            REDIS_URL="redis://localhost:6379/0",
+        )
+    cfg = Settings(
+        **base,
+        DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",
+        REDIS_URL="redis://redis:6379/0",
+    )
     assert cfg.is_production is True
 
 

@@ -33,10 +33,20 @@ MK = {
 }
 
 
-@pytest.mark.parametrize("key", [
-    "password", "api_key", "access_token", "refresh_token", "secret",
-    "authorization", "cookie", "hmac_secret", "database_url",
-])
+@pytest.mark.parametrize(
+    "key",
+    [
+        "password",
+        "api_key",
+        "access_token",
+        "refresh_token",
+        "secret",
+        "authorization",
+        "cookie",
+        "hmac_secret",
+        "database_url",
+    ],
+)
 def test_sensitive_keys_redacted(key):
     value = f"SYNTH_MARKER_{key.upper()}"
     assert sanitize({key: value})[key] == REDACTED
@@ -52,13 +62,16 @@ def test_bearer_token_redacted():
     assert MK["token"] not in out
 
 
-@pytest.mark.parametrize("exc", [
-    ToolError("SYNTH_TOOL_MARKER"),
-    ApprovalError("SYNTH_APPROVAL_MARKER"),
-    ApprovalPayloadChangedError("SYNTH_FINGERPRINT_MARKER"),
-    RuntimeError("SYNTH_RUNTIME_MARKER"),
-    ValueError(MK["connection"]),
-])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        ToolError("SYNTH_TOOL_MARKER"),
+        ApprovalError("SYNTH_APPROVAL_MARKER"),
+        ApprovalPayloadChangedError("SYNTH_FINGERPRINT_MARKER"),
+        RuntimeError("SYNTH_RUNTIME_MARKER"),
+        ValueError(MK["connection"]),
+    ],
+)
 def test_tool_error_returns_stable_code_not_raw_message(exc):
     out = _sanitized(exc)
     assert "SYNTH" not in out
@@ -93,14 +106,19 @@ async def test_agent_api_error_responses_contain_no_internal_markers(db_session,
     from app.core.deps import Principal
     from tests.agents._helpers import make_user
 
-    principal = Principal(user=await make_user(db_session, test_tenant, ("manager",)),
-                          tenant_id=test_tenant.id, roles=("manager",))
+    principal = Principal(
+        user=await make_user(db_session, test_tenant, ("manager",)),
+        tenant_id=test_tenant.id,
+        roles=("manager",),
+    )
     # Invalid conversation id at the service boundary returns a typed error,
     # never a raw traceback or SQL.
     with pytest.raises(Exception) as exc:
         from app.services.approvals import request_action_approval
+
         await request_action_approval(
-            db_session, principal,
+            db_session,
+            principal,
             tool_name="create_support_case",
             parameters={"customer_id": str(uuid.uuid4()), "subject": "s", "description": "d"},
             description="x",
