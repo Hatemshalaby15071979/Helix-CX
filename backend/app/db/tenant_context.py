@@ -66,9 +66,18 @@ async def set_tenant_context(session: AsyncSession, tenant_id: str) -> None:
     if dialect_name != "postgresql":
         return
 
+    from app.db.tenant_hmac import mint_tenant_token
+
+    # Set BOTH the tenant id and its HMAC-authenticated token in the same
+    # transaction. PostgreSQL's SECURITY DEFINER verifier rejects a tenant id
+    # without a matching token, so arbitrary SQL cannot forge tenant context.
     await session.execute(
         text("SELECT set_config('app.tenant_id', :tid, true)"),
         {"tid": tenant_id},
+    )
+    await session.execute(
+        text("SELECT set_config('app.tenant_token', :tok, true)"),
+        {"tok": mint_tenant_token(tenant_id)},
     )
 
 
@@ -85,5 +94,6 @@ async def reset_tenant_context(session: AsyncSession) -> None:
 
     try:
         await session.execute(text("SELECT set_config('app.tenant_id', NULL, true)"))
+        await session.execute(text("SELECT set_config('app.tenant_token', NULL, true)"))
     except Exception as exc:  # noqa: BLE001 — best-effort cleanup; do not crash shutdown
-        logger.debug("Failed to reset app.tenant_id on session close: %s", exc)
+        logger.debug("Failed to reset tenant context on session close: %s", exc)

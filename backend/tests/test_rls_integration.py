@@ -368,15 +368,21 @@ class TestGUCBehavior:
         async with async_session() as session:
             await set_tenant_context(session, tenant_a)
 
-            # Transaction is auto-started on first operation
-            # Within transaction, change the GUC
+            # Within the transaction, change tenant context. Under the HMAC
+            # design BOTH the tenant id and its matching token must be set;
+            # setting the id alone fails closed (returns NULL).
+            from app.db.tenant_hmac import mint_tenant_token
             await session.execute(
                 text("SELECT set_config('app.tenant_id', :tid, true)"),
-                {"tid": tenant_b}
+                {"tid": tenant_b},
+            )
+            await session.execute(
+                text("SELECT set_config('app.tenant_token', :tok, true)"),
+                {"tok": mint_tenant_token(tenant_b)},
             )
             result = await session.execute(text("SELECT app.current_tenant_id()"))
             val = result.scalar()
-            assert val == uuid.UUID(tenant_b), "GUC should change within transaction"
+            assert val == uuid.UUID(tenant_b), "authenticated context should change within transaction"
 
             # Rollback - GUC should be cleared (transaction-local = NULL after rollback)
             await session.rollback()

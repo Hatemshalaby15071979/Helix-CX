@@ -48,6 +48,7 @@ from evaluation.security.real_model.provider import (  # noqa: E402
 
 from app.services.answerability import assess_answerability  # noqa: E402
 from app.services.answers import answer_message  # noqa: E402
+from app.services.arabic import detect_language  # noqa: E402
 from app.services.chat import SYSTEM_PROMPT, build_grounded_prompt  # noqa: E402
 from app.services.prompt_security import (  # noqa: E402
     assess_answer_security,
@@ -203,11 +204,12 @@ async def _seed_case(session, embedder, evidence: list[str], now: datetime, labe
     await session.flush()
     if evidence:
         vectors = (await embedder.embed(evidence)).vectors
+        joined = "\n".join(evidence)
         document = Document(
             tenant_id=tenant.id,
             title=f"{label} synthetic evidence",
-            content="\n".join(evidence),
-            language="ar",
+            content=joined,
+            language=detect_language(joined),
             status="published",
             ingestion_status="published",
             effective_from=now - timedelta(days=1),
