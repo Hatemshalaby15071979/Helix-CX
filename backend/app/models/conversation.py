@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -43,7 +43,11 @@ class Conversation(Base):
 
     __tablename__ = "conversations"
 
-    __table_args__ = (Index("ix_conversations_tenant_status", "tenant_id", "status"),)
+    __table_args__ = (
+        Index("ix_conversations_tenant_status", "tenant_id", "status"),
+        # Referenced by the approvals composite tenant-aware FK.
+        UniqueConstraint("tenant_id", "id", name="uq_conversations_tenant_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(

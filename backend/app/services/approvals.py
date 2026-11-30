@@ -44,7 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Principal
 from app.core.permissions import Permission, permissions_for
-from app.models import Approval, Interaction, SupportCase, User
+from app.models import Approval, Conversation, Interaction, SupportCase, User
 from app.models.approval import ApprovalStatus
 from app.models.audit_event import AuditEventSeverity, AuditEventType
 from app.services.audit import record_event
@@ -157,6 +157,8 @@ async def request_action_approval(
     priority: str = "normal",
     ttl_seconds: int | None = None,
     action_type: str | None = None,
+    conversation_id: uuid.UUID | None = None,
+    execution_thread: str | None = None,
 ) -> Approval:
     """Validate a proposed action and raise an approval request for it.
 
@@ -186,6 +188,8 @@ async def request_action_approval(
                 Approval.tool_name == spec.name,
                 Approval.action_fingerprint == fp,
                 Approval.status == ApprovalStatus.PENDING,
+                Approval.conversation_id == conversation_id,
+                Approval.execution_thread == execution_thread,
             )
         )
     ).scalar_one_or_none()
@@ -196,9 +200,25 @@ async def request_action_approval(
     ttl = max(MIN_TTL_SECONDS, min(MAX_TTL_SECONDS, ttl))
     now = datetime.now(UTC)
 
+    # Reject a binding whose conversation is not owned by this tenant. This is
+    # enforced again by the DB composite FK; checking here gives a clean error.
+    if conversation_id is not None:
+        owned = (
+            await session.execute(
+                select(Conversation.id).where(
+                    Conversation.id == conversation_id,
+                    Conversation.tenant_id == principal.tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if owned is None:
+            raise ApprovalError("conversation is not owned by the requesting tenant")
+
     approval = Approval(
         tenant_id=principal.tenant_id,
         requester_id=principal.user_id,
+        conversation_id=conversation_id,
+        execution_thread=execution_thread,
         action_type=action_type or spec.name,
         action_description=description,
         action_details={"tool": spec.name, "parameters": payload},
@@ -321,6 +341,8 @@ async def execute_approved(
     *,
     approval_id: uuid.UUID,
     tool_parameters: dict[str, Any] | None = None,
+    conversation_id: uuid.UUID | None = None,
+    execution_thread: str | None = None,
 ) -> tuple[Approval, Interaction, Any]:
     """Run the action an approval authorises, once.
 
@@ -331,6 +353,16 @@ async def execute_approved(
 
     if approval.requester_id != principal.user_id:
         raise ApprovalRequesterMismatchError("only the requester may execute this approval")
+
+    # Durable ownership: an approval bound to a conversation / execution thread
+    # can only be executed from that exact context. Legacy NULL-bound approvals
+    # remain executable, preserving historical records.
+    if approval.conversation_id is not None:
+        if conversation_id is None or conversation_id != approval.conversation_id:
+            raise ApprovalPayloadChangedError("approval belongs to a different conversation")
+    if approval.execution_thread is not None:
+        if execution_thread is None or execution_thread != approval.execution_thread:
+            raise ApprovalPayloadChangedError("approval belongs to a different execution")
 
     if approval.status == ApprovalStatus.EXPIRED:
         raise ApprovalExpiredError("approval has expired")

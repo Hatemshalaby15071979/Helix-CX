@@ -352,8 +352,13 @@ def assess_answerability(
         margin = usable[0].score - usable[1].score
 
     evidence_languages = tuple(dict.fromkeys(chunk.document_language for chunk in usable))
-    cross_lingual = query_language == "en" and all(
-        language != "en" for language in evidence_languages
+    # Cross-lingual means *no* usable chunk is written in the query's language.
+    # This must be symmetric: an English question over Arabic evidence and an
+    # Arabic question over English evidence both lose lexical overlap, so both
+    # need the calibrated vector floor instead of the coverage rule. A "mixed"
+    # chunk contains the query language and is therefore not cross-lingual.
+    cross_lingual = bool(evidence_languages) and query_language in {"ar", "en"} and all(
+        language != query_language and language != "mixed" for language in evidence_languages
     )
     lexical_hits = sum(1 for chunk in usable if chunk.lexical_score > 0)
 

@@ -90,9 +90,11 @@ class OllamaChatClient:
                 response.raise_for_status()
                 body = response.json()
         except httpx.HTTPError as exc:
-            raise ChatProviderError(f"chat request failed: {exc}") from exc
+            # Stable code only: httpx exception text includes the full endpoint
+            # URL and can include upstream response bodies with secrets.
+            raise ChatProviderError(f"chat request failed: {type(exc).__name__}") from exc
         except ValueError as exc:
-            raise ChatProviderError(f"chat response was not JSON: {exc}") from exc
+            raise ChatProviderError("chat response was not JSON") from exc
 
         try:
             content = body["message"]["content"]

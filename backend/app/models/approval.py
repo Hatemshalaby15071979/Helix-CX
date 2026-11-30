@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,12 +37,29 @@ class Approval(Base):
     __table_args__ = (
         Index("ix_approvals_tenant_status", "tenant_id", "status"),
         Index("ix_approvals_tenant_fingerprint", "tenant_id", "action_fingerprint"),
+        Index("ix_approvals_conversation", "tenant_id", "conversation_id"),
+        # Tenant-aware composite FK: an approval cannot point at a conversation
+        # belonging to a different tenant, even if someone forges the UUID.
+        ForeignKeyConstraint(
+            ["tenant_id", "conversation_id"],
+            ["conversations.tenant_id", "conversations.id"],
+            name="fk_approvals_tenant_conversation",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
     )
+
+    # Durable binding to the conversation and graph execution this approval
+    # belongs to. NULL is allowed for legacy / non-agent approvals so existing
+    # records remain valid; when present, values are immutable and checked on
+    # resume and execution.
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    execution_thread: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Requester info
     requester_id: Mapped[uuid.UUID] = mapped_column(

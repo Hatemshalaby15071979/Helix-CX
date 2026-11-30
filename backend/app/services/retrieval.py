@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document import Document, DocumentChunk, DocumentStatus
 from app.services.arabic import QUERY_FILLERS, normalize_arabic, tokenize
-from app.services.bilingual import embedding_text, translate_query
+from app.services.bilingual import embedding_text, translate_query, vector_embedding_text
 from app.services.temporal import as_utc
 
 DEFAULT_VECTOR_WEIGHT = 0.65
@@ -213,14 +213,17 @@ async def _retrieve_inner(
 
     # English questions carry no Arabic words, so neither arm can match them
     # against an Arabic corpus. The translated form is used for search only;
-    # ``query`` stays as the caller wrote it.
+    # ``query`` stays as the caller wrote it. The vector arm embeds the Arabic
+    # translation alone (the English wording measurably dilutes the cosine),
+    # while the lexical arm keeps both so an untranslatable term is not lost.
     translated_query = translate_query(query)
-    search_text = normalize_arabic(embedding_text(query))
+    vector_text = normalize_arabic(vector_embedding_text(query))
+    lexical_text = normalize_arabic(embedding_text(query))
 
     conditions = _base_conditions(tenant_id, filters)
 
     # --- vector candidates ---------------------------------------------
-    vector_result = await embedder.embed([search_text])
+    vector_result = await embedder.embed([vector_text])
     query_vector = vector_result.vectors[0]
     distance = DocumentChunk.embedding.cosine_distance(query_vector).label("distance")
     vector_rows = (
@@ -244,7 +247,7 @@ async def _retrieve_inner(
     tsv = func.to_tsvector(
         "simple", func.coalesce(DocumentChunk.normalized_text, DocumentChunk.text)
     )
-    tsq = _lexical_query(search_text)
+    tsq = _lexical_query(lexical_text)
     lexical_rows = []
     if tsq is not None:
         rank = func.ts_rank(tsv, tsq).label("rank")

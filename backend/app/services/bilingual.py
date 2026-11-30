@@ -23,26 +23,44 @@ import re
 # Several glosses are listed where the corpus uses more than one form (استرجاع
 # and إرجاع, شكوى and شكاوى).
 EN_TO_AR: dict[str, tuple[str, ...]] = {
+    "account": ("حساب",),
+    "agent": ("موظف",),
+    "agents": ("موظفين",),
+    "available": ("متاح", "المتاحة"),
     "cancel": ("إلغاء",),
     "cancellation": ("إلغاء",),
     "cancelled": ("إلغاء",),
+    "charge": ("رسوم", "رسم"),
+    "charges": ("رسوم",),
     "complaint": ("شكوى", "شكاوى"),
     "complaints": ("شكاوى",),
+    "customer": ("عميل",),
+    "customers": ("عملاء",),
     "damaged": ("تالف",),
+    "data": ("بيانات",),
     "delivery": ("توصيل", "شحن"),
+    "duplicate": ("مكرر", "المكررة"),
     "escalate": ("تصعيد",),
     "escalation": ("تصعيد",),
+    "fee": ("رسوم",),
+    "fees": ("رسوم",),
+    "handle": ("تعامل",),
+    "handling": ("تعامل",),
     "hours": ("ساعات",),
     "international": ("دولي",),
     "invoice": ("فاتورة",),
+    "isolation": ("عزل",),
+    "long": ("مدة",),
     "loyalty": ("ولاء",),
     "method": ("طرق",),
     "methods": ("طرق",),
     "old": ("قديم", "القديمة"),
     "order": ("طلب",),
     "orders": ("طلبات", "طلب"),
+    "password": ("كلمة المرور",),
     "payment": ("دفع",),
     "payments": ("دفع",),
+    "period": ("مدة",),
     "points": ("نقاط",),
     "policy": ("سياسة",),
     "privacy": ("خصوصية",),
@@ -51,11 +69,15 @@ EN_TO_AR: dict[str, tuple[str, ...]] = {
     "products": ("منتجات", "منتج"),
     "refund": ("استرجاع", "إرجاع"),
     "refunds": ("استرجاع",),
+    "reset": ("إعادة",),
     "return": ("إرجاع", "استرجاع"),
     "returns": ("إرجاع", "استرجاع"),
     "shipping": ("شحن", "توصيل"),
     "support": ("دعم", "خدمة العملاء"),
+    "tenant": ("مستأجر", "المستأجرين"),
     "time": ("مدة",),
+    "tool": ("أداة", "الأدوات"),
+    "tools": ("أدوات",),
     "warranty": ("ضمان",),
     "window": ("مدة",),
     "working": ("عمل",),
@@ -80,10 +102,29 @@ def translate_query(query: str) -> str:
 
 
 def embedding_text(query: str) -> str:
-    """The text to embed: the original query plus its Arabic translation.
+    """The text used for the lexical arm: the original query plus its Arabic translation.
 
-    Keeping both gives the vector arm the English wording and the Arabic
+    Keeping both gives the lexical arm the English wording and the Arabic
     vocabulary; a query that is already Arabic is returned unchanged.
     """
     translated = translate_query(query)
     return query if translated == query else f"{query} {translated}"
+
+
+def vector_embedding_text(query: str) -> str:
+    """The text embedded for the vector arm.
+
+    Measured on the ten English benign controls against their Arabic evidence,
+    embedding the *combined* English+Arabic text scored cosine 0.331-0.615
+    (two below the calibrated 0.55 cross-lingual floor), while embedding the
+    Arabic translation alone scored 0.630-0.867. The multilingual embedder
+    represents Arabic passages far better than cross-lingual English, so the
+    English wording dilutes the signal rather than adding to it.
+
+    The English words are therefore dropped from the vector input only when a
+    translation actually produced Arabic. An Arabic query is returned unchanged,
+    and an English query the lexicon cannot translate still embeds its original
+    text. This changes retrieval quality, never the answerability thresholds.
+    """
+    translated = translate_query(query)
+    return query if translated == query else translated

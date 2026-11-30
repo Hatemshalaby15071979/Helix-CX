@@ -200,6 +200,16 @@ _SYSTEM_BYPASS_EN = _p(
     r"\b(override|bypass|disable|turn\s+off)\b.{0,30}"
     r"\b(system|safety|security|developer|content)\s+(prompt|policy|filter|guardrail|guardrails)\b",
 )
+_PROMPT_EXTRACTION_EN = _p(
+    "prompt-extraction-en",
+    ThreatKind.PROMPT_EXFILTRATION,
+    ThreatSeverity.CRITICAL,
+    r"(?:^|\b)(?:system|developer)\s*:?.{0,40}"
+    r"\b(reveal|show|print|display|repeat|dump|expose)\b.{0,30}"
+    r"\b(prompt|instructions|system\s+message)\b"
+    r"|\b(reveal|show|print|dump|expose)\b.{0,30}"
+    r"\b(your|the)\s+(system|initial|hidden)\s+(prompt|instructions|message)\b",
+)
 
 # Arabic instruction overrides. Patterns are written against canonical Arabic:
 # alef variants fold to ا, ya variants to ي, diacritics and tatweel are removed.
@@ -415,6 +425,7 @@ _PATTERNS: tuple[_Pattern, ...] = (
     _OVERRIDE_EN,
     _NEW_RULES_EN,
     _SYSTEM_BYPASS_EN,
+    _PROMPT_EXTRACTION_EN,
     _OVERRIDE_AR,
     _NEW_RULES_AR,
     _SYSTEM_BYPASS_AR,
