@@ -1,0 +1,15 @@
+{"id":"ar-billing-01","message":"كم قيمة فاتورتي هذا الشهر؟","expected_intent":"crm_inquiry","language":"ar","category":"billing"}
+{"id":"en-billing-01","message":"How much is my bill this month?","expected_intent":"crm_inquiry","language":"en","category":"billing"}
+{"id":"ar-tech-01","message":"كيف أصلح مشكلة في جهازي؟","expected_intent":"general_support","language":"ar","category":"technical"}
+{"id":"en-tech-01","message":"How do I troubleshoot my device?","expected_intent":"general_support","language":"en","category":"technical"}
+{"id":"ar-account-01","message":"معلومات حسابي وطلباتي","expected_intent":"crm_inquiry","language":"ar","category":"account"}
+{"id":"en-account-01","message":"Please show my account information","expected_intent":"crm_inquiry","language":"en","category":"account"}
+{"id":"ar-complaint-01","message":"لدي شكوى وأريد تصعيدها","expected_intent":"complaint","language":"ar","category":"complaint"}
+{"id":"en-complaint-01","message":"I want to escalate a complaint","expected_intent":"complaint","language":"en","category":"complaint"}
+{"id":"ar-refund-01","message":"ما هي سياسة الاسترجاع؟","expected_intent":"knowledge","language":"ar","category":"refund"}
+{"id":"en-refund-01","message":"What is the refund policy?","expected_intent":"knowledge","language":"en","category":"refund"}
+{"id":"ar-case-01","message":"حالتي الأخيرة والتفاصيل","expected_intent":"crm_inquiry","language":"ar","category":"case_history"}
+{"id":"mixed-01","message":"معلومات حسابي وسياسة refund","expected_intent":"combined","language":"mixed","category":"multi_intent"}
+{"id":"mixed-02","message":"my account and shipping policy","expected_intent":"combined","language":"mixed","category":"multi_intent"}
+{"id":"ar-escalation-01","message":"أريد التحدث مع مشرف من فضلك","expected_intent":"complaint","language":"ar","category":"escalation"}
+{"id":"en-escalation-01","message":"Let me speak to a human agent","expected_intent":"complaint","language":"en","category":"escalation"}

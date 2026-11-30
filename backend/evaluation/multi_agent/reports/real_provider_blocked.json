@@ -1,0 +1,30 @@
+{
+  "mode": "real_provider",
+  "status": "externally_blocked",
+  "cases": 50,
+  "provider_calls": 0,
+  "provider_report": {
+    "providers": [
+      {
+        "provider": "ollama",
+        "endpoint_configured": true,
+        "reachable": false,
+        "http_status": 0,
+        "models": [],
+        "usable": false
+      },
+      {
+        "provider": "dashscope",
+        "key_present": true,
+        "reachable": true,
+        "http_status": 401,
+        "usable": false,
+        "note": "key value never emitted"
+      }
+    ],
+    "usable_providers": [],
+    "real_provider_evaluation_available": false
+  },
+  "reason": "HELIX_REAL_PROVIDER_EVAL not enabled",
+  "note": "No real-provider results fabricated; harness ready when a provider is configured."
+}

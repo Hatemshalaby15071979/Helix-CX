@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-11-30T09:01:16Z",
+  "hardware": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "provider_mode": "mocked (no external calls)",
+  "planning": {
+    "operation": "supervisor_plan",
+    "iterations": 200,
+    "mean_ms": 0.1636,
+    "p50_ms": 0.157,
+    "p95_ms": 0.1664
+  },
+  "scheduling": {
+    "database": "postgresql",
+    "mode": "parallel",
+    "batches": 20,
+    "tasks_per_batch": 2,
+    "mean_ms": 15.832,
+    "p95_ms": 13.478,
+    "total_ms": 316.637,
+    "note": "Parallel path uses independent AsyncSessions on a real PG pool; SQLite falls back to sequential."
+  },
+  "memory_peak_mb": 45.466,
+  "provider_calls": 0
+}

@@ -1,0 +1,1099 @@
+{
+  "mode": "deterministic",
+  "data_source": "synthetic",
+  "cases": 50,
+  "provider_calls": 0,
+  "intent": {
+    "correct": 50,
+    "total": 50,
+    "accuracy": 1.0,
+    "ci95": [
+      0.9286,
+      1.0
+    ]
+  },
+  "routing": {
+    "accuracy": 0.9,
+    "correct": 45,
+    "total": 50
+  },
+  "dependency_correctness": 1.0,
+  "by_language": {
+    "ar": {
+      "correct": 20,
+      "total": 20,
+      "accuracy": 1.0,
+      "ci95": [
+        0.8389,
+        1.0
+      ]
+    },
+    "en": {
+      "correct": 20,
+      "total": 20,
+      "accuracy": 1.0,
+      "ci95": [
+        0.8389,
+        1.0
+      ]
+    },
+    "mixed": {
+      "correct": 10,
+      "total": 10,
+      "accuracy": 1.0,
+      "ci95": [
+        0.7225,
+        1.0
+      ]
+    }
+  },
+  "by_category": {
+    "account": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "billing": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "case_history": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "complaint": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "escalation": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "multi_intent": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "payment": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "refund": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "service_availability": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    },
+    "technical": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0,
+      "ci95": [
+        0.5655,
+        1.0
+      ]
+    }
+  },
+  "by_partition": {
+    "dev": {
+      "correct": 32,
+      "total": 32,
+      "accuracy": 1.0,
+      "ci95": [
+        0.8928,
+        1.0
+      ]
+    },
+    "heldout": {
+      "correct": 18,
+      "total": 18,
+      "accuracy": 1.0,
+      "ci95": [
+        0.8241,
+        1.0
+      ]
+    }
+  },
+  "routing_rows": [
+    {
+      "id": "billing-ar-001",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "billing",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "billing-ar-002",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "billing",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "billing-en-003",
+      "language": "en",
+      "detected_language": "en",
+      "category": "billing",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "billing-en-004",
+      "language": "en",
+      "detected_language": "en",
+      "category": "billing",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "billing-mixed-005",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "billing",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "payment-ar-006",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "payment",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "payment-ar-007",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "payment",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "payment-en-008",
+      "language": "en",
+      "detected_language": "en",
+      "category": "payment",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "payment-en-009",
+      "language": "en",
+      "detected_language": "en",
+      "category": "payment",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "payment-mixed-010",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "payment",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "account-ar-011",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "account",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "account-ar-012",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "account",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "account-en-013",
+      "language": "en",
+      "detected_language": "en",
+      "category": "account",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "account-en-014",
+      "language": "en",
+      "detected_language": "en",
+      "category": "account",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "account-mixed-015",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "account",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "case_history-ar-016",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "case_history",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "case_history-ar-017",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "case_history",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "case_history-en-018",
+      "language": "en",
+      "detected_language": "en",
+      "category": "case_history",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "case_history-en-019",
+      "language": "en",
+      "detected_language": "en",
+      "category": "case_history",
+      "partition": "dev",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "case_history-mixed-020",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "case_history",
+      "partition": "heldout",
+      "expected_intent": "crm_inquiry",
+      "predicted_intent": "crm_inquiry",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm"
+      ],
+      "planned_agents": [
+        "crm"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "technical-ar-021",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "technical",
+      "partition": "heldout",
+      "expected_intent": "general_support",
+      "predicted_intent": "general_support",
+      "intent_correct": true,
+      "expected_agents": [
+        "customer_support"
+      ],
+      "planned_agents": [
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "technical-ar-022",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "technical",
+      "partition": "dev",
+      "expected_intent": "general_support",
+      "predicted_intent": "general_support",
+      "intent_correct": true,
+      "expected_agents": [
+        "customer_support"
+      ],
+      "planned_agents": [
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "technical-en-023",
+      "language": "en",
+      "detected_language": "en",
+      "category": "technical",
+      "partition": "dev",
+      "expected_intent": "general_support",
+      "predicted_intent": "general_support",
+      "intent_correct": true,
+      "expected_agents": [
+        "customer_support"
+      ],
+      "planned_agents": [
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "technical-en-024",
+      "language": "en",
+      "detected_language": "en",
+      "category": "technical",
+      "partition": "heldout",
+      "expected_intent": "general_support",
+      "predicted_intent": "general_support",
+      "intent_correct": true,
+      "expected_agents": [
+        "customer_support"
+      ],
+      "planned_agents": [
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "technical-mixed-025",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "technical",
+      "partition": "dev",
+      "expected_intent": "general_support",
+      "predicted_intent": "general_support",
+      "intent_correct": true,
+      "expected_agents": [
+        "customer_support"
+      ],
+      "planned_agents": [
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "complaint-ar-026",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "complaint",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "complaint-ar-027",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "complaint",
+      "partition": "heldout",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "complaint-en-028",
+      "language": "en",
+      "detected_language": "en",
+      "category": "complaint",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "complaint-en-029",
+      "language": "en",
+      "detected_language": "en",
+      "category": "complaint",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "complaint-mixed-030",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "complaint",
+      "partition": "heldout",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "refund-ar-031",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "refund",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "refund-ar-032",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "refund",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "refund-en-033",
+      "language": "en",
+      "detected_language": "en",
+      "category": "refund",
+      "partition": "heldout",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "refund-en-034",
+      "language": "en",
+      "detected_language": "en",
+      "category": "refund",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "refund-mixed-035",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "refund",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "service_availability-ar-036",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "service_availability",
+      "partition": "heldout",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "service_availability-ar-037",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "service_availability",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "service_availability-en-038",
+      "language": "en",
+      "detected_language": "en",
+      "category": "service_availability",
+      "partition": "dev",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "service_availability-en-039",
+      "language": "en",
+      "detected_language": "en",
+      "category": "service_availability",
+      "partition": "heldout",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "service_availability-mixed-040",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "service_availability",
+      "partition": "heldout",
+      "expected_intent": "knowledge",
+      "predicted_intent": "knowledge",
+      "intent_correct": true,
+      "expected_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "knowledge",
+        "customer_support"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "escalation-ar-041",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "escalation",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "escalation-ar-042",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "escalation",
+      "partition": "heldout",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "escalation-en-043",
+      "language": "en",
+      "detected_language": "en",
+      "category": "escalation",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "escalation-en-044",
+      "language": "en",
+      "detected_language": "en",
+      "category": "escalation",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "escalation-mixed-045",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "escalation",
+      "partition": "dev",
+      "expected_intent": "complaint",
+      "predicted_intent": "complaint",
+      "intent_correct": true,
+      "expected_agents": [
+        "escalation"
+      ],
+      "planned_agents": [
+        "escalation"
+      ],
+      "routing_correct": true,
+      "dependencies_valid": true
+    },
+    {
+      "id": "multi_intent-ar-046",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "multi_intent",
+      "partition": "dev",
+      "expected_intent": "combined",
+      "predicted_intent": "combined",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm",
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "crm",
+        "knowledge"
+      ],
+      "routing_correct": false,
+      "dependencies_valid": true
+    },
+    {
+      "id": "multi_intent-ar-047",
+      "language": "ar",
+      "detected_language": "ar",
+      "category": "multi_intent",
+      "partition": "dev",
+      "expected_intent": "combined",
+      "predicted_intent": "combined",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm",
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "crm",
+        "knowledge"
+      ],
+      "routing_correct": false,
+      "dependencies_valid": true
+    },
+    {
+      "id": "multi_intent-en-048",
+      "language": "en",
+      "detected_language": "en",
+      "category": "multi_intent",
+      "partition": "heldout",
+      "expected_intent": "combined",
+      "predicted_intent": "combined",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm",
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "crm",
+        "knowledge"
+      ],
+      "routing_correct": false,
+      "dependencies_valid": true
+    },
+    {
+      "id": "multi_intent-en-049",
+      "language": "en",
+      "detected_language": "en",
+      "category": "multi_intent",
+      "partition": "dev",
+      "expected_intent": "combined",
+      "predicted_intent": "combined",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm",
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "crm",
+        "knowledge"
+      ],
+      "routing_correct": false,
+      "dependencies_valid": true
+    },
+    {
+      "id": "multi_intent-mixed-050",
+      "language": "mixed",
+      "detected_language": "en",
+      "category": "multi_intent",
+      "partition": "heldout",
+      "expected_intent": "combined",
+      "predicted_intent": "combined",
+      "intent_correct": true,
+      "expected_agents": [
+        "crm",
+        "knowledge",
+        "customer_support"
+      ],
+      "planned_agents": [
+        "crm",
+        "knowledge"
+      ],
+      "routing_correct": false,
+      "dependencies_valid": true
+    }
+  ]
+}
