@@ -292,25 +292,6 @@ async def _record_running(session, principal: Principal, spec, args) -> Any:
     session.add(interaction)
     await session.flush()
     return interaction
-    interaction.completed_at = datetime.now(UTC)
-    interaction.duration_ms = duration_ms
-    interaction.result = output.model_dump(mode="json")
-    await record_event(
-        session,
-        tenant_id=principal.tenant_id,
-        actor_id=principal.user_id,
-        action=spec.audit_action,
-        resource_type="tool",
-        resource_id=str(interaction.id),
-        description=f"{spec.name} completed",
-        details={
-            "tool": spec.name,
-            "interaction_id": str(interaction.id),
-            "duration_ms": duration_ms,
-        },
-        actor_type="ai",
-    )
-    await session.commit()
 
 
 async def _record_completed(session, principal, spec, interaction, output, duration_ms) -> None:

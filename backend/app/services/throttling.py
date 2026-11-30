@@ -11,12 +11,15 @@ import hashlib
 import hmac
 import logging
 import os
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import redis.asyncio as redis
 from redis.asyncio import Redis
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from fastapi import Request
 
 log = logging.getLogger(__name__)
 
