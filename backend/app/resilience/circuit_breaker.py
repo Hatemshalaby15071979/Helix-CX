@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import random
 import time
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
@@ -91,7 +90,7 @@ class CircuitBreaker:
         await self._before_call()
         try:
             result = await fn()
-        except Exception as exc:
+        except Exception:
             record_provider_error(self.provider, "call")
             await self._on_failure()
             raise

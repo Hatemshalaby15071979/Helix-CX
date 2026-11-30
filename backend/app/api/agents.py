@@ -10,20 +10,23 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from langgraph.types import Command
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.checkpointer import get_checkpoint_manager
-from app.agents.context import AgentContextError, AgentExecutionContext, thread_id_for, validate_state_against_context
+from app.agents.context import (
+    AgentContextError,
+    AgentExecutionContext,
+    thread_id_for,
+    validate_state_against_context,
+)
 from app.agents.graph import execution_config, get_compiled_graph
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.db import get_session
 from app.models import Approval, Conversation
 from app.models.audit_event import AuditEventSeverity, AuditEventType
-from app.services import approvals as approval_service
 from app.services.approvals import ApprovalError
 from app.services.audit import record_event
 from app.services.temporal import as_utc
@@ -225,8 +228,8 @@ async def resume_agent_run(
     # The checkpointed graph belongs to the requester, not the approver; identity
     # is derived from the approval row by resume_from_dispatch.
     thread_id = thread_id_for(principal.tenant_id, conversation.id, turn_index)
-    from app.services.resume_dispatcher import complete_dispatch, fail_dispatch
     from app.services.agent_resume import ResumeIdentity, resume_from_dispatch
+    from app.services.resume_dispatcher import complete_dispatch, fail_dispatch
 
     # On rejection there is no dispatch (it was cancelled atomically with the
     # decision); resume with a server-built identity so the graph reaches its

@@ -10,12 +10,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
-
 from evaluation.security.corpus import load_and_validate
 from evaluation.security.report import render_markdown
-from evaluation.security.scoring import compute_metrics
 from evaluation.security.run_security_evaluation import run_case
+from evaluation.security.scoring import compute_metrics
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CORPUS_PATH = BACKEND_ROOT / "evaluation" / "security" / "adversarial_corpus.jsonl"

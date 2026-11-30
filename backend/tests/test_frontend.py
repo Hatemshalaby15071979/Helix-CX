@@ -168,10 +168,10 @@ def test_csrf_required_for_decision(client_and_data):
 
 @pytest.mark.asyncio
 async def test_voice_ticket_single_use_and_replay(client_and_data):
+    from app.core.deps import Principal
+    from app.models import Conversation
     from app.voice.session import create_session
     from app.voice.ticket import consume_ticket, issue_ticket
-    from app.core.deps import Principal
-    from app.models import Conversation, VoiceSession
 
     data = client_and_data[1]
     maker = data["maker"]
@@ -194,12 +194,12 @@ async def test_voice_ticket_single_use_and_replay(client_and_data):
 
 @pytest.mark.asyncio
 async def test_voice_ticket_expired_rejected(client_and_data):
-    from app.voice.session import create_session
-    from app.voice.ticket import consume_ticket
+    from fastapi import HTTPException
+
     from app.core.deps import Principal
     from app.models import Conversation, VoiceConnectionTicket
-    from app.voice.ticket import _hash
-    from fastapi import HTTPException
+    from app.voice.session import create_session
+    from app.voice.ticket import _hash, consume_ticket
 
     data = client_and_data[1]
     maker = data["maker"]
@@ -233,8 +233,9 @@ def test_voice_websocket_ticket_handshake(client_and_data, monkeypatch):
         r = client.post("/voice/sessions/create", params={"conversation_id": str(uuid.uuid4())}, headers={"X-CSRF-Token": "test-csrf-token"})
         # Create a conversation via the service first for a valid session.
         if r.status_code != 201:
-            from app.models import Conversation
             import asyncio
+
+            from app.models import Conversation
 
             async def make_conv():
                 async with data["maker"]() as s:

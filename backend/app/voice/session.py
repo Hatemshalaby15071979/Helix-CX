@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.deps import Principal
 from app.models import Conversation, VoiceSession
+from app.models.audit_event import AuditEventType
 from app.models.voice_session import VoiceSessionStatus, can_transition
 from app.services.audit import record_event
-from app.models.audit_event import AuditEventSeverity, AuditEventType
 
 
 async def create_session(

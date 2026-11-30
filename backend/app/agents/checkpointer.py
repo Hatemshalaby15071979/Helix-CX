@@ -159,10 +159,9 @@ def get_checkpointer() -> AsyncPostgresSaver:
     return get_checkpoint_manager().checkpointer
 
 
+from contextlib import contextmanager
+
 from langgraph.checkpoint.base import BaseCheckpointSaver
-
-
-from contextlib import asynccontextmanager, contextmanager
 
 
 class TenantScopedCheckpointSaver(BaseCheckpointSaver):

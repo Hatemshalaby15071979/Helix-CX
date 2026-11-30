@@ -2,7 +2,6 @@
 
 from app.db import Base
 from app.models.approval import Approval
-from app.models.resume_dispatch import DispatchStatus, ResumeDispatch
 from app.models.audit_event import AuditEvent
 from app.models.auth_token import RefreshToken
 from app.models.conversation import Conversation
@@ -11,6 +10,7 @@ from app.models.document import Document, DocumentChunk, IngestionStatus
 from app.models.embedding_model import EmbeddingModel
 from app.models.interaction import Interaction
 from app.models.message import Message
+from app.models.resume_dispatch import DispatchStatus, ResumeDispatch
 from app.models.role import Permission, Role, UserRole, permission_roles_table
 from app.models.support_case import CasePriority, CaseStatus, SupportCase
 from app.models.tenant import Tenant

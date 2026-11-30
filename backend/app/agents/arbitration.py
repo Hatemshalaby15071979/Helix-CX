@@ -8,7 +8,7 @@ unless it appears in a specialist's structured result.
 from __future__ import annotations
 
 import uuid
-from typing import Iterable
+from collections.abc import Iterable
 
 from app.agents.contracts import AgentResult, ArbitrationResult, EvidenceRef
 

@@ -11,9 +11,6 @@ import uuid
 import pytest
 
 from app.services.prompt_security import (
-    QuarantinedChunk,
-    SecurityScan,
-    ThreatFinding,
     ThreatKind,
     ThreatSeverity,
     assess_evidence_security,

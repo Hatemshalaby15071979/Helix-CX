@@ -24,8 +24,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.agents.state import ToolExecution
 from app.core.deps import Principal
-from app.services.audit import record_event
 from app.services.approvals import (
     ApprovalError,
     ApprovalNotFoundError,
@@ -33,7 +33,7 @@ from app.services.approvals import (
     fingerprint,
     request_action_approval,
 )
-from app.agents.state import ToolExecution
+from app.services.audit import record_event
 from app.services.retrieval import RetrievedChunk
 from app.services.tool_registry import ToolContext, ToolError, get_tool
 
@@ -127,7 +127,9 @@ async def execute_approved_tool(
         if exc.code == "already_executed":
             try:
                 from sqlalchemy import select
-                from app.models import Approval as ApprovalRow, Interaction
+
+                from app.models import Approval as ApprovalRow
+                from app.models import Interaction
 
                 row = (
                     await session.execute(
@@ -217,7 +219,7 @@ async def run_tool_in_session(
 
     try:
         args = spec.input_model.model_validate(arguments or {})
-    except ValidationError as exc:
+    except ValidationError:
         return _failed_result(tool_name, "invalid_arguments")
 
     ctx = ToolContext(session=session, principal=principal)

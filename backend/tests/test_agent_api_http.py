@@ -23,7 +23,7 @@ from app.api.knowledge import get_embedder
 from app.core.security import create_access_token, get_password_hash
 from app.db import Base, get_session
 from app.main import app
-from app.models import Approval, Conversation, Role, Tenant, User, UserRole
+from app.models import Approval, Conversation, Tenant, User, UserRole
 from tests.fakes import DeterministicEmbedder
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
@@ -278,8 +278,9 @@ async def test_resume_expired_approval_rejected(client, db, world, stub_manager)
 @pytest.mark.asyncio
 async def test_decision_committed_before_graph_resume(client, db, world, monkeypatch):
     """Even if graph resume fails, the human decision is durably committed."""
-    import app.api.agents as agents_api
     from datetime import UTC, datetime, timedelta
+
+    import app.api.agents as agents_api
 
     async def fail_compiled(ctx, session, checkpointer):
         raise RuntimeError("graph resume failed")

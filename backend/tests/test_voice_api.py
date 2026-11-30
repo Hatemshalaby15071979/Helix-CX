@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import uuid
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
@@ -16,7 +15,6 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.knowledge import get_embedder
 from app.core.config import settings
-from app.core.deps import get_current_principal
 from app.core.security import create_access_token, get_password_hash
 from app.db import get_session
 from app.main import app
@@ -126,8 +124,9 @@ def test_create_session_unauthenticated(client, env):
 
 
 def test_create_session_cross_tenant_conversation_rejected(client, env):
-    from app.models import Conversation
     import asyncio
+
+    from app.models import Conversation
 
     async def make_foreign():
         async with env["maker"]() as s:
@@ -159,8 +158,8 @@ def _create_session_id(env):
     import asyncio
 
     async def create():
-        from app.voice.session import create_session
         from app.core.deps import Principal
+        from app.voice.session import create_session
         async with env["maker"]() as s:
             u = await s.get(User, env["users"]["a"].id)
             principal = Principal(user=u, tenant_id=u.tenant_id, roles=("manager",))

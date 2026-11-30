@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.services.answerability import assess_answerability, EvidenceOutcome
+from app.services.answerability import EvidenceOutcome, assess_answerability
 from app.services.prompt_security import (
     ThreatKind,
     assess_evidence_security,
@@ -19,7 +19,6 @@ from app.services.prompt_security import (
     trusted_retrieval_result,
 )
 from app.services.retrieval import RetrievalResult
-from tests.fakes import DeterministicEmbedder
 
 
 def _synthetic_chunk(text: str, index: int = 0, *, language: str = "ar"):

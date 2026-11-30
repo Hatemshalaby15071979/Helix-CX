@@ -1,14 +1,14 @@
 """Main FastAPI application entry point."""
 
 import asyncio
-from contextlib import asynccontextmanager
-from pathlib import Path
 import secrets as _secrets
 import time
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import (
@@ -24,6 +24,7 @@ from app.api import (
 )
 from app.core.config import settings
 from app.core.logging import configure_logging, new_request_id
+from app.db import AsyncSessionLocal, close_db
 from app.observability.metrics import (
     HTTP_FAILURES,
     HTTP_LATENCY,
@@ -34,7 +35,6 @@ from app.observability.metrics import (
 from app.observability.tracing import configure_tracing
 from app.services import throttling
 from app.services.api_rate_limit import RateLimitError, check_rate_limit
-from app.db import AsyncSessionLocal, close_db
 from app.services.throttling import verify_redis_available
 from app.web import web_router
 from app.web_enterprise import enterprise_router
@@ -104,6 +104,7 @@ async def lifespan(app_instance: FastAPI):
     if settings.is_production:
         try:
             from sqlalchemy import text
+
             from app.db import engine
             async with engine.connect() as conn:
                 row = (await conn.execute(text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"))).first()

@@ -11,11 +11,11 @@ import re
 import uuid
 
 from app.agents.contracts import (
+    AgentError,
     AgentErrorCode,
     AgentResult,
     AgentRole,
     AgentTask,
-    AgentError,
     SupervisorPlan,
 )
 

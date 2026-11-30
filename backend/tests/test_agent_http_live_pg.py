@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import UTC
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -31,9 +30,18 @@ from app.core.deps import Principal
 from app.core.security import create_access_token, get_password_hash
 from app.db import Base, get_session
 from app.main import app
-from app.models import Approval, Conversation, Interaction, ResumeDispatch, Role, Tenant, User, UserRole
-from tests.fakes import DeterministicEmbedder
+from app.models import (
+    Approval,
+    Conversation,
+    Interaction,
+    ResumeDispatch,
+    Role,
+    Tenant,
+    User,
+    UserRole,
+)
 from tests.agents._helpers import make_customer
+from tests.fakes import DeterministicEmbedder
 
 URL = os.environ.get("TEST_DATABASE_URL", "")
 

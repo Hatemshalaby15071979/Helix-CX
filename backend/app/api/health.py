@@ -37,7 +37,7 @@ async def database_health_check(session: AsyncSession = Depends(get_session)) ->
             "database": "connected",
             "timestamp": datetime.now(UTC).isoformat(),
         }
-    except Exception as e:
+    except Exception:
         return {
             "status": "unhealthy",
             "database": "disconnected",
@@ -56,7 +56,7 @@ async def redis_health_check() -> dict[str, Any]:
             "redis": "connected",
             "timestamp": datetime.now(UTC).isoformat(),
         }
-    except redis_lib.RedisError as e:
+    except redis_lib.RedisError:
         return {
             "status": "unhealthy",
             "redis": "disconnected",

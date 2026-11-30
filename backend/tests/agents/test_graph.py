@@ -14,24 +14,21 @@ from __future__ import annotations
 import uuid
 from typing import Any
 from unittest.mock import AsyncMock, patch
-import app.services.chat as chat_module
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
-
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
+from sqlalchemy import select
 
+import app.services.chat as chat_module
+from app.agents.context import thread_id_for
 from app.agents.graph import (
     build_agent_graph,
     execution_config,
 )
-from app.agents.state import AgentState, ApprovalRecord, ToolCall
-from app.agents.context import AgentExecutionContext, thread_id_for
-from app.core.deps import Principal
-from app.models import Conversation, Tenant, User, UserRole
-from app.services.retrieval import RetrievedChunk, RetrievalResult
+from app.models import Conversation, Tenant
+from app.services.retrieval import RetrievedChunk
 
 from ._helpers import make_context, make_customer, make_user  # noqa: F401
 

@@ -20,7 +20,8 @@ from sqlalchemy import select
 import app.services.chat as chat_module
 from app.agents.checkpointer import close_checkpoint_manager, create_checkpoint_manager
 from app.agents.graph import build_agent_graph, execution_config
-from app.models import Approval as ApprovalRow, Interaction
+from app.models import Approval as ApprovalRow
+from app.models import Interaction
 
 from ._helpers import make_context, make_customer, make_user
 
@@ -315,7 +316,11 @@ async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
 @pytest.mark.asyncio
 async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_tenant, pg_checkpointer):
     """Saver operations under non-superuser runtime role must not read other tenant checkpoints."""
-    from app.agents.checkpointer import TenantScopedCheckpointSaver, set_checkpoint_tenant, reset_checkpoint_tenant
+    from app.agents.checkpointer import (
+        TenantScopedCheckpointSaver,
+        reset_checkpoint_tenant,
+        set_checkpoint_tenant,
+    )
     from app.models import Conversation, Tenant
 
     actor = await make_user(db_session, test_tenant, ("manager",))
@@ -339,9 +344,10 @@ async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_te
 
     # Runtime role checkpointer: DB RLS should hide tenant A rows when tenant B context is set.
     runtime_url = _pg_url().replace("postgres:pg@", "helix_runtime_test:helix_runtime_test@")
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
     from psycopg.rows import dict_row
     from psycopg_pool import AsyncConnectionPool
-    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
     from app.agents.checkpointer import _configure_checkpoint_connection
 
     pool = AsyncConnectionPool(
@@ -370,12 +376,18 @@ async def test_pg_checkpoint_saver_runtime_role_enforces_rls(db_session, test_te
 async def test_pg_concurrent_approved_execution_single_business_action():
     """Real PG: two concurrent approval executions must produce one business action."""
     import asyncio
+
     from sqlalchemy import select
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
     from app.core.deps import Principal
-    from app.models import Base, Tenant, User, Role, UserRole, Customer, Interaction
-    from app.models.approval import Approval, ApprovalStatus
-    from app.services.approvals import execute_approved, ApprovalAlreadyExecutedError, request_action_approval
+    from app.models import Customer, Interaction, Role, Tenant, User, UserRole
+    from app.models.approval import ApprovalStatus
+    from app.services.approvals import (
+        ApprovalAlreadyExecutedError,
+        execute_approved,
+        request_action_approval,
+    )
 
     url = _pg_url()
     if not url or not await _pg_reachable(url):
@@ -460,7 +472,12 @@ async def test_pg_checkpoint_connection_reuse_no_tenant_leak():
     runtime_url = url.replace("postgres:pg@", "helix_runtime_test:helix_runtime_test@")
     from psycopg.rows import dict_row
     from psycopg_pool import AsyncConnectionPool
-    from app.agents.checkpointer import _configure_checkpoint_connection, set_checkpoint_tenant, reset_checkpoint_tenant
+
+    from app.agents.checkpointer import (
+        _configure_checkpoint_connection,
+        reset_checkpoint_tenant,
+        set_checkpoint_tenant,
+    )
 
     pool = AsyncConnectionPool(
         conninfo=runtime_url.replace("postgresql+asyncpg://", "postgresql://", 1),
@@ -559,7 +576,8 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
     """
     import asyncio
     from datetime import UTC, datetime
-    from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
+
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     url = _pg_url()
     if not url or not await _pg_reachable(url):

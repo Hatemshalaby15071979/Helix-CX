@@ -19,7 +19,7 @@ from fastapi import Request
 from redis.asyncio import Redis
 
 from app.core.config import settings
-from app.observability.metrics import record_redis_failure, record_rate_limit
+from app.observability.metrics import record_rate_limit, record_redis_failure
 from app.services import throttling
 
 _log = logging.getLogger(__name__)

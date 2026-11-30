@@ -11,8 +11,6 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import pytest
-
 from app.models.document import DocumentStatus
 from app.services.answerability import EvidenceOutcome, assess_answerability
 from app.services.citations import (

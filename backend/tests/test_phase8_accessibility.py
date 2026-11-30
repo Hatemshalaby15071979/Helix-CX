@@ -10,7 +10,6 @@ from __future__ import annotations
 import time
 
 import pytest
-
 from selenium.webdriver.common.by import By  # noqa: E402
 
 from tests.test_browser_e2e import driver, live_server, login  # noqa: F401 - fixtures

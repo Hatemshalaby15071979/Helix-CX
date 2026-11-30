@@ -9,14 +9,13 @@ treated as untrusted data.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.context import AgentExecutionContext
 from app.agents.contracts import (
-    AgentErrorCode,
     AgentError,
+    AgentErrorCode,
     AgentResult,
     AgentRole,
     AgentTask,
@@ -31,7 +30,7 @@ from app.services.tool_registry import ToolContext, ToolError, dispatch_tool
 async def _knowledge(task: AgentTask, context: AgentExecutionContext, session: AsyncSession) -> AgentResult:
     """Knowledge Agent: grounded retrieval with quarantine + answerability."""
     from app.services.embeddings import OllamaEmbeddingClient
-    from app.services.retrieval import RetrievalResult, retrieve
+    from app.services.retrieval import retrieve
 
     message = str(task.validated_input.get("message", ""))[:4000]
     try:
@@ -158,8 +157,8 @@ async def _escalation(
     reason: str = "unresolved",
 ) -> AgentResult:
     """Escalation Agent: structured handoff, no new WRITE capabilities."""
-    from app.services.audit import record_event
     from app.models.audit_event import AuditEventSeverity, AuditEventType
+    from app.services.audit import record_event
 
     await record_event(
         session,

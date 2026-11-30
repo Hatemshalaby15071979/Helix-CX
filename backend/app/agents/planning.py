@@ -11,7 +11,6 @@ import uuid
 from app.agents.contracts import (
     AgentRole,
     AgentTask,
-    FailurePolicy,
     SupervisorPlan,
     TaskLifecycleState,
 )
@@ -61,7 +60,7 @@ def validate_task_graph(
                 return False, "unknown_dependency", []
 
     # Cycle detection (iterative DFS with explicit stack to bound recursion).
-    state: dict[uuid.UUID, int] = {tid: 0 for tid in by_id}  # 0 unvisited, 1 active, 2 done
+    state: dict[uuid.UUID, int] = dict.fromkeys(by_id, 0)  # 0 unvisited, 1 active, 2 done
     for root in by_id:
         if state[root]:
             continue

@@ -25,29 +25,29 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import TokenError, TokenType, create_access_token, create_refresh_token, decode_token
-from app.db import Base
-from app.models import RefreshToken, Role, Tenant, User, UserRole
+from app.core.security import (
+    TokenType,
+    create_refresh_token,
+    decode_token,
+)
 from app.main import app
+from app.models import Role, Tenant, User, UserRole
 from app.services.authentication import (
     AccountLockedError,
     AuthenticationError,
-    TenantSelectionRequiredError,
     authenticate_user,
 )
 from app.services.throttling import (
+    _INCR_WITH_TTL,
     RedisUnavailableError,
     ThrottleError,
-    _INCR_WITH_TTL,
     check_account_throttle,
     check_both_throttles,
     check_ip_throttle,
     clear_account_throttle,
     clear_ip_throttle,
-    record_login_attempt,
     resolve_client_ip,
 )
-
 
 # ============================================================================
 # Fixtures
@@ -632,8 +632,9 @@ class TestRedisOutagePolicy:
         """fail_closed should raise RedisUnavailableError on Redis failure."""
         with patch.object(settings, "THROTTLE_REDIS_FAILURE_POLICY", "fail_closed"):
             # Mock the Redis client to fail with redis.RedisError
-            import app.services.throttling as throttling_module
             import redis
+
+            import app.services.throttling as throttling_module
 
             original_get_redis = throttling_module._get_redis_client
 
@@ -1034,7 +1035,6 @@ class TestPhase3ARegression:
     @pytest.mark.asyncio
     async def test_jti_format_32_char_hex(self, test_user, db_session):
         """Refresh token JTI should be 32-char hex."""
-        from app.core.security import create_refresh_token
 
         refresh_token, jti, expires_at = create_refresh_token(
             user_id=test_user.id,
@@ -1242,7 +1242,6 @@ class TestEdgeCases:
     async def test_hmac_key_format(self, fakeredis_client):
         """Account key should use HMAC format throttle:acc:<hex>."""
         import app.services.throttling as throttling_module
-        from app.core.config import settings
 
         key = throttling_module._hmac_account_key("test@example.com")
         assert key.startswith("throttle:acc:")

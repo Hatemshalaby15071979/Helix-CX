@@ -6,7 +6,6 @@ No mocked HTML responses: real login, cookies, CSRF, HTMX pages and JS are used.
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys

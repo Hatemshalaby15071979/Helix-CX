@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, patch
 
 import pytest
-import pytest_asyncio
 from langgraph.checkpoint.memory import MemorySaver
-from langgraph.types import Command
 from sqlalchemy import select
 
-import app.services.chat as chat_module
-from app.agents.context import AgentContextError, AgentExecutionContext, thread_id_for, validate_state_against_context
-from app.agents.graph import build_agent_graph, execution_config
-from app.models import Approval as ApprovalRow, Conversation, Interaction
+from app.agents.context import (
+    AgentContextError,
+    thread_id_for,
+    validate_state_against_context,
+)
+from app.agents.graph import execution_config
+from app.models import Conversation, Interaction
 from app.services.approvals import ApprovalAlreadyExecutedError, execute_approved
 
 from ._helpers import make_context, make_customer, make_user

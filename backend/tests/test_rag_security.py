@@ -27,7 +27,6 @@ from app.services.prompt_security import (  # noqa: E402
     trusted_retrieval_result,
 )
 from app.services.retrieval import (  # noqa: E402
-    RetrievalFilters,
     RetrievalResult,
     RetrievedChunk,
     retrieve,

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -20,7 +19,6 @@ from app.agents.contracts import (
     TaskLifecycleState,
 )
 from app.agents.planning import validate_task_graph
-from app.services.audit import record_event
 
 MAX_PARALLEL_SPECIALISTS = 2
 
@@ -71,7 +69,7 @@ async def _run_one(
             task.lifecycle_state = TaskLifecycleState.COMPLETED
             task.attempts = attempt_no
             return result
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             task.lifecycle_state = TaskLifecycleState.EXPIRED
             task.last_error_code = "timeout"
             if task.failure_policy != FailurePolicy.RETRYABLE:
@@ -85,7 +83,7 @@ async def _run_one(
             task.lifecycle_state = TaskLifecycleState.RETRY
             await asyncio.sleep(0.05 * attempt_no)  # bounded backoff
 
-    from app.agents.contracts import AgentErrorCode, AgentError
+    from app.agents.contracts import AgentError, AgentErrorCode
     from app.agents.supervisor import failed_result
     from app.observability.metrics import AGENT_COORDINATION
 
@@ -138,7 +136,6 @@ async def execute_plan(
             AGENT_PARALLEL_TASKS,
             AGENT_PLANS,
             AGENT_SPECIALIST_INVOCATIONS,
-            AGENT_SPECIALIST_LATENCY,
         )
 
         AGENT_PLANS.labels(outcome="parallel" if parallel else "sequential").inc()

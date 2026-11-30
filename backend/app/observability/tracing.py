@@ -21,7 +21,7 @@ _started = False
 
 
 def _sampler():
-    from opentelemetry.sdk.trace.sampling import ALWAYS_ON, TraceIdRatioBased, ParentBased
+    from opentelemetry.sdk.trace.sampling import ALWAYS_ON, ParentBased, TraceIdRatioBased
 
     name = settings.OTEL_TRACES_SAMPLER.lower()
     if name in {"always_on", "always-on"}:
@@ -84,9 +84,9 @@ def configure_tracing() -> bool:
 
     try:
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-        from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
-        from opentelemetry.instrumentation.redis import RedisInstrumentor
         from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+        from opentelemetry.instrumentation.redis import RedisInstrumentor
+        from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
         FastAPIInstrumentor().instrument()
         SQLAlchemyInstrumentor().instrument()

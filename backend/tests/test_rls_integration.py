@@ -9,21 +9,20 @@ These tests run against a real PostgreSQL database to verify that:
 6. Connection pooling safety: context resets between transactions
 """
 
-from datetime import UTC, datetime
 import json
 import uuid
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import pytest
 import pytest_asyncio
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.db.tenant_context import reset_tenant_context, set_tenant_context
-
 
 # Use the real PostgreSQL DATABASE_URL from settings
 # Expected: postgresql+asyncpg://... (not sqlite)

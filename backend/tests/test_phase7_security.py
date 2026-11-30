@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -123,12 +122,11 @@ async def test_concurrent_ticket_redemption_single_winner(ctx):
     pg_url = os.environ.get("TEST_POSTGRES_DATABASE_URL", "")
     if not pg_url.startswith("postgresql"):
         pytest.skip("PostgreSQL required for concurrent redemption")
-    from app.voice.session import create_session
-    from app.core.deps import Principal
+    from sqlalchemy import select
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from app.models import VoiceSession
-    from sqlalchemy import select
+    from app.core.deps import Principal
+    from app.voice.session import create_session
 
     engine = create_async_engine(pg_url, pool_pre_ping=True)
     async with engine.begin() as conn:
@@ -170,8 +168,8 @@ async def test_concurrent_ticket_redemption_single_winner(ctx):
 async def test_ticket_hash_not_plaintext(ctx):
     d = ctx[1]
     async with d["maker"]() as s:
-        from app.voice.session import create_session
         from app.core.deps import Principal
+        from app.voice.session import create_session
 
         u = await s.get(User, d["ua"].id)
         principal = Principal(user=u, tenant_id=u.tenant_id, roles=("manager",))

@@ -31,13 +31,6 @@ async def test_parallel_read_execution_on_postgres():
     url = os.environ.get("TEST_PARALLEL_DATABASE_URL", "")
     if not url.startswith("postgresql"):
         pytest.skip("TEST_PARALLEL_DATABASE_URL required for isolated parallel session test")
-    from sqlalchemy import select
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-    from app.db import Base
-    from app.agents.context import AgentExecutionContext, thread_id_for
-    from app.agents.scheduler import execute_plan
-    from app.core.deps import Principal
-    from app.models import Role, Tenant, User, UserRole
 
     engine = create_async_engine(url, pool_pre_ping=True)
     # Migrations already created the schema; do not run create_all here (it

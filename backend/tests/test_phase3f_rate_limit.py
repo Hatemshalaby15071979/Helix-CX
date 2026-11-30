@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from httpx import ASGITransport, AsyncClient
 import redis.asyncio as aioredis
+from httpx import ASGITransport, AsyncClient
 
 from app.core.config import settings
 from app.main import app
-from app.services import throttling
-from app.services import api_rate_limit
+from app.services import api_rate_limit, throttling
 from app.services.api_rate_limit import POLICIES, check_rate_limit, policy_for
 
 REAL_REDIS = "redis://127.0.0.1:6380/15"  # disposable local instance; no credentials printed

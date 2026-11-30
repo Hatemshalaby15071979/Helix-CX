@@ -43,12 +43,12 @@ from app.services.authentication import (
     TenantSelectionRequiredError,
     authenticate_user,
 )
-from app.services.throttling import RedisUnavailableError, ThrottleError, resolve_client_ip
 from app.services.customers import DuplicateCustomerError, create_customer
 from app.services.embeddings import EmbeddingError
 from app.services.extraction import FileTooLargeError, UnsupportedFormatError
 from app.services.ingestion import ingest_document
 from app.services.retrieval import retrieve
+from app.services.throttling import RedisUnavailableError, ThrottleError, resolve_client_ip
 from app.services.tool_registry import tool_definitions
 
 CSRF_COOKIE = "csrf_token"

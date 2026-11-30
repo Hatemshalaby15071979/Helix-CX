@@ -18,10 +18,10 @@ skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature require
 
 from app.core.deps import Principal  # noqa: E402
 from app.models import Tenant, User  # noqa: E402
+from app.schemas.conversation import ConversationCreate  # noqa: E402
 from app.services.answers import AnswerStatus, answer_message  # noqa: E402
 from app.services.citations import validate_citations  # noqa: E402
 from app.services.conversations import create_conversation  # noqa: E402
-from app.schemas.conversation import ConversationCreate  # noqa: E402
 from app.services.retrieval import retrieve  # noqa: E402
 from tests.fakes import BagOfWordsEmbedder, GroundedChat  # noqa: E402
 
@@ -61,8 +61,7 @@ class TestTenantScopeFromPrincipal:
     """Tenant scope is server-derived, never taken from the request body."""
 
     def test_tool_dispatch_uses_principal_tenant(self) -> None:
-        from app.services.tool_registry import ToolContext
-        from app.services.tool_registry import REGISTRY
+        from app.services.tool_registry import REGISTRY, ToolContext
 
         spec = REGISTRY["search_knowledge"]
         # The tenant is a field of the context, populated by the API layer from
@@ -161,7 +160,6 @@ class TestCrossTenantCitationLeakage:
     @skip_if_sqlite
     @pytest.mark.asyncio
     async def test_retrieval_never_returns_other_tenant_chunk(self, db_session, test_tenant) -> None:
-        from app.models import Document, DocumentChunk
         from app.services.ingestion import ingest_document
 
         other = await _tenant(db_session, "other-retrieval-tenant")

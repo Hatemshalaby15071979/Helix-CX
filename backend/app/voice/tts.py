@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable
 
 from app.voice.providers import TextToSpeechProvider
 
@@ -25,7 +25,7 @@ class TTSService:
         is_current: Callable[[], bool],
     ) -> AsyncIterator[bytes]:
         """Yield audio chunks only while this generation is still current."""
-        from app.observability.voice_metrics import VOICE_TTS_LATENCY, VOICE_TTS_ERRORS
+        from app.observability.voice_metrics import VOICE_TTS_ERRORS, VOICE_TTS_LATENCY
 
         started = time.perf_counter()
         first_chunk = True

@@ -17,6 +17,12 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
 )
+from app.core.security_events import (
+    ADMIN_SECURITY_ACTION,
+    REFRESH_TOKEN_REUSE,
+    TOKEN_REVOKED,
+    emit_security_event,
+)
 from app.db import get_session
 from app.models import RefreshToken, User
 from app.services.authentication import (
@@ -24,12 +30,6 @@ from app.services.authentication import (
     AuthenticationError,
     TenantSelectionRequiredError,
     authenticate_user,
-)
-from app.core.security_events import (
-    ADMIN_SECURITY_ACTION,
-    REFRESH_TOKEN_REUSE,
-    TOKEN_REVOKED,
-    emit_security_event,
 )
 from app.services.throttling import RedisUnavailableError, ThrottleError, resolve_client_ip
 

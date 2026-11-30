@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import uuid
 
 import pytest
 
 from app.agents.arbitration import arbitrate
 from app.agents.contracts import (
-    AgentErrorCode,
     AgentResult,
     AgentRole,
     AgentTask,
@@ -17,8 +15,9 @@ from app.agents.contracts import (
     FailurePolicy,
     TaskLifecycleState,
 )
-from app.agents.planning import topological_waves, validate_task_graph
+from app.agents.planning import validate_task_graph
 from app.agents.supervisor import classify_intent, detect_language
+
 
 def _task(tenant_id, requester_id, agent=AgentRole.KNOWLEDGE, *, deps=(), **over):
     data = dict(
@@ -140,9 +139,7 @@ def test_arbitration_marks_conflicting_evidence():
 @pytest.mark.usefixtures("test_roles")
 @pytest.mark.asyncio
 async def test_required_failure_cancels_dependent(db_session, test_tenant):
-    from app.agents.context import AgentExecutionContext, thread_id_for
     from app.agents.scheduler import execute_plan
-    from app.core.deps import Principal
     from tests.agents._helpers import make_context, make_user
 
     actor = await make_user(db_session, test_tenant, ("manager",))

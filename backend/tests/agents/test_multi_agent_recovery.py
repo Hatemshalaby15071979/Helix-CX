@@ -29,6 +29,7 @@ def _state(ctx):
 async def test_checkpoint_survives_new_graph_instance(db_session, test_tenant):
     """A new Supervisor graph instance reads the checkpointed task lineage."""
     from langgraph.checkpoint.memory import MemorySaver
+
     from tests.agents._helpers import make_context, make_user
 
     actor = await make_user(db_session, test_tenant, ("manager",))

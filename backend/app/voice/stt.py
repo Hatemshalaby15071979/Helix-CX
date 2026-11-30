@@ -9,9 +9,8 @@ from app.voice.providers import (
     AudioFrame,
     SpeechToTextProvider,
     TranscriptionEvent,
-    VoiceProviderError,
 )
-from app.voice.vad import EnergyVAD, TurnDetector, TurnDecision
+from app.voice.vad import EnergyVAD, TurnDecision, TurnDetector
 
 
 @dataclass(frozen=True)

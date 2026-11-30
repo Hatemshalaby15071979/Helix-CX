@@ -256,8 +256,9 @@ class TestStartupRedisCheck:
     @pytest.mark.asyncio
     async def test_startup_check_passes_when_redis_available(self):
         """Startup check passes when Redis is reachable."""
-        from app.services.throttling import verify_redis_available
         from unittest.mock import AsyncMock, patch
+
+        from app.services.throttling import verify_redis_available
 
         with patch("app.services.throttling._get_redis_client") as mock_get_client:
             mock_client = AsyncMock()
@@ -272,9 +273,11 @@ class TestStartupRedisCheck:
     @pytest.mark.asyncio
     async def test_startup_check_fails_when_redis_unavailable(self):
         """Startup check raises when Redis is unreachable."""
-        from app.services.throttling import verify_redis_available
         from unittest.mock import AsyncMock, patch
+
         import redis.asyncio as redis
+
+        from app.services.throttling import verify_redis_available
 
         with patch("app.services.throttling._get_redis_client") as mock_get_client:
             mock_client = AsyncMock()
@@ -289,8 +292,9 @@ class TestStartupRedisCheck:
     @pytest.mark.asyncio
     async def test_startup_check_timeout_respected(self):
         """Startup check respects timeout parameter."""
-        from app.services.throttling import verify_redis_available
         from unittest.mock import AsyncMock, patch
+
+        from app.services.throttling import verify_redis_available
 
         with patch("app.services.throttling._get_redis_client") as mock_get_client:
             mock_client = AsyncMock()
@@ -304,8 +308,9 @@ class TestStartupRedisCheck:
     @pytest.mark.asyncio
     async def test_startup_check_closes_client_on_success(self):
         """Startup check closes Redis client on success."""
-        from app.services.throttling import verify_redis_available
         from unittest.mock import AsyncMock, patch
+
+        from app.services.throttling import verify_redis_available
 
         with patch("app.services.throttling._get_redis_client") as mock_get_client:
             mock_client = AsyncMock()
@@ -319,9 +324,11 @@ class TestStartupRedisCheck:
     @pytest.mark.asyncio
     async def test_startup_check_closes_client_on_failure(self):
         """Startup check closes Redis client on failure."""
-        from app.services.throttling import verify_redis_available
         from unittest.mock import AsyncMock, patch
+
         import redis.asyncio as redis
+
+        from app.services.throttling import verify_redis_available
 
         with patch("app.services.throttling._get_redis_client") as mock_get_client:
             mock_client = AsyncMock()

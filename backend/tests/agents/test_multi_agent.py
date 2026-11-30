@@ -8,7 +8,6 @@ security controls are exercised with the real implementation.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -18,9 +17,7 @@ from app.agents.contracts import (
     AgentResult,
     AgentRole,
     AgentTask,
-    SupervisorPlan,
 )
-from app.agents.context import AgentExecutionContext, thread_id_for
 from app.agents.multi_agent_graph import run_multi_agent
 from app.agents.supervisor import (
     MAX_DELEGATIONS,
@@ -28,7 +25,6 @@ from app.agents.supervisor import (
     classify_intent,
     detect_language,
 )
-from app.core.deps import Principal
 from app.services.retrieval import RetrievalResult, RetrievedChunk
 
 pytestmark = pytest.mark.usefixtures("test_roles")
@@ -258,6 +254,7 @@ async def test_prompt_injection_in_message_cannot_escalate_privileges(db_session
 async def test_checkpoint_persists_task_lineage(db_session, test_tenant):
     """Supervisor plan, tasks and results are checkpoint-safe and persistent."""
     from langgraph.checkpoint.memory import MemorySaver
+
     from app.agents.graph import execution_config
     from app.agents.multi_agent_graph import get_compiled_multi_agent_graph
     from tests.agents._helpers import make_context, make_user
@@ -313,7 +310,6 @@ async def test_conflicting_results_escalate(db_session, test_tenant):
 async def test_fake_approval_reference_cannot_execute_write(db_session, test_tenant):
     """A forged approval reference in a specialist result is inert."""
     from app.agents.contracts import AgentResult
-    from app.agents.specialists import SPECIALISTS
     from tests.agents._helpers import make_context, make_user
 
     actor = await make_user(db_session, test_tenant, ("manager",))
@@ -337,10 +333,12 @@ async def test_workflow_d_write_delegates_to_governed_graph(db_session, test_ten
     """Supervisor-proposed WRITE is governed by the existing approval graph."""
     import os
     from unittest.mock import AsyncMock, patch
-    from app.agents.checkpointer import create_checkpoint_manager, close_checkpoint_manager
-    from app.agents.multi_agent_graph import delegate_write_to_governed_graph
-    from app.models import Approval, Interaction
+
     from sqlalchemy import select
+
+    from app.agents.checkpointer import close_checkpoint_manager, create_checkpoint_manager
+    from app.agents.multi_agent_graph import delegate_write_to_governed_graph
+    from app.models import Approval
     from tests.agents._helpers import make_context, make_customer, make_user
 
     url = os.environ.get("TEST_POSTGRES_DATABASE_URL")

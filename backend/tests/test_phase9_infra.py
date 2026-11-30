@@ -8,16 +8,13 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.config import settings
 from app.db import Base, get_session
 from app.main import app
-
 
 PG_URL = os.environ.get("TEST_POSTGRES_DATABASE_URL", "")
 REDIS_URL = os.environ.get("REDIS_URL_TEST", "")
@@ -117,12 +114,13 @@ def test_health_endpoints_against_real_pg():
 async def test_voice_ticket_lifecycle_on_real_pg():
     if not PG_URL.startswith("postgresql"):
         pytest.skip("isolated PostgreSQL not configured")
-    from app.models import Role, Tenant, User, UserRole, Conversation
-    from app.voice.session import create_session
-    from app.voice.ticket import issue_ticket, consume_ticket
-    from app.core.deps import Principal
-    from sqlalchemy import select
     from fastapi import HTTPException
+    from sqlalchemy import select
+
+    from app.core.deps import Principal
+    from app.models import Conversation, Role, Tenant, User, UserRole
+    from app.voice.session import create_session
+    from app.voice.ticket import consume_ticket, issue_ticket
 
     engine = create_async_engine(PG_URL, pool_pre_ping=True)
     async with engine.begin() as c:

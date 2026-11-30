@@ -8,24 +8,31 @@ Principal, never from audio or model output.
 from __future__ import annotations
 
 import asyncio
-import base64
 import json
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.context import thread_id_for
 from app.core.config import settings
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.core.security import TokenError, TokenType, decode_token
 from app.db import AsyncSessionLocal, get_session
 from app.models import Tenant, User
+from app.models.voice_session import VoiceSessionStatus
 from app.voice.orchestrator import handle_final_transcript
 from app.voice.providers import AudioFrame, VoiceError, build_stt_provider, build_tts_provider
 from app.voice.session import (
@@ -35,7 +42,6 @@ from app.voice.session import (
     request_cancellation,
     transition,
 )
-from app.models.voice_session import VoiceSessionStatus
 from app.voice.stt import STTService
 from app.voice.tts import TTSService
 
@@ -153,8 +159,8 @@ async def issue_voice_ticket(
     session: AsyncSession = Depends(get_session),
 ):
     """Issue a short-lived single-use WS ticket over authenticated HTTPS."""
-    from app.web import current_principal
     from app.voice.ticket import issue_ticket
+    from app.web import current_principal
 
     principal = await current_principal(request, session)
     token, expires = await issue_ticket(session, principal, voice_session_id=payload.voice_session_id)
@@ -187,7 +193,7 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
     async with AsyncSessionLocal() as session:
         try:
             principal = await _authenticate_websocket(websocket, session)
-        except HTTPException as exc:
+        except HTTPException:
             await websocket.send_json({"type": "error", "code": "unauthorized"})
             await websocket.close(code=1008, reason="unauthorized")
             return
@@ -316,7 +322,7 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                     })
                     await transition(session, row, VoiceSessionStatus.LISTENING)
                     await begin_turn(session, row)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             VOICE_EVENTS.labels(event="idle_timeout").inc()
             await websocket.send_json({"type": "error", "code": "idle_timeout"})
             await transition(session, row, VoiceSessionStatus.COMPLETED, reason="idle_timeout")

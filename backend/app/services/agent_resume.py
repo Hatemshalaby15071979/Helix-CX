@@ -7,9 +7,8 @@ this function so behaviour is identical after a crash/restart.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import uuid
-from datetime import UTC, datetime
+from dataclasses import dataclass
 
 from langgraph.types import Command
 from sqlalchemy import select
@@ -19,7 +18,6 @@ from app.agents.checkpointer import get_checkpoint_manager
 from app.agents.context import AgentExecutionContext
 from app.agents.graph import execution_config, get_compiled_graph
 from app.core.deps import Principal
-from app.core.permissions import permissions_for
 from app.models import Approval, Conversation, Role, User, UserRole
 from app.models.resume_dispatch import ResumeDispatch
 from app.services import approvals as approval_service

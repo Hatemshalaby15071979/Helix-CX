@@ -365,8 +365,9 @@ class TestCdnAssets:
 # =====================================================================
 class TestGeneralSecurity:
     def test_production_disables_openapi(self):
-        import app.main as main_mod
         from pathlib import Path
+
+        import app.main as main_mod
 
         src = Path(main_mod.__file__).read_text()
         assert "is_production" in src

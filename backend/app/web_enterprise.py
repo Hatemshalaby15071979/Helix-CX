@@ -7,10 +7,9 @@ existing backend services. No business logic is duplicated in the UI layer.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.checkpointer import get_checkpoint_manager
@@ -19,13 +18,16 @@ from app.agents.multi_agent_graph import run_multi_agent
 from app.core.deps import Principal
 from app.core.permissions import Permission
 from app.db import get_session
-from app.models import Approval, Conversation, VoiceSession
-from app.services import approvals as approval_service
-from app.services.conversations import add_message, conversation_messages, get_conversation, list_conversations
+from app.models import Approval, VoiceSession
+from app.services.conversations import (
+    add_message,
+    conversation_messages,
+    get_conversation,
+    list_conversations,
+)
 from app.services.resume_dispatcher import cancel_dispatches_for_approval, enqueue_dispatch
 from app.web import (
     _error,
-    _fragment_unauthorised,
     _render,
     current_principal,
     require_csrf,
@@ -244,8 +246,9 @@ async def admin_page(request: Request, session: AsyncSession = Depends(get_sessi
 @enterprise_router.get("/voice", response_class=HTMLResponse)
 async def voice_page(request: Request, session: AsyncSession = Depends(get_session)):
     principal = await _principal(request, session)
-    from app.core.config import settings
     from sqlalchemy import select
+
+    from app.core.config import settings
 
     sessions = (await session.execute(
         select(VoiceSession).where(VoiceSession.tenant_id == principal.tenant_id)

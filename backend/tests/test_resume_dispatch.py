@@ -21,7 +21,6 @@ from app.models import Approval
 from app.models.resume_dispatch import DispatchStatus, ResumeDispatch
 from app.services.resume_dispatcher import (
     claim_dispatches,
-    complete_dispatch,
     enqueue_dispatch,
     fail_dispatch,
     process_dispatch,
@@ -48,8 +47,9 @@ async def pg_maker():
 
 async def _seed(maker, tenant_id):
     """Real approval + conversation rows so dispatch FKs are satisfied."""
-    from app.models import Conversation, Role, User, UserRole
     from sqlalchemy import select
+
+    from app.models import Conversation, Role, User, UserRole
 
     async with maker() as s:
         role = (await s.execute(select(Role).where(Role.name == "manager"))).scalar_one_or_none()
@@ -192,11 +192,12 @@ async def test_process_dispatch_completes_once(pg_maker, test_tenant):
 async def test_crash_after_business_commit_recovers_without_duplicate(pg_maker, test_tenant):
     """Business commits, dispatcher crashes before COMPLETED; a new worker recovers."""
     from sqlalchemy import select
+
+    from app.agents.tool_adapters import execute_approved_tool
     from app.core.deps import Principal
-    from app.models import Interaction, Role, User
+    from app.models import Interaction, User
     from app.services.approvals import request_action_approval
     from app.services.resume_dispatcher import complete_dispatch as _complete
-    from app.agents.tool_adapters import execute_approved_tool
     from tests.agents._helpers import make_customer, make_user
 
     async with pg_maker() as s:

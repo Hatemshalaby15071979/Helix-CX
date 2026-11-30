@@ -16,7 +16,6 @@ Usage (in a test module)::
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from sqlalchemy import select
 

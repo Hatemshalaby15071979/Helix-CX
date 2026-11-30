@@ -6,11 +6,10 @@ validated configuration; the default adapters are disabled and fail closed.
 
 from __future__ import annotations
 
-import math
-import struct
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import AsyncIterator, Literal, Protocol
+from typing import Literal, Protocol
 
 import httpx
 

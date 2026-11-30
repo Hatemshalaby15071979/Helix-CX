@@ -51,16 +51,19 @@ from typing import Any
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command, interrupt
+from langgraph.types import interrupt
 
 from app.agents.context import (
-    AgentContextError,
     AgentExecutionContext,
-    load_conversation,
-    thread_id_for,
     validate_state_against_context,
 )
-from app.agents.state import AgentGraphState, AgentState, ApprovalRecord, FinalResponse, SecurityFlag
+from app.agents.state import (
+    AgentGraphState,
+    AgentState,
+    ApprovalRecord,
+    FinalResponse,
+    SecurityFlag,
+)
 from app.agents.tool_adapters import (
     execute_approved_tool,
     run_tool_in_session,
@@ -68,10 +71,9 @@ from app.agents.tool_adapters import (
     to_retrieved_chunk_ref,
 )
 from app.agents.tool_policy import MAX_PROPOSALS_PER_TURN, classify_call
-from app.core.permissions import Permission
 from app.services.approvals import ApprovalError, fingerprint, request_action_approval
-from app.services.retrieval import RetrievedChunk, RetrievalResult
-from app.services.tool_registry import REGISTRY, get_tool
+from app.services.retrieval import RetrievalResult, RetrievedChunk
+from app.services.tool_registry import get_tool
 
 logger = logging.getLogger(__name__)
 
@@ -643,6 +645,7 @@ async def _revalidate_approvals(
 ) -> dict:
     """Re-read the approval rows and mark each one authoritative or refused."""
     from datetime import UTC, datetime
+
     from sqlalchemy import select
 
     from app.models import Approval as ApprovalRow
@@ -869,7 +872,6 @@ async def format_response_node(ctx_state: dict, context: AgentExecutionContext, 
     """The final, structured response. ``llm_response`` keeps its text-only contract."""
     state = _state_from(ctx_state, context)
 
-    from app.services.prompt_security import SYSTEM_PROMPT_MARKERS
 
     text = state.llm_response or ""
     status = "answered"

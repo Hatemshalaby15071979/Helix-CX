@@ -12,7 +12,6 @@ from app.core.security import get_password_hash
 from app.db import Base, get_session
 from app.main import app
 from app.models import Role, Tenant, User, UserRole
-from app.services.throttling import verify_redis_available
 
 
 @pytest.fixture

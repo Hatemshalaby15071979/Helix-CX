@@ -11,7 +11,7 @@ import hashlib
 import hmac
 import logging
 import os
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 import redis.asyncio as redis
 from redis.asyncio import Redis
@@ -245,7 +245,7 @@ async def _handle_redis_failure(operation: str, exc: redis.RedisError) -> None:
     log.warning("Redis unavailable; allowing request per fail_open policy for %s", operation)
 
 
-def resolve_client_ip(request: "Request") -> str:
+def resolve_client_ip(request: Request) -> str:
     """Resolve the client IP from the request, honoring X-Forwarded-For only for trusted proxies.
 
     Args:

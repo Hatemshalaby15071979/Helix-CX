@@ -15,9 +15,9 @@ from langgraph.graph import END, START, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.checkpointer import TenantScopedCheckpointSaver
-from app.agents.contracts import AgentResult, AgentRole, SupervisorPlan
 from app.agents.context import AgentExecutionContext
-from app.agents.supervisor import MAX_DELEGATIONS, build_plan
+from app.agents.contracts import AgentResult
+from app.agents.supervisor import build_plan
 from app.services.audit import record_event
 from app.services.prompt_security import validate_answer_output
 
@@ -249,7 +249,6 @@ async def get_compiled_multi_agent_graph(
     session: AsyncSession,
     checkpointer=None,
 ):
-    from app.agents.graph import execution_config
 
     scoped = (
         TenantScopedCheckpointSaver(checkpointer, str(context.tenant_id))

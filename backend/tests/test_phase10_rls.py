@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 
@@ -15,13 +14,15 @@ PG_URL = os.environ.get("TEST_POSTGRES_DATABASE_URL", "")
 async def test_dispatch_rls_blocks_cross_tenant_read_write():
     if not PG_URL.startswith("postgresql"):
         pytest.skip("isolated PostgreSQL required")
-    import asyncpg
-    from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-    from app.db import Base
     import importlib
 
+    import asyncpg
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+    from app.db import Base
+
     importlib.import_module("app.models")
-    from app.models import Tenant, User, Approval
+    from app.models import Approval, Tenant, User
 
     dsn = PG_URL.replace("postgresql+asyncpg://", "postgresql://", 1)
     engine = create_async_engine(PG_URL, pool_pre_ping=True)

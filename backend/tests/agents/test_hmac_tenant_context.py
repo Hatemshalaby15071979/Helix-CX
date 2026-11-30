@@ -107,6 +107,7 @@ def _urls():
 async def test_pg_hmac_business_rls_blocks_spoofing():
     admin_url, runtime_url = _urls()
     import asyncpg
+
     from app.db.tenant_hmac import mint_tenant_token
 
     admin_url = admin_url.replace("postgresql+asyncpg://", "postgresql://", 1)
@@ -151,6 +152,7 @@ async def test_pg_hmac_business_rls_blocks_spoofing():
 async def test_pg_hmac_checkpoint_rls_blocks_spoofing():
     admin_url, runtime_url = _urls()
     import asyncpg
+
     from app.db.tenant_hmac import mint_tenant_token
 
     admin_url = admin_url.replace("postgresql+asyncpg://", "postgresql://", 1)
