@@ -66,6 +66,8 @@ dev = [
     "reportlab>=4.0.0",
     # fakeredis Lua `eval` support for login-throttling tests
     "lupa>=2.0.0",
+    # Phase 7 real-browser E2E (Selenium + locally installed Chrome/Firefox)
+    "selenium>=4.54.0",
 ]
 
 [build-system]

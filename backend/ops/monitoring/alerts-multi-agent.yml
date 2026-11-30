@@ -1,0 +1,60 @@
+# Alert rules for Helix-CX multi-agent coordination.
+# Import into Prometheus/RuleManager or Grafana alerting. Labels are low-cardinality.
+groups:
+  - name: helix-multi-agent
+    rules:
+      - alert: SupervisorPlanRejectionSpike
+        expr: sum(rate(agent_plans_total{outcome="rejected"}[5m])) > 0.2
+        for: 5m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "Supervisor plan rejection rate is high"
+          description: "Plans are being rejected; check routing validation and injection defenses."
+
+      - alert: SpecialistTimeoutRateHigh
+        expr: sum(rate(agent_specialist_invocations_total{outcome="failed"}[5m])) > 0.2
+        for: 5m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "High specialist failure/timeout rate"
+          description: "Check provider health and per-task deadlines."
+
+      - alert: ProviderOutage
+        expr: sum(rate(external_provider_errors_total[5m])) > 0.5
+        for: 3m
+        labels: {severity: critical, service: helix-agent}
+        annotations:
+          summary: "External provider error rate high"
+          description: "LLM/embedding provider likely unavailable; circuit breaker may be open."
+
+      - alert: DelegationLoopDetected
+        expr: sum(rate(agent_coordination_events_total{event="loop_detected"}[5m])) > 0
+        for: 1m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "Delegation loop detected"
+          description: "Deterministic loop prevention triggered; inspect recent plans."
+
+      - alert: RetryExhaustion
+        expr: sum(rate(agent_coordination_events_total{event="retry_exhausted"}[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "Specialist retries exhausted"
+          description: "Bounded retries are exhausted; tasks reached terminal failure."
+
+      - alert: ApprovalBacklog
+        expr: sum(rate(approval_events_total{event="requested"}[10m])) - sum(rate(approval_events_total{event="approved"}[10m])) > 5
+        for: 10m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "Approval backlog growing"
+          description: "Human approval decisions are lagging requests."
+
+      - alert: ExcessiveEscalation
+        expr: sum(rate(agent_coordination_events_total{event="escalation"}[10m])) > 0.5
+        for: 10m
+        labels: {severity: warning, service: helix-agent}
+        annotations:
+          summary: "Escalation rate high"
+          description: "Review answerability/conflict rates and provider quality."

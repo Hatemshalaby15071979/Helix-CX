@@ -1,0 +1,33 @@
+{
+  "timestamp_utc": "2026-11-30T18:59:04Z",
+  "provider_mode": "mocked/unavailable (no external provider calls)",
+  "database": "sqlite in-memory (TestClient)",
+  "measurements": {
+    "workspace_page": {
+      "samples": 10,
+      "mean_ms": 21.825,
+      "p95_ms": 15.249
+    },
+    "approvals_page": {
+      "samples": 10,
+      "mean_ms": 14.667,
+      "p95_ms": 15.254
+    },
+    "supervisor_page": {
+      "samples": 10,
+      "mean_ms": 12.467,
+      "p95_ms": 12.787
+    },
+    "conversation_fragment": {
+      "samples": 10,
+      "mean_ms": 11.889,
+      "p95_ms": 12.099
+    },
+    "voice_ticket_issue": {
+      "samples": 10,
+      "mean_ms": 7.704,
+      "p95_ms": 7.783
+    }
+  },
+  "note": "Baseline only; no production SLO asserted."
+}

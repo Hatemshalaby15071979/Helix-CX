@@ -177,6 +177,40 @@ def record_ai_security(event: str, severity: str = "warning") -> None:
     AI_SECURITY_EVENTS.labels(event=event, severity=severity).inc()
 
 
+# Multi-agent coordination (Phase 4.4). Labels are bounded outcome classes:
+# no tenant ids, conversation ids, task ids, prompts or customer content.
+AGENT_PLANS = Counter(
+    "agent_plans_total",
+    "Supervisor plans by bounded outcome",
+    ["outcome"],
+    registry=REGISTRY,
+)
+AGENT_SPECIALIST_INVOCATIONS = Counter(
+    "agent_specialist_invocations_total",
+    "Specialist invocations by role and outcome",
+    ["agent", "outcome"],
+    registry=REGISTRY,
+)
+AGENT_SPECIALIST_LATENCY = Histogram(
+    "agent_specialist_duration_seconds",
+    "Specialist execution latency by role",
+    ["agent"],
+    buckets=(0.01, 0.05, 0.1, 0.5, 1, 5, 10, 30),
+    registry=REGISTRY,
+)
+AGENT_COORDINATION = Counter(
+    "agent_coordination_events_total",
+    "Coordination events by bounded class",
+    ["event"],
+    registry=REGISTRY,
+)
+AGENT_PARALLEL_TASKS = Gauge(
+    "agent_parallel_tasks",
+    "Number of concurrently executing specialist tasks",
+    registry=REGISTRY,
+)
+
+
 def record_quarantined_chunk(threat_kind: str) -> None:
     """Record one quarantined chunk by threat kind (bounded enum)."""
     AI_QUARANTINED_CHUNKS.labels(threat_kind=threat_kind).inc()

@@ -1,5 +1,6 @@
 """Main FastAPI application entry point."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 import secrets as _secrets
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api import (
+    agents_router,
     approvals_router,
     auth_router,
     conversations_router,
@@ -18,6 +20,7 @@ from app.api import (
     health_router,
     knowledge_router,
     tools_router,
+    voice_router,
 )
 from app.core.config import settings
 from app.core.logging import configure_logging, new_request_id
@@ -31,9 +34,10 @@ from app.observability.metrics import (
 from app.observability.tracing import configure_tracing
 from app.services import throttling
 from app.services.api_rate_limit import RateLimitError, check_rate_limit
-from app.db import close_db
+from app.db import AsyncSessionLocal, close_db
 from app.services.throttling import verify_redis_available
 from app.web import web_router
+from app.web_enterprise import enterprise_router
 
 
 @asynccontextmanager
@@ -96,9 +100,85 @@ async def lifespan(app_instance: FastAPI):
             raise RuntimeError(f"Redis unavailable at startup: {exc}") from exc
         print(f"[startup] Redis unavailable: {exc}")
 
-    yield
-    # Release the connection pool so a restart does not leak sockets.
-    await close_db()
+    # Validate main DB runtime role in production (P4.2.5-A).
+    if settings.is_production:
+        try:
+            from sqlalchemy import text
+            from app.db import engine
+            async with engine.connect() as conn:
+                row = (await conn.execute(text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"))).first()
+            if not row or row[0] or row[1]:
+                raise RuntimeError(f"main database runtime role is unsafe: {row}")
+        except Exception:
+            raise
+
+    # Validate the HMAC-authenticated tenant-context boundary using the actual
+    # runtime credentials (P4.2.7). Production refuses to start if the verifier
+    # is absent, mis-owned, readable by runtime, or rejects our minted tokens.
+    if settings.is_production:
+        from app.db.tenant_context_validation import (
+            assert_tenant_context_safe,
+            validate_tenant_context_mechanism,
+        )
+
+        assert_tenant_context_safe(
+            await validate_tenant_context_mechanism(settings.DATABASE_URL)
+        )
+
+    checkpoint_manager = None
+    try:
+        from app.agents.checkpointer import (
+            close_checkpoint_manager,
+            create_checkpoint_manager,
+            set_checkpoint_manager,
+        )
+
+        checkpoint_manager = await create_checkpoint_manager(strict_runtime_role=settings.is_production)
+        set_checkpoint_manager(checkpoint_manager)
+        app_instance.state.checkpointer_ready = True
+    except Exception as exc:
+        app_instance.state.checkpointer_ready = False
+        app_instance.state.checkpointer_error = str(exc)
+        if settings.is_production:
+            raise
+        print(f"[startup] agent checkpointer unavailable: {exc}")
+
+    # Durable resume-dispatch worker (P4.2.9). It claims events committed by
+    # the approval endpoint and resumes the graph via persisted trusted state.
+    dispatcher_stop = asyncio.Event()
+    dispatcher_task = None
+    if checkpoint_manager is not None:
+        from app.services.agent_resume import resume_from_dispatch
+        from app.services.resume_dispatcher import dispatcher_loop
+
+        dispatcher_task = asyncio.create_task(
+            dispatcher_loop(
+                AsyncSessionLocal,
+                worker_id=f"helix-{_secrets.token_hex(4)}",
+                resume_fn=resume_from_dispatch,
+                stop=dispatcher_stop,
+            )
+        )
+
+    try:
+        yield
+    finally:
+        if dispatcher_task is not None:
+            dispatcher_stop.set()
+            dispatcher_task.cancel()
+            try:
+                await dispatcher_task
+            except asyncio.CancelledError:
+                pass
+        if checkpoint_manager is not None:
+            from app.agents.checkpointer import close_checkpoint_manager, set_checkpoint_manager
+
+            try:
+                await close_checkpoint_manager(checkpoint_manager)
+            finally:
+                set_checkpoint_manager(None)
+        # Release the connection pool so a restart does not leak sockets.
+        await close_db()
 
 
 app = FastAPI(
@@ -318,7 +398,10 @@ app.include_router(customers_router, prefix="/api/v1")
 app.include_router(conversations_router, prefix="/api/v1")
 app.include_router(tools_router, prefix="/api/v1")
 app.include_router(approvals_router, prefix="/api/v1")
+app.include_router(agents_router, prefix="/api/v1")
+app.include_router(voice_router, prefix="/api/v1")
 
 # Server-rendered HTMX surface. It authenticates from a signed cookie and
 # enforces CSRF on every state-changing request; see app/web.py.
+app.include_router(enterprise_router)
 app.include_router(web_router)

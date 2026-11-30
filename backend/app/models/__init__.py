@@ -2,6 +2,7 @@
 
 from app.db import Base
 from app.models.approval import Approval
+from app.models.resume_dispatch import DispatchStatus, ResumeDispatch
 from app.models.audit_event import AuditEvent
 from app.models.auth_token import RefreshToken
 from app.models.conversation import Conversation
@@ -14,6 +15,8 @@ from app.models.role import Permission, Role, UserRole, permission_roles_table
 from app.models.support_case import CasePriority, CaseStatus, SupportCase
 from app.models.tenant import Tenant
 from app.models.user import User
+from app.models.voice_session import VoiceSession, VoiceSessionStatus, can_transition
+from app.models.voice_ticket import VoiceConnectionTicket
 
 __all__ = [
     "Base",
@@ -32,9 +35,15 @@ __all__ = [
     "Conversation",
     "Message",
     "Approval",
+    "ResumeDispatch",
+    "DispatchStatus",
     "AuditEvent",
     "Interaction",
     "SupportCase",
     "CaseStatus",
     "CasePriority",
+    "VoiceSession",
+    "VoiceSessionStatus",
+    "can_transition",
+    "VoiceConnectionTicket",
 ]

@@ -1,0 +1,33 @@
+{
+  "title": "Helix-CX Voice Sessions",
+  "uid": "helix-voice",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["helix-cx", "voice"],
+  "templating": {"list": []},
+  "panels": [
+    {
+      "type": "timeseries", "title": "Voice sessions by outcome", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "sum by (outcome) (rate(voice_sessions_total[5m]))", "legendFormat": "{{outcome}}"}]
+    },
+    {
+      "type": "timeseries", "title": "Active sessions", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "voice_active_sessions"}]
+    },
+    {
+      "type": "timeseries", "title": "STT finalize latency", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(voice_stt_duration_seconds_bucket[5m])))", "legendFormat": "p95"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "Time to first audio (p95)", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(voice_tts_duration_seconds_bucket{outcome=\"first_chunk\"}[5m])))", "legendFormat": "p95"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "Voice events (barge-in / errors / timeouts)", "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+      "targets": [{"expr": "sum by (event) (rate(voice_events_total[5m]))", "legendFormat": "{{event}}"}]
+    }
+  ]
+}

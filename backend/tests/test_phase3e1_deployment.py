@@ -21,6 +21,7 @@ PROD_KW = dict(
     DEBUG=False,
     SECRET_KEY="b" * 32,
     THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
+    TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
     THROTTLE_REDIS_FAILURE_POLICY="fail_closed",
     REDIS_URL="redis://redis:6379/0",
     BACKEND_CORS_ORIGINS=["https://example.com"],

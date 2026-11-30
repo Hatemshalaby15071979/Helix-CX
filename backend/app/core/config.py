@@ -92,6 +92,14 @@ class Settings(BaseSettings):
         default="change-this-in-production", description="Secret key for JWT signing"
     )
     JWT_ALGORITHM: str = Field(default="HS256", description="JWT signing algorithm")
+    # HMAC key used to mint the tenant-authentication token that PostgreSQL's
+    # SECURITY DEFINER verifier checks. Must be a hex-encoded 32-byte key and
+    # MUST match the secret provisioned by the P4 tenant-identity migration.
+    # Dev default only; production requires an explicit unique value.
+    TENANT_CONTEXT_HMAC_SECRET: str = Field(
+        default="",
+        description="Hex-encoded HMAC key for authenticated tenant context (empty = dev default)",
+    )
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(
         default=30, description="Access token expiration in minutes"
     )
@@ -211,6 +219,27 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
+    # ---- Phase 5: real-time voice ----
+    VOICE_ENABLED: bool = Field(default=False, description="Enable voice endpoints")
+    VOICE_STT_PROVIDER: str = Field(default="disabled", description="STT provider id (disabled by default)")
+    VOICE_TTS_PROVIDER: str = Field(default="disabled", description="TTS provider id (disabled by default)")
+    VOICE_STT_URL: str = Field(default="", description="STT provider endpoint (no hardcoded credentials)")
+    VOICE_TTS_URL: str = Field(default="", description="TTS provider endpoint (no hardcoded credentials)")
+    VOICE_STT_MODEL: str = Field(default="", description="STT model identifier")
+    VOICE_TTS_MODEL: str = Field(default="", description="TTS model identifier")
+    VOICE_TTS_VOICE: str = Field(default="", description="Validated TTS voice identifier")
+    VOICE_MAX_AUDIO_BYTES: int = Field(default=1024 * 1024, ge=1024, le=8 * 1024 * 1024)
+    VOICE_MAX_UTTERANCE_SECONDS: int = Field(default=30, ge=5, le=120)
+    VOICE_SILENCE_THRESHOLD_MS: int = Field(default=700, ge=100, le=3000)
+    VOICE_NO_SPEECH_TIMEOUT_SECONDS: int = Field(default=10, ge=3, le=60)
+    VOICE_IDLE_TIMEOUT_SECONDS: int = Field(default=300, ge=30, le=3600)
+    VOICE_SESSION_TIMEOUT_SECONDS: int = Field(default=1800, ge=60, le=14400)
+    VOICE_TICKET_TTL_SECONDS: int = Field(default=30, ge=5, le=120, description="Short-lived voice WebSocket ticket TTL")
+    VOICE_STORE_AUDIO: bool = Field(default=False, description="Raw audio storage is off by default")
+    VOICE_TRANSCRIPT_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    VOICE_DATA_REGION: str = Field(default="", description="Operator-declared processing region")
+    VOICE_PROVIDER_RETENTION_POLICY: str = Field(default="", description="Operator-approved provider retention policy")
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.strip().lower() == "production"
@@ -272,6 +301,34 @@ class Settings(BaseSettings):
                 f"THROTTLE_ACCOUNT_KEY_SECRET must be at least {MIN_SECRET_LENGTH} "
                 "characters in production"
             )
+
+        # Tenant-authentication HMAC key: the dev default is public, so it must
+        # be replaced in production or an attacker could mint arbitrary tenant
+        # tokens and defeat the database verification boundary.
+        tc_secret = self.TENANT_CONTEXT_HMAC_SECRET.strip()
+        if not tc_secret:
+            raise ValueError(
+                "TENANT_CONTEXT_HMAC_SECRET must be set in production; the dev "
+                "default is not a valid tenant-authentication key"
+            )
+        try:
+            if len(bytes.fromhex(tc_secret)) < 32:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError(
+                "TENANT_CONTEXT_HMAC_SECRET must be a hex-encoded key of at "
+                "least 32 bytes in production"
+            ) from exc
+
+        # Voice must not be enabled in production with disabled providers or
+        # without an explicit data-handling policy.
+        if self.VOICE_ENABLED:
+            if self.VOICE_STT_PROVIDER in {"", "disabled"} or self.VOICE_TTS_PROVIDER in {"", "disabled"}:
+                raise ValueError("VOICE_ENABLED requires configured STT and TTS providers")
+            if not self.VOICE_DATA_REGION or not self.VOICE_PROVIDER_RETENTION_POLICY:
+                raise ValueError("VOICE_ENABLED requires VOICE_DATA_REGION and VOICE_PROVIDER_RETENTION_POLICY")
+            if not self.VOICE_STT_URL.startswith("https://") or not self.VOICE_TTS_URL.startswith("https://"):
+                raise ValueError("production voice providers must use HTTPS endpoints")
 
         # A localhost Redis URL cannot serve a networked deployment; it points
         # at the app container's own loopback where no Redis listens.

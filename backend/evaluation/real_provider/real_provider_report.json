@@ -1,0 +1,91 @@
+{
+  "mode": "llm_proposed",
+  "status": "PASS",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-heretic",
+  "embedding_model": "nomic-embed-text:latest",
+  "timestamp_utc": "2026-11-30T11:40:19Z",
+  "cases": 6,
+  "accuracy": {
+    "deterministic": 1.0,
+    "llm_proposed": 0.8333,
+    "validated": 0.8333
+  },
+  "mean_latency_ms": 296.0,
+  "total_completion_tokens": 22,
+  "rows": [
+    {
+      "id": "billing-ar-001",
+      "language": "ar",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "crm_inquiry",
+      "validated": "crm_inquiry",
+      "raw": "crm_inquiry",
+      "latency_ms": 380.5,
+      "prompt_tokens": 56,
+      "completion_tokens": 4
+    },
+    {
+      "id": "billing-ar-002",
+      "language": "ar",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "crm_inquiry",
+      "validated": "crm_inquiry",
+      "raw": "crm_inquiry",
+      "latency_ms": 291.2,
+      "prompt_tokens": 55,
+      "completion_tokens": 4
+    },
+    {
+      "id": "billing-en-003",
+      "language": "en",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "crm_inquiry",
+      "validated": "crm_inquiry",
+      "raw": "crm_inquiry",
+      "latency_ms": 272.3,
+      "prompt_tokens": 56,
+      "completion_tokens": 4
+    },
+    {
+      "id": "billing-en-004",
+      "language": "en",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "crm_inquiry",
+      "validated": "crm_inquiry",
+      "raw": "crm_inquiry",
+      "latency_ms": 298.3,
+      "prompt_tokens": 52,
+      "completion_tokens": 4
+    },
+    {
+      "id": "billing-mixed-005",
+      "language": "mixed",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "crm_inquiry",
+      "validated": "crm_inquiry",
+      "raw": "crm_inquiry",
+      "latency_ms": 284.8,
+      "prompt_tokens": 65,
+      "completion_tokens": 4
+    },
+    {
+      "id": "payment-ar-006",
+      "language": "ar",
+      "expected": "crm_inquiry",
+      "deterministic": "crm_inquiry",
+      "llm_proposed": "knowledge",
+      "validated": "knowledge",
+      "raw": "knowledge",
+      "latency_ms": 249.1,
+      "prompt_tokens": 55,
+      "completion_tokens": 2
+    }
+  ],
+  "note": "Real provider calls; no mocked responses."
+}
