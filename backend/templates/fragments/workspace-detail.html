@@ -1,0 +1,48 @@
+{% if conversation %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5 class="mb-0"><i class="bi bi-chat-left-text"></i> {{ conversation.summary or conversation.channel }}</h5>
+    <small class="hx-muted hx-ltr">{{ conversation.id }}</small>
+  </div>
+  <span class="badge bg-info text-dark">{{ conversation.language|upper }}</span>
+</div>
+
+<div id="agent-activity" aria-live="polite" class="mb-3">
+  {% for r in agent_activity or [] %}
+  <span class="hx-agent-pill {{ r.status }}"><span class="dot"></span>{{ r.agent }}</span>
+  {% endfor %}
+</div>
+
+<div class="hx-timeline border rounded mb-3" aria-label="Conversation timeline">
+  {% for message in messages %}
+  <div class="hx-msg {% if message.sender_type == 'user' %}hx-msg-customer{% elif message.sender_type == 'bot' %}hx-msg-ai{% else %}hx-msg-agent{% endif %}">
+    <div>{{ message.content }}</div>
+    <div class="hx-msg-meta hx-ltr">{{ message.sender_type }} · {{ message.created_at }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<form hx-post="/workspace/conversations/{{ conversation.id }}/message"
+      hx-target="#conversation-detail" hx-swap="innerHTML" hx-indicator="#composer-indicator">
+  <div class="input-group">
+    <label class="visually-hidden" for="composer">{{ t('send') }}</label>
+    <input id="composer" name="content" class="form-control" required maxlength="4000"
+           placeholder="{{ t('composer_placeholder') }}" autocomplete="off">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> {{ t('send') }}</button>
+  </div>
+  <span id="composer-indicator" class="htmx-indicator small hx-muted">{{ t('processing') }}</span>
+</form>
+
+{% if approvals %}
+<div class="hx-divider"></div>
+<h6 class="hx-section-title">{{ t('pending_approvals') }}</h6>
+{% for approval in approvals %}
+<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
+  <span class="hx-ltr small">{{ approval.id }}</span>
+  <span class="badge bg-{% if approval.status == 'pending' %}warning{% elif approval.status == 'approved' %}success{% else %}secondary{% endif %}">
+    {{ approval.status }}
+  </span>
+</div>
+{% endfor %}
+{% endif %}
+{% endif %}

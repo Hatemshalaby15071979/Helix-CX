@@ -1,0 +1,15 @@
+{% for conversation in conversations %}
+<div class="hx-list-item" data-conversation="{{ conversation.id }}" role="button" tabindex="0"
+     aria-label="Open conversation {{ conversation.id }}">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <strong class="text-truncate">{{ conversation.summary or conversation.channel or '—' }}</strong>
+    <span class="badge bg-secondary">{{ conversation.status }}</span>
+  </div>
+  <div class="hx-muted small d-flex justify-content-between">
+    <span class="hx-ltr">{{ conversation.id }}</span>
+    <span>{{ conversation.language|upper }}</span>
+  </div>
+</div>
+{% else %}
+<p class="hx-muted text-center py-4 mb-0">{{ t('no_conversations') }}</p>
+{% endfor %}

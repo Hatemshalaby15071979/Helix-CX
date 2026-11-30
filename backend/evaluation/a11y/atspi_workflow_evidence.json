@@ -1,0 +1,346 @@
+{
+  "method": "AT-SPI interaction + Orca 50.3 running",
+  "screen_reader_registered": true,
+  "steps": [
+    "field error AttributeError",
+    "field error AttributeError",
+    "field error AttributeError",
+    "click error AttributeError"
+  ],
+  "login_activated": false,
+  "post_login_accessible_elements": [
+    {
+      "role": "button",
+      "name": "Firefox"
+    },
+    {
+      "role": "button",
+      "name": "Files"
+    },
+    {
+      "role": "button",
+      "name": "App Center"
+    },
+    {
+      "role": "button",
+      "name": "OpenMausBot"
+    },
+    {
+      "role": "button",
+      "name": "Visual Studio Code - Insiders"
+    },
+    {
+      "role": "button",
+      "name": "Settings"
+    },
+    {
+      "role": "button",
+      "name": "Files"
+    },
+    {
+      "role": "button",
+      "name": "Calculator"
+    },
+    {
+      "role": "button",
+      "name": "Calendar"
+    },
+    {
+      "role": "button",
+      "name": "Characters"
+    },
+    {
+      "role": "button",
+      "name": "Claude"
+    },
+    {
+      "role": "button",
+      "name": "Clocks"
+    },
+    {
+      "role": "button",
+      "name": "Passwords and Keys"
+    },
+    {
+      "role": "button",
+      "name": "Stop Screencast"
+    },
+    {
+      "role": "button",
+      "name": "Stop Screen Sharing"
+    },
+    {
+      "role": "button",
+      "name": "Firefox"
+    },
+    {
+      "role": "button",
+      "name": "Files"
+    },
+    {
+      "role": "button",
+      "name": "App Center"
+    },
+    {
+      "role": "button",
+      "name": "OpenMausBot"
+    },
+    {
+      "role": "button",
+      "name": "Visual Studio Code - Insiders"
+    },
+    {
+      "role": "button",
+      "name": "256 GB Volume"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Minimize"
+    },
+    {
+      "role": "button",
+      "name": "Maximize"
+    },
+    {
+      "role": "button",
+      "name": "Restore"
+    },
+    {
+      "role": "document web",
+      "name": "Arabic Enterprise Contactcenter AI platform - Visual Studio Code - Insiders"
+    },
+    {
+      "role": "button",
+      "name": "Go Back (Ctrl+Alt+-)"
+    },
+    {
+      "role": "button",
+      "name": "Go Forward (Ctrl+Shift+-)"
+    },
+    {
+      "role": "button",
+      "name": "Open in Agents Window (Ctrl+Shift+Alt+A)"
+    },
+    {
+      "role": "button",
+      "name": "Update"
+    },
+    {
+      "role": "button",
+      "name": "Minimize"
+    },
+    {
+      "role": "button",
+      "name": "Maximize"
+    },
+    {
+      "role": "button",
+      "name": "Restore"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Back"
+    },
+    {
+      "role": "button",
+      "name": "Forward"
+    },
+    {
+      "role": "button",
+      "name": "Reload"
+    },
+    {
+      "role": "button",
+      "name": "Home"
+    },
+    {
+      "role": "button",
+      "name": "Open tab in split view"
+    },
+    {
+      "role": "button",
+      "name": "View site information"
+    },
+    {
+      "role": "button",
+      "name": "Translate"
+    },
+    {
+      "role": "button",
+      "name": "Clear input"
+    },
+    {
+      "role": "button",
+      "name": "Extensions"
+    },
+    {
+      "role": "button",
+      "name": "Close side panel"
+    },
+    {
+      "role": "button",
+      "name": "Energy Saver is on"
+    },
+    {
+      "role": "button",
+      "name": "Performance issue alert"
+    },
+    {
+      "role": "button",
+      "name": "Control your music, videos, and more"
+    },
+    {
+      "role": "button",
+      "name": "Hidden toolbar buttons"
+    },
+    {
+      "role": "button",
+      "name": "Apps"
+    },
+    {
+      "role": "button",
+      "name": "Managed bookmarks"
+    },
+    {
+      "role": "button",
+      "name": "Tab groups"
+    },
+    {
+      "role": "button",
+      "name": "Menu containing hidden bookmarks"
+    },
+    {
+      "role": "button",
+      "name": "All Bookmarks"
+    },
+    {
+      "role": "document web",
+      "name": "هيلكس-سي إكس — Enterprise Contact Centre AI Platform"
+    },
+    {
+      "role": "link",
+      "name": "Skip to content"
+    },
+    {
+      "role": "landmark",
+      "name": "Main navigation"
+    },
+    {
+      "role": "link",
+      "name": "هيلكس-سي إكس"
+    },
+    {
+      "role": "button",
+      "name": "Toggle navigation"
+    },
+    {
+      "role": "heading",
+      "name": " تسجيل الدخول"
+    },
+    {
+      "role": "button",
+      "name": " دخول"
+    },
+    {
+      "role": "button",
+      "name": "Close this view"
+    },
+    {
+      "role": "button",
+      "name": "Close this view"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Tab search"
+    },
+    {
+      "role": "button",
+      "name": "Mute tab"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "New Tab"
+    },
+    {
+      "role": "button",
+      "name": "Collapse tabs (Ctrl+Shift+L)"
+    },
+    {
+      "role": "button",
+      "name": "Tab groups"
+    },
+    {
+      "role": "button",
+      "name": "Tab search"
+    },
+    {
+      "role": "button",
+      "name": "New tab"
+    },
+    {
+      "role": "heading",
+      "name": "Translate this page?"
+    },
+    {
+      "role": "button",
+      "name": "Translate options"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Try again"
+    },
+    {
+      "role": "button",
+      "name": "Translate options"
+    },
+    {
+      "role": "heading",
+      "name": "Translate this page?"
+    },
+    {
+      "role": "button",
+      "name": "Translate options"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Close"
+    },
+    {
+      "role": "button",
+      "name": "Try again"
+    },
+    {
+      "role": "button",
+      "name": "Translate options"
+    }
+  ],
+  "url_indicator": false
+}

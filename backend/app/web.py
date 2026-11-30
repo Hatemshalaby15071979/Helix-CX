@@ -142,8 +142,22 @@ def _render(
     status_code: int = 200,
 ) -> HTMLResponse:
     """Render with a CSRF token in the context and cookie."""
+    from app.i18n import dir_for, normalize_language, translate
+
     token = request.cookies.get(CSRF_COOKIE) or new_csrf_token()
-    payload = {"csrf_token": token, "csp_nonce": getattr(request.state, "csp_nonce", ""), **(context or {})}
+    lang = normalize_language(request.cookies.get("helix_lang"))
+    ctx = context or {}
+    principal = ctx.get("principal")
+    roles = tuple(getattr(principal, "roles", ()) or ())
+    payload = {
+        "csrf_token": token,
+        "csp_nonce": getattr(request.state, "csp_nonce", ""),
+        "lang": lang,
+        "dir": dir_for(lang),
+        "t": lambda key: translate(key, lang),
+        "can_admin": bool({"admin", "superadmin"} & set(roles)),
+        **ctx,
+    }
     response = templates.TemplateResponse(request, template, payload, status_code=status_code)
     if request.cookies.get(CSRF_COOKIE) != token:
         response.set_cookie(

@@ -1,16 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" dir="rtl">
+<html lang="{{ lang or 'ar' }}" dir="{{ dir or 'rtl' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Helix-CX - Arabic Enterprise Contact Centre AI Platform</title>
+    <title>{{ t('app_name') }} — Enterprise Contact Centre AI Platform</title>
     <style nonce="{{ csp_nonce }}">.toast-container{z-index:1080;}.htmx-indicator{opacity:0;transition:opacity 200ms ease-in;}.htmx-request .htmx-indicator{opacity:1}.htmx-request.htmx-indicator{opacity:1}</style>
     <script src="/static/vendor/htmx.min.js"></script>
     <link href="/static/vendor/bootstrap.min.css" rel="stylesheet">
     <link href="/static/vendor/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/helix.css" rel="stylesheet">
 </head>
 <body class="bg-light" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
-    <!-- Toast notification container -->
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
         <div id="notification-toast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="d-flex">
@@ -20,22 +22,38 @@
         </div>
     </div>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand" href="/"><i class="bi bi-headset-microphone"></i> Helix-CX</a>
-            <div class="collapse navbar-collapse">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm" aria-label="Main navigation">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-headset-microphone"></i> {{ t('app_name') }}</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
+                    aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="main-nav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> لوحة التحكم</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/customers"><i class="bi bi-people"></i> العملاء</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/knowledge"><i class="bi bi-book"></i> قاعدة المعرفة</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/tools"><i class="bi bi-tools"></i> الأدوات</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> {{ t('nav_home') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/workspace"><i class="bi bi-chat-square-text"></i> {{ t('nav_workspace') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/approvals"><i class="bi bi-check2-square"></i> {{ t('nav_approvals') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/supervisor"><i class="bi bi-activity"></i> {{ t('nav_supervisor') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/voice"><i class="bi bi-mic"></i> {{ t('nav_voice') }}</a></li>
+                    {% if can_admin %}
+                    <li class="nav-item"><a class="nav-link" href="/admin"><i class="bi bi-shield-lock"></i> {{ t('nav_admin') }}</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="/customers"><i class="bi bi-people"></i> {{ t('nav_customers') }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/knowledge"><i class="bi bi-book"></i> {{ t('nav_knowledge') }}</a></li>
                 </ul>
                 {% if principal %}
                 <div class="d-flex align-items-center gap-3">
-                    <span class="navbar-text small">{{ principal.user.email }}</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="{{ t('language') }}">
+                        <button type="button" class="btn btn-outline-light btn-sm {% if lang == 'ar' %}active{% endif %}"
+                                data-lang="ar" aria-pressed="{{ 'true' if lang == 'ar' else 'false' }}">العربية</button>
+                        <button type="button" class="btn btn-outline-light btn-sm {% if lang == 'en' %}active{% endif %}"
+                                data-lang="en" aria-pressed="{{ 'true' if lang == 'en' else 'false' }}">English</button>
+                    </div>
+                    <span class="navbar-text small hx-ltr">{{ principal.user.email }}</span>
                     <form method="post" action="/logout" class="mb-0">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> خروج</button>
+                        <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> {{ t('logout') }}</button>
                     </form>
                 </div>
                 {% endif %}
@@ -43,40 +61,32 @@
         </div>
     </nav>
 
-    <main class="container mt-4 mb-4">
+    <main class="container-fluid mt-4 mb-4" id="main-content" tabindex="-1">
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Bootstrap Bundle with Popper -->
     <script src="/static/vendor/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/helix.js"></script>
     <script nonce="{{ csp_nonce }}">
-        // CSP hardening (Phase 3E.1): disable HTMX eval-based expression
-        // evaluation. Legitimate hx-* actions
-        // (hx-get/hx-post, hx-target, hx-swap, CSRF via hx-headers) work
-        // without eval; 'hx-on'/eval expressions are not used.
         if (window.htmx) {
             htmx.config.allowEval = false;
-            // HTMX injects an un-nonced <style> by default; provide it ourselves.
             htmx.config.includeIndicatorStyles = false;
         }
-        // Toast notification helper
-        function showToast(message, type = 'success') {
+        function showToast(message, type) {
             const toastEl = document.getElementById('notification-toast');
             const toastBody = document.getElementById('toast-message');
             toastBody.textContent = message;
-            toastEl.className = 'toast align-items-center text-bg-' + type + ' border-0';
-            const toast = new bootstrap.Toast(toastEl);
-            toast.show();
+            toastEl.className = 'toast align-items-center text-bg-' + (type || 'success') + ' border-0';
+            new bootstrap.Toast(toastEl).show();
         }
-
-        // Modal helper for HTMX
-        document.body.addEventListener('htmx:afterSwap', function(e) {
+        document.body.addEventListener('htmx:afterSwap', function (e) {
             const target = e.detail.target;
             if (target && target.id === 'modal-content') {
-                const modalEl = document.getElementById('content-modal');
-                const bsModal = new bootstrap.Modal(modalEl);
-                bsModal.show();
+                new bootstrap.Modal(document.getElementById('content-modal')).show();
             }
+            // De-duplicate repeated HTMX polling events by their event id.
+            const evt = e.detail.xhr && e.detail.xhr.getResponseHeader('X-Event-Id');
+            if (evt && !window.helixSee(evt)) e.preventDefault();
         });
     </script>
 </body>

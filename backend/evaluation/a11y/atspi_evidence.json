@@ -1,0 +1,1307 @@
+{
+  "method": "AT-SPI desktop inspection (same interface used by Orca)",
+  "screen_reader": "Orca 50.3",
+  "screen_reader_registered": true,
+  "browser": "Google Chrome (headless + --force-renderer-accessibility)",
+  "environment": "DISPLAY=:0, Wayland session",
+  "atspi_applications": [
+    "gnome-shell",
+    "ibus-extension-gtk3",
+    "evolution-alarm-notify",
+    "update-notifier",
+    "xdg-desktop-portal-gtk",
+    "gjs",
+    "code-insiders",
+    "Google Chrome",
+    "Google Chrome",
+    "orca"
+  ],
+  "chrome_accessible_trees": [
+    {
+      "app": "Google Chrome",
+      "tree": [
+        {
+          "depth": 0,
+          "role": "application",
+          "name": "Google Chrome"
+        },
+        {
+          "depth": 1,
+          "role": "frame",
+          "name": "Phase 8 readiness plan - Google Chrome"
+        },
+        {
+          "depth": 1,
+          "role": "frame",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "app": "Google Chrome",
+      "tree": [
+        {
+          "depth": 0,
+          "role": "application",
+          "name": "Google Chrome"
+        },
+        {
+          "depth": 1,
+          "role": "frame",
+          "name": "هيلكس-سي إكس — Enterprise Contact Centre AI Platform - Google Chrome"
+        },
+        {
+          "depth": 2,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 3,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 4,
+          "role": "button",
+          "name": "Minimize"
+        },
+        {
+          "depth": 4,
+          "role": "button",
+          "name": "Maximize"
+        },
+        {
+          "depth": 4,
+          "role": "button",
+          "name": "Restore"
+        },
+        {
+          "depth": 4,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 4,
+          "role": "static",
+          "name": "Untitled - Google Chrome"
+        },
+        {
+          "depth": 4,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "tool bar",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Forward"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Reload"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Home"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Open tab in split view"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "View site information"
+        },
+        {
+          "depth": 9,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "entry",
+          "name": "Address and search bar"
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "notification",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Extensions"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close side panel"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Energy Saver is on"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Performance issue alert"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Control your music, videos, and more"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "You"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Hidden toolbar buttons"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Chrome"
+        },
+        {
+          "depth": 6,
+          "role": "tool bar",
+          "name": "Bookmarks"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Apps"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Managed bookmarks"
+        },
+        {
+          "depth": 7,
+          "role": "tool bar",
+          "name": "Saved Tab Groups"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Tab groups"
+        },
+        {
+          "depth": 7,
+          "role": "separator",
+          "name": "Separator"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Menu containing hidden bookmarks"
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "All Bookmarks"
+        },
+        {
+          "depth": 7,
+          "role": "separator",
+          "name": "Separator"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "document web",
+          "name": "هيلكس-سي إكس — Enterprise Contact Centre AI Platform"
+        },
+        {
+          "depth": 8,
+          "role": "link",
+          "name": "Skip to content"
+        },
+        {
+          "depth": 9,
+          "role": "static",
+          "name": "Skip to content"
+        },
+        {
+          "depth": 8,
+          "role": "section",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "landmark",
+          "name": "Main navigation"
+        },
+        {
+          "depth": 9,
+          "role": "link",
+          "name": "هيلكس-سي إكس"
+        },
+        {
+          "depth": 10,
+          "role": "static",
+          "name": "هيلكس-سي إكس"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Toggle navigation"
+        },
+        {
+          "depth": 8,
+          "role": "landmark",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "section",
+          "name": ""
+        },
+        {
+          "depth": 10,
+          "role": "heading",
+          "name": " تسجيل الدخول"
+        },
+        {
+          "depth": 11,
+          "role": "section",
+          "name": ""
+        },
+        {
+          "depth": 12,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 11,
+          "role": "static",
+          "name": " تسجيل الدخول"
+        },
+        {
+          "depth": 10,
+          "role": "form",
+          "name": ""
+        },
+        {
+          "depth": 11,
+          "role": "label",
+          "name": ""
+        },
+        {
+          "depth": 12,
+          "role": "static",
+          "name": "البريد الإلكتروني"
+        },
+        {
+          "depth": 11,
+          "role": "entry",
+          "name": "البريد الإلكتروني"
+        },
+        {
+          "depth": 11,
+          "role": "label",
+          "name": ""
+        },
+        {
+          "depth": 12,
+          "role": "static",
+          "name": "كلمة المرور"
+        },
+        {
+          "depth": 11,
+          "role": "password text",
+          "name": "كلمة المرور"
+        },
+        {
+          "depth": 11,
+          "role": "label",
+          "name": ""
+        },
+        {
+          "depth": 12,
+          "role": "static",
+          "name": "المؤسسة (اختياري)"
+        },
+        {
+          "depth": 11,
+          "role": "entry",
+          "name": "المؤسسة (اختياري)"
+        },
+        {
+          "depth": 11,
+          "role": "button",
+          "name": " دخول"
+        },
+        {
+          "depth": 12,
+          "role": "section",
+          "name": ""
+        },
+        {
+          "depth": 13,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 12,
+          "role": "static",
+          "name": " دخول"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": "127.0.0.1:8790"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close this view"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "separator",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "slider",
+          "name": "Split View Resize Handle (draggable)"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close this view"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": "Create split view"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": "Infobar Container"
+        },
+        {
+          "depth": 6,
+          "role": "alert",
+          "name": "Infobar"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "static",
+          "name": "You are using an unsupported command-line flag: --no-sandbox. Stability and security will suffer."
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "slider",
+          "name": "Side Panel Resize Handle (draggable)"
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Tab search"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "page tab list",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "page tab",
+          "name": "هيلكس-سي إكس — Enterprise Contact Centre AI Platform - Memory usage - 28.9 MB"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Mute tab"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "button",
+          "name": "New Tab"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "page tab list",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "button",
+          "name": "Collapse tabs (Ctrl+Shift+L)"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Tab groups"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Tab search"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "New tab"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "slider",
+          "name": "Vertical Tab Strip Resize Handle (Draggable)"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 3,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 2,
+          "role": "alert",
+          "name": "Translate this page?"
+        },
+        {
+          "depth": 3,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 4,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "heading",
+          "name": "Translate this page?"
+        },
+        {
+          "depth": 6,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "page tab list",
+          "name": "Arabic"
+        },
+        {
+          "depth": 10,
+          "role": "page tab",
+          "name": "Arabic"
+        },
+        {
+          "depth": 10,
+          "role": "page tab",
+          "name": "English"
+        },
+        {
+          "depth": 10,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 11,
+          "role": "scroll pane",
+          "name": "Arabic"
+        },
+        {
+          "depth": 11,
+          "role": "scroll pane",
+          "name": "English"
+        },
+        {
+          "depth": 9,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Translate options"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 8,
+          "role": "check box",
+          "name": "Always translate Arabic"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "title bar",
+          "name": "This page couldn't be translated"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Try again"
+        },
+        {
+          "depth": 9,
+          "role": "button",
+          "name": "Translate options"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 1,
+          "role": "alert",
+          "name": "Translate this page?"
+        },
+        {
+          "depth": 2,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 3,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 4,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "heading",
+          "name": "Translate this page?"
+        },
+        {
+          "depth": 5,
+          "role": "static",
+          "name": ""
+        },
+        {
+          "depth": 4,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "page tab list",
+          "name": "Arabic"
+        },
+        {
+          "depth": 9,
+          "role": "page tab",
+          "name": "Arabic"
+        },
+        {
+          "depth": 9,
+          "role": "page tab",
+          "name": "English"
+        },
+        {
+          "depth": 9,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 10,
+          "role": "scroll pane",
+          "name": "Arabic"
+        },
+        {
+          "depth": 10,
+          "role": "scroll pane",
+          "name": "English"
+        },
+        {
+          "depth": 8,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Translate options"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 7,
+          "role": "check box",
+          "name": "Always translate Arabic"
+        },
+        {
+          "depth": 6,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "title bar",
+          "name": "This page couldn't be translated"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "depth": 7,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Try again"
+        },
+        {
+          "depth": 8,
+          "role": "button",
+          "name": "Translate options"
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 4,
+          "role": "panel",
+          "name": ""
+        },
+        {
+          "depth": 5,
+          "role": "panel",
+          "name": ""
+        }
+      ]
+    }
+  ],
+  "verified": true
+}

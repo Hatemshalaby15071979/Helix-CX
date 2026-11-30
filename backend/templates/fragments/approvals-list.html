@@ -1,0 +1,28 @@
+<div class="table-responsive">
+  <table class="table table-sm align-middle hx-card">
+    <thead><tr>
+      <th>ID</th><th>{{ t('conversations') }}</th><th>{{ t('pending_approvals') }}</th>
+      <th>{{ t('status') if false else 'Status' }}</th><th>Action</th>
+    </tr></thead>
+    <tbody>
+    {% for a in approvals %}
+      <tr>
+        <td class="hx-ltr small">{{ a.id }}</td>
+        <td class="hx-ltr small">{{ a.conversation_id or '—' }}</td>
+        <td>{{ a.action_description or a.tool_name or '—' }}</td>
+        <td><span class="badge bg-{% if a.status == 'pending' %}warning{% elif a.status == 'approved' %}success{% elif a.status == 'expired' %}secondary{% else %}danger{% endif %}">{{ a.status }}</span></td>
+        <td>
+          {% if a.status == 'pending' %}
+          <form hx-post="/approvals/{{ a.id }}/decision" hx-target="#approval-list" hx-swap="innerHTML" class="d-flex gap-1">
+            <button class="btn btn-sm btn-success" name="decision" value="approved" type="submit">{{ t('approve') }}</button>
+            <button class="btn btn-sm btn-outline-danger" name="decision" value="rejected" type="submit">{{ t('reject') }}</button>
+          </form>
+          {% else %}<span class="hx-muted small">—</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center hx-muted py-4">{{ t('no_conversations') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
