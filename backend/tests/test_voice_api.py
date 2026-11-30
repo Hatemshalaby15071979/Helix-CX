@@ -1,0 +1,236 @@
+"""Authenticated voice HTTP + WebSocket integration tests (P5.3/P5.9)."""
+
+from __future__ import annotations
+
+import base64
+import json
+import uuid
+from unittest.mock import AsyncMock, patch
+
+import pytest
+import pytest_asyncio
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.api.knowledge import get_embedder
+from app.core.config import settings
+from app.core.deps import get_current_principal
+from app.core.security import create_access_token, get_password_hash
+from app.db import get_session
+from app.main import app
+from app.models import Conversation, Role, Tenant, User, UserRole
+from tests.fakes import DeterministicEmbedder
+
+PASSWORD = "correct-horse-battery-staple"
+
+
+@pytest_asyncio.fixture
+async def env():
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    from app.db import Base
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+    async def override():
+        async with maker() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    app.dependency_overrides[get_embedder] = lambda: DeterministicEmbedder()
+    async with maker() as s:
+        roles = {}
+        for name in ("manager", "supervisor"):
+            role = (await s.execute(select(Role).where(Role.name == name))).scalar_one_or_none()
+            if role is None:
+                role = Role(name=name, description="", is_system_role=True, hierarchy=0, is_active=True)
+                s.add(role)
+            roles[name] = role
+        await s.flush()
+        tenants = []
+        for name in ("alpha", "beta"):
+            t = Tenant(name=name, domain=f"{name}-{uuid.uuid4().hex[:6]}.example")
+            s.add(t)
+            tenants.append(t)
+        await s.flush()
+        users = {}
+        for key, t, role_name in (("a", tenants[0], "manager"), ("b", tenants[1], "manager")):
+            u = User(email=f"{key}-{uuid.uuid4().hex[:6]}@e.com", full_name=key,
+                     password_hash=get_password_hash(PASSWORD), tenant_id=t.id, is_active=True)
+            s.add(u)
+            await s.flush()
+            s.add(UserRole(user_id=u.id, role_id=roles[role_name].id))
+            users[key] = u
+        conv = Conversation(tenant_id=tenants[0].id, channel="voice", language="ar")
+        s.add(conv)
+        await s.commit()
+        await s.refresh(conv)
+        data = {
+            "maker": maker, "tenants": tenants, "users": users, "conv": conv,
+        }
+    with patch.object(settings, "VOICE_ENABLED", True):
+        yield data
+    app.dependency_overrides.clear()
+    await engine.dispose()
+
+
+def _token(user, role="manager"):
+    return create_access_token(user_id=user.id, tenant_id=user.tenant_id,
+                               token_version=user.token_version, roles=[role])
+
+
+def _headers(user):
+    return {"Authorization": f"Bearer {_token(user)}"}
+
+
+class _FakeSTT:
+    provider_id = "fake"
+
+    async def push(self, frame):
+        return []
+
+    async def finalize(self, turn_id):
+        from app.voice.providers import TranscriptionEvent
+        return TranscriptionEvent(kind="final", text="ما هي سياسة الاسترجاع؟",
+                                  turn_id=turn_id, provider="fake", language="ar")
+
+    async def cancel(self):
+        return None
+
+
+class _FakeTTS:
+    provider_id = "fake"
+
+    async def synthesize(self, text, *, language, voice, generation_id):
+        yield b"audio-1"
+        yield b"audio-2"
+
+    async def cancel(self, generation_id):
+        return None
+
+
+@pytest.fixture
+def client(env):
+    with TestClient(app) as c:
+        yield c
+
+
+def test_create_session_unauthenticated(client, env):
+    r = client.post("/api/v1/voice/sessions", json={"conversation_id": str(env["conv"].id)})
+    assert r.status_code == 401
+
+
+def test_create_session_cross_tenant_conversation_rejected(client, env):
+    from app.models import Conversation
+    import asyncio
+
+    async def make_foreign():
+        async with env["maker"]() as s:
+            c = Conversation(tenant_id=env["tenants"][1].id, channel="voice", language="ar")
+            s.add(c)
+            await s.commit()
+            return c.id
+
+    foreign = asyncio.run(make_foreign())
+    r = client.post("/api/v1/voice/sessions", json={"conversation_id": str(foreign)},
+                    headers=_headers(env["users"]["a"]))
+    assert r.status_code == 404
+
+
+def test_create_and_get_session(client, env):
+    r = client.post("/api/v1/voice/sessions",
+                    json={"conversation_id": str(env["conv"].id), "language": "ar"},
+                    headers=_headers(env["users"]["a"]))
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    g = client.get(f"/api/v1/voice/sessions/{sid}", headers=_headers(env["users"]["a"]))
+    assert g.status_code == 200 and g.json()["status"] == "created"
+    # Cross-tenant read is rejected.
+    g2 = client.get(f"/api/v1/voice/sessions/{sid}", headers=_headers(env["users"]["b"]))
+    assert g2.status_code == 404
+
+
+def _create_session_id(env):
+    import asyncio
+
+    async def create():
+        from app.voice.session import create_session
+        from app.core.deps import Principal
+        async with env["maker"]() as s:
+            u = await s.get(User, env["users"]["a"].id)
+            principal = Principal(user=u, tenant_id=u.tenant_id, roles=("manager",))
+            row = await create_session(s, principal, conversation_id=env["conv"].id, language="ar")
+            return row.id
+
+    return asyncio.run(create())
+
+
+def test_websocket_unauthenticated_rejected(client, env):
+    sid = _create_session_id(env)
+    with client.websocket_connect(f"/api/v1/voice/sessions/{sid}/audio") as ws:
+        msg = ws.receive_json()
+        assert msg["code"] == "unauthorized"
+
+
+def test_websocket_audio_and_cancel_events(client, env, monkeypatch):
+    import app.api.voice as voice_api
+
+    sid = _create_session_id(env)
+    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
+    monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
+    monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
+
+    with client.websocket_connect(
+        f"/api/v1/voice/sessions/{sid}/audio", headers=_headers(env["users"]["a"])
+    ) as ws:
+        assert ws.receive_json()["type"] == "status"
+        ws.send_bytes(b"\x01\x02\x03\x04")  # bounded audio frame
+        ws.send_text(json.dumps({"type": "cancel"}))
+        statuses = []
+        for _ in range(5):
+            msg = ws.receive_json()
+            if msg.get("type") == "status":
+                statuses.append(msg["status"])
+            if "interrupted" in statuses:
+                break
+        assert "interrupted" in statuses
+
+
+def test_oversized_audio_rejected(client, env, monkeypatch):
+    import app.api.voice as voice_api
+
+    sid = _create_session_id(env)
+    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
+    monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
+    monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
+    from app.core.config import settings as s
+    monkeypatch.setattr(s, "VOICE_MAX_AUDIO_BYTES", 16)
+
+    with client.websocket_connect(
+        f"/api/v1/voice/sessions/{sid}/audio", headers=_headers(env["users"]["a"])
+    ) as ws:
+        ws.receive_json()
+        ws.send_bytes(b"x" * 64)
+        msg = ws.receive_json()
+        assert msg["code"] == "audio_too_large"
+
+
+def test_cross_tenant_websocket_rejected(client, env, monkeypatch):
+    import app.api.voice as voice_api
+
+    sid = _create_session_id(env)
+    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
+    monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
+    monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
+    from starlette.testclient import WebSocketDenialResponse
+
+    with pytest.raises(WebSocketDenialResponse):
+        with client.websocket_connect(
+            f"/api/v1/voice/sessions/{sid}/audio", headers=_headers(env["users"]["b"])
+        ) as ws:
+            ws.receive_json()

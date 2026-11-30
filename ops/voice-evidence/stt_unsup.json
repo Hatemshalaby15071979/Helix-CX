@@ -1,0 +1,1 @@
+{"error":{"message":"This file has no audio track, so there is no speech to transcribe, dub or clone. Choose a video or audio file that contains sound.","type":"invalid_request_error","param":"file","code":"no_audio_track"},"detail":"This file has no audio track, so there is no speech to transcribe, dub or clone. Choose a video or audio file that contains sound."}

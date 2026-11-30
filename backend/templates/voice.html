@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-mic"></i> {{ t('nav_voice') }}</h4>
+
+{% if not voice_enabled %}
+<div class="alert alert-warning" role="alert">
+  <i class="bi bi-exclamation-triangle"></i> {{ t('voice_unavailable') }}
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="hx-card h-100">
+      <div class="hx-card-header d-flex justify-content-between align-items-center">
+        <span>Live session</span>
+        <span id="voice-state" class="hx-voice-state" role="status" aria-live="polite">idle</span>
+      </div>
+      <div class="hx-card-body">
+        <div class="mb-3">
+          <label class="form-label" for="voice-session">Voice session</label>
+          <select id="voice-session" class="form-select">
+            {% for s in sessions %}
+            <option value="{{ s.id }}">{{ s.id }} — {{ s.status }}</option>
+            {% else %}
+            <option value="">{{ t('not_available') }}</option>
+            {% endfor %}
+          </select>
+          <small class="hx-muted">Create a voice session through the authenticated API before starting audio.</small>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary" data-voice-action="start"
+                  {% if not voice_enabled or not sessions %}disabled{% endif %}>
+            <i class="bi bi-mic"></i> {{ t('voice_start') }}
+          </button>
+          <button class="btn btn-outline-danger" data-voice-action="cancel"><i class="bi bi-sign-stop"></i> Interrupt</button>
+          <button class="btn btn-outline-secondary" data-voice-action="stop"><i class="bi bi-stop-circle"></i> {{ t('voice_stop') }}</button>
+        </div>
+        <div class="hx-divider"></div>
+        <p class="small mb-1"><strong>Partial transcript</strong></p>
+        <p id="voice-partial" class="hx-muted" aria-live="polite"></p>
+        <p class="small mb-1"><strong>Final transcript</strong></p>
+        <p id="voice-final" aria-live="polite"></p>
+        <audio id="voice-audio" controls class="w-100"></audio>
+        <span id="voice-generation" data-generation="" hidden></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="hx-card h-100">
+      <div class="hx-card-header">Session history</div>
+      <div class="hx-card-body hx-list">
+        {% for s in sessions %}
+        <div class="hx-list-item">
+          <div class="d-flex justify-content-between"><span class="badge bg-secondary">{{ s.status }}</span><span>{{ s.language|upper }}</span></div>
+          <small class="hx-muted hx-ltr">{{ s.id }}</small>
+        </div>
+        {% else %}
+        <p class="hx-muted">{{ t('no_conversations') }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
