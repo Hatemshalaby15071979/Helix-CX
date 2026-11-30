@@ -39,12 +39,17 @@ def env():
         app.dependency_overrides[get_session] = override
         async with maker() as s:
             r = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
-            s.add(r); await s.flush()
-            t = Tenant(name="p", domain="p.example"); s.add(t); await s.flush()
+            s.add(r)
+            await s.flush()
+            t = Tenant(name="p", domain="p.example")
+            s.add(t)
+            await s.flush()
             u = User(email="u@example.com", full_name="U", password_hash=get_password_hash("x"), tenant_id=t.id, is_active=True)
-            s.add(u); await s.flush()
+            s.add(u)
+            await s.flush()
             s.add(UserRole(user_id=u.id, role_id=r.id))
-            conv = Conversation(tenant_id=t.id, channel="chat", language="ar"); s.add(conv)
+            conv = Conversation(tenant_id=t.id, channel="chat", language="ar")
+            s.add(conv)
             await s.commit()
             return {"maker": maker, "tenant": t, "user": u, "conv": conv}
 

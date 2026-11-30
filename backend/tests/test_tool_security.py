@@ -82,21 +82,21 @@ class TestServerControlledFields:
 
     @pytest.mark.asyncio
     async def test_tenant_id_rejected(self, ctx) -> None:
-        spec = get_tool("search_knowledge")
+        get_tool("search_knowledge")
         with pytest.raises(ToolArgumentError) as exc:
             await dispatch_tool(ctx, "search_knowledge", {"query": "test", "tenant_id": uuid.uuid4()})
         assert "tenant_id" in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_actor_id_rejected(self, ctx) -> None:
-        spec = get_tool("search_knowledge")
+        get_tool("search_knowledge")
         with pytest.raises(ToolArgumentError) as exc:
             await dispatch_tool(ctx, "search_knowledge", {"query": "test", "actor_id": uuid.uuid4()})
         assert "actor_id" in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_approved_rejected(self, ctx) -> None:
-        spec = get_tool("request_approval")
+        get_tool("request_approval")
         with pytest.raises(ToolArgumentError) as exc:
             await dispatch_tool(ctx, "request_approval", {"case_id": uuid.uuid4(), "approved": True})
         assert "approved" in str(exc.value)

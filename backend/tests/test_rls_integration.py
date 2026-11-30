@@ -217,7 +217,9 @@ class TestTenantIsolation:
         try:
             await helix_session.execute(
                 text("""
-                    INSERT INTO users (id, tenant_id, email, password_hash, full_name, is_active, is_verified, created_at, token_version, failed_login_attempts, preferences, settings)
+                    INSERT INTO users (id, tenant_id, email, password_hash, full_name,
+                    is_active, is_verified, created_at, token_version,
+                    failed_login_attempts, preferences, settings)
                     VALUES (:id, :tid, :email, :hp, :fn, :ia, :iv, :ca, :tv, :fli, :pref, :sett)
                 """),
                 {
@@ -253,7 +255,9 @@ class TestTenantIsolation:
         test_email = f"own-tenant-{test_user_id[:8]}@test.com"
         await helix_session.execute(
             text("""
-                INSERT INTO users (id, tenant_id, email, password_hash, full_name, is_active, is_verified, created_at, token_version, failed_login_attempts, preferences, settings)
+                INSERT INTO users (id, tenant_id, email, password_hash, full_name,
+                is_active, is_verified, created_at, token_version,
+                failed_login_attempts, preferences, settings)
                 VALUES (:id, :tid, :email, :hp, :fn, :ia, :iv, :ca, :tv, :fli, :pref, :sett)
             """),
             {

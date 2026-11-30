@@ -313,7 +313,9 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                         async for chunk in tts.stream(
                             answer.text, language=answer.language, voice=settings.VOICE_TTS_VOICE,
                             generation_id=generation_id,
-                            is_current=lambda: (row.generation_id == generation_id and not row.cancellation_requested),
+                            is_current=lambda gid=generation_id: (
+                                row.generation_id == gid and not row.cancellation_requested
+                            ),
                         ):
                             await websocket.send_bytes(chunk)
                     await websocket.send_json({

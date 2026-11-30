@@ -41,18 +41,25 @@ async def main(url, password):
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with maker() as s:
-        admin_role = Role(name="admin", description="", is_system_role=True, hierarchy=0, is_active=True)
-        agent_role = Role(name="agent", description="", is_system_role=True, hierarchy=0, is_active=True)
+        admin_role = Role(name="admin", description="", is_system_role=True,
+                          hierarchy=0, is_active=True)
+        agent_role = Role(name="agent", description="", is_system_role=True,
+                          hierarchy=0, is_active=True)
         s.add_all([admin_role, agent_role])
         await s.flush()
         tenant = Tenant(name="alpha", domain="alpha.example")
         s.add(tenant)
         await s.flush()
-        admin = User(email="admin@example.com", full_name="Admin", password_hash=get_password_hash(password), tenant_id=tenant.id, is_active=True)
-        agent = User(email="agent@example.com", full_name="Agent", password_hash=get_password_hash(password), tenant_id=tenant.id, is_active=True)
+        admin = User(email="admin@example.com", full_name="Admin",
+                     password_hash=get_password_hash(password),
+                     tenant_id=tenant.id, is_active=True)
+        agent = User(email="agent@example.com", full_name="Agent",
+                     password_hash=get_password_hash(password),
+                     tenant_id=tenant.id, is_active=True)
         s.add_all([admin, agent])
         await s.flush()
-        s.add_all([UserRole(user_id=admin.id, role_id=admin_role.id), UserRole(user_id=agent.id, role_id=agent_role.id)])
+        s.add_all([UserRole(user_id=admin.id, role_id=admin_role.id),
+                   UserRole(user_id=agent.id, role_id=agent_role.id)])
         conv = Conversation(tenant_id=tenant.id, channel="chat", language="ar", summary="اختبار")
         s.add(conv)
         await s.commit()
@@ -74,7 +81,10 @@ def live_server():
 
     # Login throttling requires Redis. Start a disposable instance on a free port.
     import socket as _socket
-    rsock = _socket.socket(); rsock.bind(("127.0.0.1", 0)); redis_port = rsock.getsockname()[1]; rsock.close()
+    rsock = _socket.socket()
+    rsock.bind(("127.0.0.1", 0))
+    redis_port = rsock.getsockname()[1]
+    rsock.close()
     redis_proc = subprocess.Popen(
         ["docker", "run", "--rm", "--name", f"helix-e2e-redis-{redis_port}",
          "-p", f"127.0.0.1:{redis_port}:6379", "redis:7-alpine"],
@@ -82,11 +92,10 @@ def live_server():
     )
     env["REDIS_URL"] = f"redis://127.0.0.1:{redis_port}/0"
     deadline_r = time.time() + 30
-    redis_ready = False
     while time.time() < deadline_r:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{redis_port}/", timeout=1) as r:
-                redis_ready = True; break
+                break
         except Exception:
             # urllib on Redis port returns non-HTTP; a connection is enough.
             if redis_proc.poll() is not None:

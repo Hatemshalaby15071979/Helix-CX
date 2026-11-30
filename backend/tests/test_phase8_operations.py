@@ -32,11 +32,17 @@ def client():
         app.dependency_overrides[get_session] = override
         async with maker() as s:
             r = Role(name="manager", description="", is_system_role=True, hierarchy=0, is_active=True)
-            s.add(r); await s.flush()
-            t = Tenant(name="ops", domain="ops.example"); s.add(t); await s.flush()
+            s.add(r)
+            await s.flush()
+            t = Tenant(name="ops", domain="ops.example")
+            s.add(t)
+            await s.flush()
             u = User(email="ops@example.com", full_name="O", password_hash=get_password_hash("TestPass123!"),
                      tenant_id=t.id, is_active=True)
-            s.add(u); await s.flush(); s.add(UserRole(user_id=u.id, role_id=r.id)); await s.commit()
+            s.add(u)
+            await s.flush()
+            s.add(UserRole(user_id=u.id, role_id=r.id))
+            await s.commit()
         return maker
 
     import asyncio
@@ -98,12 +104,12 @@ def test_login_sets_secure_cookie_attributes(client, monkeypatch):
 
 
 def test_production_config_rejects_unsafe_values():
-    base = dict(ENVIRONMENT="production", SECRET_KEY="x" * 40,
-                THROTTLE_ACCOUNT_KEY_SECRET="y" * 40, TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
-                DEBUG=False, BACKEND_CORS_ORIGINS=["https://example.com"])
-    with pytest.raises(Exception):
+    base = {"ENVIRONMENT": "production", "SECRET_KEY": "x" * 40,
+                "THROTTLE_ACCOUNT_KEY_SECRET": "y" * 40, "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+                "DEBUG": False, "BACKEND_CORS_ORIGINS": ["https://example.com"]}
+    with pytest.raises(ValueError):
         Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db")
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",
                  REDIS_URL="redis://localhost:6379/0")
     cfg = Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@db.internal:5432/db",

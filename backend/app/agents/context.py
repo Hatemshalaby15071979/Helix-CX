@@ -169,7 +169,8 @@ def validate_state_against_context(state: dict, context: AgentExecutionContext) 
         mismatches.append("conversation_id")
     if mismatches:
         raise ConversationNotOwnedError(
-            f"checkpoint state does not match the trusted execution context: {', '.join(mismatches)}"
+            "checkpoint state does not match the trusted execution context: "
+            f"{', '.join(mismatches)}"
         )
 
 

@@ -16,17 +16,17 @@ from app.core.config import Settings
 BACKEND = Path(__file__).resolve().parent.parent
 ROOT = BACKEND.parent
 
-PROD_KW = dict(
-    ENVIRONMENT="production",
-    DEBUG=False,
-    SECRET_KEY="b" * 32,
-    THROTTLE_ACCOUNT_KEY_SECRET="a" * 32,
-    TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
-    THROTTLE_REDIS_FAILURE_POLICY="fail_closed",
-    REDIS_URL="redis://redis:6379/0",
-    BACKEND_CORS_ORIGINS=["https://example.com"],
-    DATABASE_URL="postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
-)
+PROD_KW = {
+    "ENVIRONMENT": "production",
+    "DEBUG": False,
+    "SECRET_KEY": "b" * 32,
+    "THROTTLE_ACCOUNT_KEY_SECRET": "a" * 32,
+    "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+    "THROTTLE_REDIS_FAILURE_POLICY": "fail_closed",
+    "REDIS_URL": "redis://redis:6379/0",
+    "BACKEND_CORS_ORIGINS": ["https://example.com"],
+    "DATABASE_URL": "postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
+}
 
 
 def prod(**over):

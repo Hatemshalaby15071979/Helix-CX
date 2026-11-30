@@ -20,12 +20,12 @@ from app.agents.supervisor import classify_intent, detect_language
 
 
 def _task(tenant_id, requester_id, agent=AgentRole.KNOWLEDGE, *, deps=(), **over):
-    data = dict(
-        parent_execution_id=uuid.uuid4(), conversation_id=uuid.uuid4(),
-        tenant_id=tenant_id, requester_id=requester_id, assigned_agent=agent,
-        intent="knowledge", validated_input={"message": "q"},
-        approved_capabilities=frozenset(), depends_on=tuple(deps),
-    )
+    data = {
+        "parent_execution_id": uuid.uuid4(), "conversation_id": uuid.uuid4(),
+        "tenant_id": tenant_id, "requester_id": requester_id, "assigned_agent": agent,
+        "intent": "knowledge", "validated_input": {"message": "q"},
+        "approved_capabilities": frozenset(), "depends_on": tuple(deps),
+    }
     data.update(over)
     return AgentTask(**data)
 
@@ -52,8 +52,10 @@ def test_dependent_tasks_form_two_waves():
 def test_circular_dependency_rejected():
     t, r = uuid.uuid4(), uuid.uuid4()
     aid, bid = uuid.uuid4(), uuid.uuid4()
-    a = _task(t, r, deps=(bid,)); a.task_id = aid
-    b = _task(t, r, agent=AgentRole.CRM, deps=(aid,)); b.task_id = bid
+    a = _task(t, r, deps=(bid,))
+    a.task_id = aid
+    b = _task(t, r, agent=AgentRole.CRM, deps=(aid,))
+    b.task_id = bid
     ok, reason, _ = validate_task_graph([a, b], tenant_id=t, requester_id=r)
     assert not ok and reason == "circular_dependency"
 

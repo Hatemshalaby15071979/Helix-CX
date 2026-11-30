@@ -251,13 +251,14 @@ async def test_pg_checkpoint_cross_tenant_resume_rejected(db_session, test_tenan
     await db_session.commit()
     await db_session.refresh(other)
     scoped_b = TenantScopedCheckpointSaver(pg_checkpointer.checkpointer, str(other.id))
-    with pytest.raises(Exception):
+    with pytest.raises(PermissionError):
         await scoped_b.aget_tuple(config)
 
 
 @pytest.mark.asyncio
 async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
-    """DB-level RLS evidence: non-superuser runtime role cannot read/update/delete other tenant checkpoints."""
+    """DB-level RLS evidence: non-superuser runtime role cannot read/update/delete
+    other tenant checkpoints."""
     url = _pg_url()
     if not url or not await _pg_reachable(url):
         pytest.skip("PostgreSQL not available")
@@ -273,13 +274,15 @@ async def test_pg_checkpoint_rls_blocks_cross_tenant_db_access():
     try:
         await admin.execute("SELECT set_config('app.current_tenant_id', $1, false)", tenant_a)
         await admin.execute(
-            """INSERT INTO checkpoints (thread_id, checkpoint_ns, checkpoint_id, parent_checkpoint_id, type, checkpoint, metadata)
+            """INSERT INTO checkpoints (thread_id, checkpoint_ns, checkpoint_id,
+            parent_checkpoint_id, type, checkpoint, metadata)
                VALUES ($1, '', $2, NULL, 'json', '{}'::jsonb, '{}'::jsonb)
                ON CONFLICT DO NOTHING""",
             thread_a, cp_id,
         )
         await admin.execute(
-            """INSERT INTO checkpoint_writes (thread_id, checkpoint_ns, checkpoint_id, task_id, idx, channel, type, blob)
+            """INSERT INTO checkpoint_writes (thread_id, checkpoint_ns, checkpoint_id,
+            task_id, idx, channel, type, blob)
                VALUES ($1,'',$2,'task1',0,'messages','json','{}'::bytea) ON CONFLICT DO NOTHING""",
             thread_a, cp_id,
         )
@@ -494,14 +497,16 @@ async def test_pg_checkpoint_connection_reuse_no_tenant_leak():
         try:
             async with pool.connection() as conn:
                 cur = await conn.execute("SELECT current_setting('app.current_tenant_id', true)")
-                row = await cur.fetchone(); assert (list(row.values())[0] if isinstance(row, dict) else row[0]) == tenant_a
+                row = await cur.fetchone()
+                assert (list(row.values())[0] if isinstance(row, dict) else row[0]) == tenant_a
         finally:
             reset_checkpoint_tenant(tok)
         tok = set_checkpoint_tenant(tenant_b)
         try:
             async with pool.connection() as conn:
                 cur = await conn.execute("SELECT current_setting('app.current_tenant_id', true)")
-                row = await cur.fetchone(); assert (list(row.values())[0] if isinstance(row, dict) else row[0]) == tenant_b
+                row = await cur.fetchone()
+                assert (list(row.values())[0] if isinstance(row, dict) else row[0]) == tenant_b
         finally:
             reset_checkpoint_tenant(tok)
         # No tenant context => empty/fail-closed
@@ -509,7 +514,8 @@ async def test_pg_checkpoint_connection_reuse_no_tenant_leak():
         try:
             async with pool.connection() as conn:
                 cur = await conn.execute("SELECT current_setting('app.current_tenant_id', true)")
-                row = await cur.fetchone(); val = (list(row.values())[0] if isinstance(row, dict) else row[0])
+                row = await cur.fetchone()
+                val = (list(row.values())[0] if isinstance(row, dict) else row[0])
                 assert val in ('', None)
         finally:
             reset_checkpoint_tenant(tok)
@@ -544,8 +550,10 @@ async def test_pg_checkpoint_rls_guc_spoofable_by_same_role():
         hmac_active = bool(secdef)
         await admin.execute("SELECT set_config('app.tenant_id', $1, false)", tenant_a)
         await admin.execute(
-            """INSERT INTO checkpoints (thread_id, checkpoint_ns, checkpoint_id, parent_checkpoint_id, type, checkpoint, metadata)
-               VALUES ($1, '', $2, NULL, 'json', '{}'::jsonb, '{}'::jsonb) ON CONFLICT DO NOTHING""",
+            """INSERT INTO checkpoints (thread_id, checkpoint_ns, checkpoint_id,
+            parent_checkpoint_id, type, checkpoint, metadata)
+               VALUES ($1, '', $2, NULL, 'json', '{}'::jsonb, '{}'::jsonb)
+               ON CONFLICT DO NOTHING""",
             thread_a, cp_id,
         )
     finally:
@@ -587,7 +595,8 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
     _c = await _apg.connect(url.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5)
     try:
         _ok = await _c.fetchval(
-            "SELECT 1 FROM information_schema.columns WHERE table_name='approvals' AND column_name='conversation_id'"
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name='approvals' AND column_name='conversation_id'"
         )
     finally:
         await _c.close()

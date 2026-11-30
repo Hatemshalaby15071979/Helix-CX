@@ -62,7 +62,8 @@ def _identity(value: str) -> str:
 
 
 def _key(scope: str, identity: str, path: str) -> str:
-    return f"ratelimit:v3:{scope}:{_identity(identity)}:{policy_for(path)}:{int(time.time()) // settings.API_RATE_LIMIT_WINDOW_SECONDS}"
+    window = int(time.time()) // settings.API_RATE_LIMIT_WINDOW_SECONDS
+    return f"ratelimit:v3:{scope}:{_identity(identity)}:{policy_for(path)}:{window}"
 
 
 async def _incr(client: Redis, key: str, window: int) -> tuple[int, int]:

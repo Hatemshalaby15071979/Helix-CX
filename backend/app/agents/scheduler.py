@@ -154,7 +154,7 @@ async def execute_plan(
                             for task in group
                         ]
                     )
-                    for task, result in zip(group, outcomes):
+                    for task, result in zip(group, outcomes, strict=True):
                         results.append(result)
                         AGENT_SPECIALIST_INVOCATIONS.labels(
                             agent=str(task.assigned_agent), outcome=str(result.status)

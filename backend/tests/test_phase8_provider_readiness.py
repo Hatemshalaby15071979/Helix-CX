@@ -37,7 +37,7 @@ class _Stub(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("content-length", 0))
-        body = self.rfile.read(length)
+        self.rfile.read(length)
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -86,18 +86,18 @@ def test_provider_missing_endpoint_fails_configuration(monkeypatch):
 
 
 def test_production_config_requires_provider_and_data_policy():
-    base = dict(
-        ENVIRONMENT="production", SECRET_KEY="x" * 40,
-        THROTTLE_ACCOUNT_KEY_SECRET="y" * 40,
-        TENANT_CONTEXT_HMAC_SECRET="ab" * 32,
-        REDIS_URL="redis://redis:6379/0",
-        DATABASE_URL="postgresql+asyncpg://user:pass@db.internal:5432/app",
-        DEBUG=False,
-        BACKEND_CORS_ORIGINS=["https://example.com"],
-    )
-    with pytest.raises(Exception):
+    base = {
+        "ENVIRONMENT": "production", "SECRET_KEY": "x" * 40,
+        "THROTTLE_ACCOUNT_KEY_SECRET": "y" * 40,
+        "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+        "REDIS_URL": "redis://redis:6379/0",
+        "DATABASE_URL": "postgresql+asyncpg://user:pass@db.internal:5432/app",
+        "DEBUG": False,
+        "BACKEND_CORS_ORIGINS": ["https://example.com"],
+    }
+    with pytest.raises(ValueError):
         Settings(**base, VOICE_ENABLED=True)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         Settings(
             **base, VOICE_ENABLED=True,
             VOICE_STT_PROVIDER="http", VOICE_TTS_PROVIDER="http",

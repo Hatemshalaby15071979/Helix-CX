@@ -38,8 +38,8 @@ async def test_set_tenant_context_sets_id_and_token(db_session, test_tenant, mon
         pass
 
     class _FakeSession:
-        class bind:
-            class dialect:
+        class bind:  # noqa: N801 - mirrors SQLAlchemy's session.bind attribute
+            class dialect:  # noqa: N801 - mirrors SQLAlchemy's session.bind.dialect attribute
                 name = "postgresql"
 
         async def execute(self, statement, params=None):
@@ -162,7 +162,8 @@ async def test_pg_hmac_checkpoint_rls_blocks_spoofing():
     thr_a = f"agent-{ta}-{uuid.uuid4()}-t0"
     try:
         await admin.execute(
-            "INSERT INTO checkpoints(thread_id,checkpoint_ns,checkpoint_id,type,checkpoint,metadata) "
+            "INSERT INTO checkpoints(thread_id,checkpoint_ns,checkpoint_id,type,"
+            "checkpoint,metadata) "
             "VALUES($1,'',$2,'json','{}'::jsonb,'{}'::jsonb)",
             thr_a, str(uuid.uuid4()),
         )

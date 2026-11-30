@@ -162,14 +162,14 @@ class TestPerIPThrottling:
     async def test_ip_throttle_allows_within_limit(self, fakeredis_client):
         """Requests within IP limit should succeed."""
         ip = "192.0.2.10"
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_ip_throttle(ip, client=fakeredis_client)
 
     @pytest.mark.asyncio
     async def test_ip_throttle_blocks_over_limit(self, fakeredis_client):
         """Requests exceeding IP limit should raise ThrottleError."""
         ip = "192.0.2.20"
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_ip_throttle(ip, client=fakeredis_client)
 
         with pytest.raises(ThrottleError) as exc_info:
@@ -212,14 +212,14 @@ class TestPerAccountThrottling:
     async def test_account_throttle_allows_within_limit(self, fakeredis_client):
         """Requests within account limit should succeed."""
         email = "user@example.com"
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
     @pytest.mark.asyncio
     async def test_account_throttle_blocks_over_limit(self, fakeredis_client):
         """Requests exceeding account limit should raise ThrottleError."""
         email = "user2@example.com"
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
         with pytest.raises(ThrottleError) as exc_info:
@@ -232,7 +232,7 @@ class TestPerAccountThrottling:
     async def test_account_throttle_nonexistent_account(self, fakeredis_client):
         """Throttling should apply to nonexistent accounts (enumeration prevention)."""
         email = "nonexistent@example.com"
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
         with pytest.raises(ThrottleError):
@@ -275,7 +275,7 @@ class TestPerAccountThrottling:
     async def test_clear_account_throttle(self, fakeredis_client):
         """Clearing throttle should reset the counter."""
         email = "clear@example.com"
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
         # Now blocked
@@ -286,7 +286,7 @@ class TestPerAccountThrottling:
         await clear_account_throttle(email, client=fakeredis_client)
 
         # Should work again
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
 
@@ -309,7 +309,7 @@ class TestCombinedThrottling:
         ip = "192.0.2.41"
         email = "both2@example.com"
 
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_both_throttles(ip, email, client=fakeredis_client)
 
         with pytest.raises(ThrottleError):
@@ -504,7 +504,7 @@ class TestEnumerationPrevention:
         email = "throttle-clear@example.com"
 
         # Fill up the throttle
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
         # Verify blocked
@@ -521,7 +521,7 @@ class TestEnumerationPrevention:
             )
 
         # Throttle should be cleared now
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
 
@@ -797,7 +797,7 @@ class TestAuthTokenEndpoint:
             app.dependency_overrides[get_session_dep] = lambda: db_session
             try:
                 # Fill IP throttle
-                for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+                for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
                     response = await ac.post(
                         "/api/v1/auth/token",
                         data={"username": test_user.email, "password": "wrong"},
@@ -820,7 +820,7 @@ class TestAuthTokenEndpoint:
     async def test_login_account_throttle_returns_429(self, client, test_user):
         """Exceeding account throttle should return 429."""
         # Fill account throttle
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             response = await client.post(
                 "/api/v1/auth/token",
                 data={"username": test_user.email, "password": "wrong"},
@@ -1064,7 +1064,7 @@ class TestClearThrottleOnSuccess:
         email = test_user.email
 
         # Fill account throttle
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
         # Verify blocked
@@ -1072,7 +1072,7 @@ class TestClearThrottleOnSuccess:
             await check_account_throttle(email, client=fakeredis_client)
 
         # Successful login
-        user = await authenticate_user(
+        await authenticate_user(
             db_session,
             email=email,
             password="password",
@@ -1080,7 +1080,7 @@ class TestClearThrottleOnSuccess:
         )
 
         # Throttle should be cleared
-        for i in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS):
             await check_account_throttle(email, client=fakeredis_client)
 
     @pytest.mark.asyncio
@@ -1089,7 +1089,7 @@ class TestClearThrottleOnSuccess:
         ip = "192.0.2.251"
 
         # Fill IP throttle
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_ip_throttle(ip, client=fakeredis_client)
 
         # Verify blocked
@@ -1097,7 +1097,7 @@ class TestClearThrottleOnSuccess:
             await check_ip_throttle(ip, client=fakeredis_client)
 
         # Successful login
-        user = await authenticate_user(
+        await authenticate_user(
             db_session,
             email=test_user.email,
             password="password",
@@ -1172,19 +1172,6 @@ class TestLuaScriptAtomicity:
         assert 0 < ttl <= window
 
 
-# Lua script from throttling module for direct testing
-_INCR_WITH_TTL = """
-local key = KEYS[1]
-local limit = tonumber(ARGV[1])
-local window = tonumber(ARGV[2])
-local current = redis.call('INCR', key)
-if current == 1 then
-    redis.call('EXPIRE', key, window)
-end
-return current
-"""
-
-
 # ============================================================================
 # Edge Cases
 # ============================================================================
@@ -1196,10 +1183,10 @@ class TestEdgeCases:
     @pytest.mark.asyncio
     async def test_email_case_insensitive_throttle(self, fakeredis_client):
         """Email throttle should be case-insensitive."""
-        MAX = settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
+        max_attempts = settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
         spellings = ["USER@EXAMPLE.COM", "user@example.com", "User@Example.Com"]
         # Fill to the limit first using cycled spellings
-        for i in range(MAX):
+        for i in range(max_attempts):
             await check_account_throttle(spellings[i % len(spellings)], client=fakeredis_client)
         # Final call with same spelling should raise
         with pytest.raises(ThrottleError):
@@ -1208,10 +1195,10 @@ class TestEdgeCases:
     @pytest.mark.asyncio
     async def test_email_whitespace_normalization(self, fakeredis_client):
         """Email throttle should strip whitespace."""
-        MAX = settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
+        max_attempts = settings.THROTTLE_ACCOUNT_MAX_ATTEMPTS
         spellings = ["  user@example.com  ", "user@example.com", "\tuser@example.com\n"]
         # Fill to the limit first using cycled spellings
-        for i in range(MAX):
+        for i in range(max_attempts):
             await check_account_throttle(spellings[i % len(spellings)], client=fakeredis_client)
         # Final call with same spelling should raise
         with pytest.raises(ThrottleError):
@@ -1227,7 +1214,7 @@ class TestEdgeCases:
     async def test_clear_ip_throttle(self, fakeredis_client):
         """Clear IP throttle should work."""
         ip = "192.0.2.252"
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_ip_throttle(ip, client=fakeredis_client)
 
         with pytest.raises(ThrottleError):
@@ -1235,7 +1222,7 @@ class TestEdgeCases:
 
         await clear_ip_throttle(ip, client=fakeredis_client)
 
-        for i in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
+        for _ in range(settings.THROTTLE_IP_MAX_ATTEMPTS):
             await check_ip_throttle(ip, client=fakeredis_client)
 
     @pytest.mark.asyncio

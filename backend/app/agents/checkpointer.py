@@ -13,12 +13,16 @@ lifespan creates and tears down; the graph builder only borrows its pool.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
+
+from app.core.config import settings
 
 _checkpoint_tenant_id: ContextVar[str | None] = ContextVar("checkpoint_tenant_id", default=None)
 
@@ -29,8 +33,6 @@ def set_checkpoint_tenant(tenant_id: str | None):
 
 def reset_checkpoint_tenant(token) -> None:
     _checkpoint_tenant_id.reset(token)
-
-from app.core.config import settings
 
 
 def _psycopg_url(sqlalchemy_url: str) -> str:
@@ -95,7 +97,8 @@ def _new_pool(connection_url: str, *, min_size: int, max_size: int) -> AsyncConn
 
 
 async def validate_runtime_role(connection_url: str) -> dict[str, bool | str]:
-    """Inspect the DB role used by connection_url; production should be non-superuser/NOBYPASSRLS."""
+    """Inspect the DB role used by connection_url; production should be
+    non-superuser/NOBYPASSRLS."""
     import psycopg
     from psycopg.rows import dict_row
 
@@ -157,11 +160,6 @@ def get_checkpoint_manager() -> AsyncCheckpointManager:
 def get_checkpointer() -> AsyncPostgresSaver:
     """The shared checkpointer behind the application pool."""
     return get_checkpoint_manager().checkpointer
-
-
-from contextlib import contextmanager
-
-from langgraph.checkpoint.base import BaseCheckpointSaver
 
 
 class TenantScopedCheckpointSaver(BaseCheckpointSaver):

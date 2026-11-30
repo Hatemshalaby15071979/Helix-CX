@@ -82,11 +82,11 @@ def test_unknown_proposal_falls_back():
 
 
 def test_build_plan_bounded_and_deterministic():
-    common = dict(
-        message="ما هي سياسة الاسترجاع؟", conversation_id=uuid.uuid4(),
-        tenant_id=uuid.uuid4(), requester_id=uuid.uuid4(),
-        parent_execution_id=uuid.uuid4(), principal_permissions=frozenset(),
-    )
+    common = {
+        "message": "ما هي سياسة الاسترجاع؟", "conversation_id": uuid.uuid4(),
+        "tenant_id": uuid.uuid4(), "requester_id": uuid.uuid4(),
+        "parent_execution_id": uuid.uuid4(), "principal_permissions": frozenset(),
+    }
     p1 = build_plan(**common)
     p2 = build_plan(**common)
     assert p1.intent == "knowledge"
@@ -95,11 +95,11 @@ def test_build_plan_bounded_and_deterministic():
 
 
 def test_delegation_limit_and_loop_detection():
-    common = dict(
-        message="my account", conversation_id=uuid.uuid4(), tenant_id=uuid.uuid4(),
-        requester_id=uuid.uuid4(), parent_execution_id=uuid.uuid4(),
-        principal_permissions=frozenset({"customer:read"}),
-    )
+    common = {
+        "message": "my account", "conversation_id": uuid.uuid4(), "tenant_id": uuid.uuid4(),
+        "requester_id": uuid.uuid4(), "parent_execution_id": uuid.uuid4(),
+        "principal_permissions": frozenset({"customer:read"}),
+    }
     limited = build_plan(**common, existing_delegations=MAX_DELEGATIONS)
     assert limited.tasks == [] and limited.requires_escalation
 
@@ -345,7 +345,7 @@ async def test_workflow_d_write_delegates_to_governed_graph(db_session, test_ten
     if not url:
         pytest.skip("PostgreSQL required for governed WRITE workflow")
     actor = await make_user(db_session, test_tenant, ("manager",))
-    approver = await make_user(db_session, test_tenant, ("supervisor",))
+    await make_user(db_session, test_tenant, ("supervisor",))
     customer = await make_customer(db_session, test_tenant)
     from app.models import Conversation
     conv = Conversation(tenant_id=test_tenant.id, channel="chat", language="ar")

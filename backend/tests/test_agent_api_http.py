@@ -180,7 +180,7 @@ async def test_caller_checkpoint_overrides_ignored(client, db, world, monkeypatc
     monkeypatch.setattr(agents_api, "get_checkpoint_manager", lambda: SimpleNamespace(checkpointer=None))
 
     conv = await _conversation(db, world["ta"].id)
-    r = await client.post("/api/v1/agents/runs", json={
+    await client.post("/api/v1/agents/runs", json={
         "conversation_id": str(conv.id), "message": "hi",
         "thread_id": "attacker-thread", "checkpoint_ns": "attacker-ns",
         "tenant_id": str(world["tb"].id),
@@ -292,7 +292,7 @@ async def test_decision_committed_before_graph_resume(client, db, world, monkeyp
     approval = await _approval(db, world["ta"].id, world["agent_a"].id, conv_id=conv.id,
                                thread=f"agent-{world['ta'].id}-{conv.id}-t0",
                                expires_at=datetime.now(UTC) + timedelta(hours=1))
-    r = await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
+    await client.post(f"/api/v1/agents/runs/{conv.id}/0/resume",
                           json={"approval_id": str(approval.id), "decision": "approved"},
                           headers=_auth(world["manager_a"], "manager"))
     # The request may fail at graph resume, but the decision is persisted.

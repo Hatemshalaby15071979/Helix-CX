@@ -43,9 +43,19 @@ MAX_TASKS_PER_PLAN = 4
 # Deterministic, bilingual keyword classification. This is the authoritative
 # signal; an LLM proposal can only narrow/confirm it, never bypass it.
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("complaint", re.compile(r"شكوى|تصعيد|مشكلة لم تحل|غاضب|مشرف|complaint|escalat|unresolved|manager|human agent|speak to", re.I)),
-    ("crm_inquiry", re.compile(r"حسابي|طلباتي|حالتي|حالاتي|حالة طلبي|معلوماتي|فاتور|بياناتي|بيانات الحساب|أدفع|الدفع|my account|my case|last support case|my order|customer record|account details|bill|invoice|pay|payment", re.I)),
-    ("knowledge", re.compile(r"سياسة|استرجاع|ضمان|أوقات الخدمة|متاحة الآن|policy|refund|warranty|service hours|available now", re.I)),
+    ("complaint", re.compile(
+        r"شكوى|تصعيد|مشكلة لم تحل|غاضب|مشرف|complaint|escalat|"
+        r"unresolved|manager|human agent|speak to", re.I
+    )),
+    ("crm_inquiry", re.compile(
+        r"حسابي|طلباتي|حالتي|حالاتي|حالة طلبي|معلوماتي|فاتور|بياناتي|بيانات الحساب|"
+        r"أدفع|الدفع|my account|my case|last support case|my order|customer record|"
+        r"account details|bill|invoice|pay|payment", re.I
+    )),
+    ("knowledge", re.compile(
+        r"سياسة|استرجاع|ضمان|أوقات الخدمة|متاحة الآن|policy|refund|warranty|"
+        r"service hours|available now", re.I
+    )),
 ]
 
 CRM_CAPABILITY = "customer:read"

@@ -205,7 +205,8 @@ async def supervisor_page(request: Request, session: AsyncSession = Depends(get_
         if metric.name.startswith("agent_") or metric.name.startswith("voice_"):
             for sample in metric.samples:
                 if sample.name.endswith("_total") or sample.name.endswith("_count"):
-                    metrics[f"{sample.name}|{','.join(f'{k}={v}' for k, v in sorted(sample.labels.items()))}"] = sample.value
+                    labels = ",".join(f"{k}={v}" for k, v in sorted(sample.labels.items()))
+                    metrics[f"{sample.name}|{labels}"] = sample.value
     return _render(request, "supervisor.html", {"principal": principal, "metrics": metrics})
 
 

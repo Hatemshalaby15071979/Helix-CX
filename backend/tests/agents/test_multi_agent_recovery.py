@@ -56,8 +56,8 @@ def test_task_identity_is_stable_across_restarts():
     from app.agents.supervisor import build_plan
 
     t, r, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    kw = dict(message="q", conversation_id=t, tenant_id=t, requester_id=r,
-              parent_execution_id=c, principal_permissions=frozenset())
+    kw = {"message": "q", "conversation_id": t, "tenant_id": t, "requester_id": r,
+              "parent_execution_id": c, "principal_permissions": frozenset()}
     a = build_plan(**kw)
     b = build_plan(**kw)
     assert [x.task_id for x in a.tasks] == [x.task_id for x in b.tasks]
@@ -76,8 +76,8 @@ def test_completed_child_reuse_prevents_duplicate_execution():
 def test_duplicate_task_graph_rejected():
     """Duplicate task identity is rejected by graph validation."""
     t, r, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    kw = dict(parent_execution_id=c, conversation_id=t, tenant_id=t, requester_id=r,
-              assigned_agent=AgentRole.KNOWLEDGE, intent="knowledge")
+    kw = {"parent_execution_id": c, "conversation_id": t, "tenant_id": t, "requester_id": r,
+              "assigned_agent": AgentRole.KNOWLEDGE, "intent": "knowledge"}
     task = AgentTask(**kw)
     ok, reason, _ = validate_task_graph([task, task], tenant_id=t, requester_id=r)
     assert not ok and reason == "duplicate_task"

@@ -57,9 +57,9 @@ async def test_approval_persists_binding(db_session, test_tenant):
 async def test_binding_is_part_of_idempotency_key(db_session, test_tenant):
     approver, agent, customer, conv = await _seed(db_session, test_tenant)
     principal = Principal(user=agent, tenant_id=test_tenant.id, roles=("manager",))
-    args = dict(tool_name="create_support_case",
-                parameters={"customer_id": str(customer.id), "subject": "subject", "description": "details"},
-                description="bound")
+    args = {"tool_name": "create_support_case",
+                "parameters": {"customer_id": str(customer.id), "subject": "subject", "description": "details"},
+                "description": "bound"}
     a1 = await request_action_approval(db_session, principal, **args, conversation_id=conv.id, execution_thread="t0")
     a2 = await request_action_approval(db_session, principal, **args, conversation_id=conv.id, execution_thread="t0")
     a3 = await request_action_approval(db_session, principal, **args, conversation_id=conv.id, execution_thread="t1")
@@ -141,7 +141,8 @@ async def test_pg_composite_fk_rejects_cross_tenant_conversation(test_tenant):
         )
         foreign_conv = uuid.uuid4()
         await conn.execute(
-            "INSERT INTO conversations(id,tenant_id,channel,language,started_at,created_at,updated_at,context,tags,status,priority) "
+            "INSERT INTO conversations(id,tenant_id,channel,language,started_at,created_at,"
+            "updated_at,context,tags,status,priority) "
             "VALUES($1,$2,'chat','ar',now(),now(),now(),'{}'::json,'[]'::json,'active','normal')",
             foreign_conv, foreign_tenant,
         )

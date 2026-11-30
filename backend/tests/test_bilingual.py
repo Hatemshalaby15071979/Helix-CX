@@ -17,15 +17,15 @@ import uuid
 import pytest
 
 from app.models import Tenant
-
-# Skip all retrieval tests on SQLite (no pgvector support)
-_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
-skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 from app.services.answerability import assess_answerability
 from app.services.bilingual import embedding_text, translate_query
 from app.services.ingestion import ingest_document
 from app.services.retrieval import retrieve
 from tests.fakes import BagOfWordsEmbedder
+
+# Skip all retrieval tests on SQLite (no pgvector support)
+_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
+skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 
 POLICY = (
     "سياسة الاسترجاع: يمكن للعميل إرجاع المنتج خلال 14 يومًا من الاستلام. الاسترجاع مجاني للعملاء."

@@ -294,7 +294,6 @@ class TestRefreshTokenRotation:
         )
         assert rotated.status_code == 200, rotated.text
         new_access = rotated.json()["access_token"]
-        new_refresh = rotated.json()["refresh_token"]
 
         # New tokens should work.
         headers = {"Authorization": f"Bearer {new_access}"}
@@ -378,13 +377,13 @@ class TestRefreshTokenReplayDetection:
         )
         assert rotated.status_code == 200
         new_access1 = rotated.json()["access_token"]
-        new_refresh1 = rotated.json()["refresh_token"]
 
         # Session 1's new access token should work
         response1_new = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access1}"})
         assert response1_new.status_code == 200
 
-        # Session 2's access token should STILL work (not revoked by session 1's legitimate rotation)
+        # Session 2's access token should STILL work (not revoked by session 1's
+        # legitimate rotation)
         response2_still = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access2}"})
         assert response2_still.status_code == 200
 
@@ -443,7 +442,6 @@ class TestRefreshTokenReplayDetection:
             "/api/v1/auth/token/refresh", json={"refresh_token": first_refresh}
         )
         assert rotation.status_code == 200
-        second_refresh = rotation.json()["refresh_token"]
 
         # Replay the ORIGINAL token — that is the theft signal.
         replay = await client.post(

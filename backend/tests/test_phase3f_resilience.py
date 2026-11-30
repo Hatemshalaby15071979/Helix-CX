@@ -119,7 +119,6 @@ async def test_timeout_behavior():
         return "late"
 
     started = time.monotonic()
-    result = await asyncio.wait_for(cb.call(slow), timeout=0.01) if False else None
     # wait_for cancels the coroutine; verify timeout is enforced by caller
     with pytest.raises(asyncio.TimeoutError):
         await asyncio.wait_for(cb.call(slow), timeout=0.01)

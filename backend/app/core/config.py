@@ -140,7 +140,10 @@ class Settings(BaseSettings):
     # Redis failure policy
     THROTTLE_REDIS_FAILURE_POLICY: str = Field(
         default="fail_closed",
-        description="Behavior when Redis is unavailable: 'fail_closed' (deny) or 'fail_open' (allow)",
+        description=(
+            "Behavior when Redis is unavailable: 'fail_closed' (deny) or "
+            "'fail_open' (allow)"
+        ),
     )
 
     # Progressive lockout (optional)

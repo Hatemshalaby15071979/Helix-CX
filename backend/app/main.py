@@ -33,7 +33,6 @@ from app.observability.metrics import (
     set_circuit_state,
 )
 from app.observability.tracing import configure_tracing
-from app.services import throttling
 from app.services.api_rate_limit import RateLimitError, check_rate_limit
 from app.services.throttling import verify_redis_available
 from app.web import web_router
@@ -107,7 +106,14 @@ async def lifespan(app_instance: FastAPI):
 
             from app.db import engine
             async with engine.connect() as conn:
-                row = (await conn.execute(text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"))).first()
+                row = (
+                    await conn.execute(
+                        text(
+                            "SELECT rolsuper, rolbypassrls FROM pg_roles "
+                            "WHERE rolname = current_user"
+                        )
+                    )
+                ).first()
             if not row or row[0] or row[1]:
                 raise RuntimeError(f"main database runtime role is unsafe: {row}")
         except Exception:
@@ -301,7 +307,6 @@ async def request_size_limit(request, call_next):
 async def observability_and_rate_limit(request, call_next):
     """Single HTTP middleware for metrics + distributed rate limiting."""
     started = time.perf_counter()
-    rc = throttling.resolve_client_ip(request) if settings.API_RATE_LIMIT_ENABLED else ""
     try:
         limited = await check_rate_limit(request)
     except RateLimitError:
@@ -332,7 +337,6 @@ async def observability_and_rate_limit(request, call_next):
             response.headers.setdefault("X-RateLimit-Limit", str(settings.API_RATE_LIMIT_DEFAULT_RPM))
             response.headers.setdefault("X-RateLimit-Remaining", str(max(0, settings.API_RATE_LIMIT_DEFAULT_RPM - 1)))
     elapsed = time.perf_counter() - started
-    rc_class = "static" if rc.startswith("/") or rc == "unknown" else "other"
     try:
         from app.observability.metrics import route_class
 

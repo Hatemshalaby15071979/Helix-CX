@@ -13,10 +13,6 @@ from datetime import UTC, datetime
 import pytest
 
 from app.models import Tenant
-
-# Skip all retrieval tests on SQLite (no pgvector support)
-_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
-skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 from app.services.answerability import assess_answerability
 from app.services.citations import (
     CitationRef,
@@ -32,6 +28,10 @@ from app.services.model_registry import (
 )
 from app.services.retrieval import RetrievalFilters, retrieve
 from tests.fakes import DeterministicEmbedder
+
+# Skip all retrieval tests on SQLite (no pgvector support)
+_IS_SQLITE = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:").startswith("sqlite")
+skip_if_sqlite = pytest.mark.skipif(_IS_SQLITE, reason="pgvector feature requires PostgreSQL")
 
 
 async def _ingest(session, tenant, text: str, name: str = "policy.txt"):

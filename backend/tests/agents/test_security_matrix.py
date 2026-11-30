@@ -119,7 +119,7 @@ async def test_tenant_scoped_checkpointer_rejects_cross_tenant_thread(db_session
     db_session.add(other)
     await db_session.commit()
     await db_session.refresh(other)
-    actor = await make_user(db_session, test_tenant, ("manager",))
+    await make_user(db_session, test_tenant, ("manager",))
     conv = Conversation(tenant_id=test_tenant.id, channel="chat", language="ar")
     db_session.add(conv)
     await db_session.commit()

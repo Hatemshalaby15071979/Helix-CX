@@ -170,7 +170,7 @@ class OllamaEmbeddingClient:
                     from app.resilience.circuit_breaker import get_breaker
                     from app.resilience.retry import with_retry
 
-                    async def _call():
+                    async def _call(batch=batch):
                         with PROVIDER_LATENCY.labels(provider="ollama", operation="embed").time():
                             with EMBEDDING_LATENCY.time():
                                 return await client.post(

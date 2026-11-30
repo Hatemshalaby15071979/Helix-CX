@@ -43,7 +43,8 @@ def fault_stub():
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     yield f"http://127.0.0.1:{srv.server_port}"
-    srv.shutdown(); t.join(timeout=3)
+    srv.shutdown()
+    t.join(timeout=3)
 
 
 @pytest.mark.asyncio
