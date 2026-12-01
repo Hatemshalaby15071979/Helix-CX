@@ -16,6 +16,16 @@ dependencies = [
     "asyncpg>=0.29.0",
     "pgvector>=0.2.0",
     "alembic>=1.13.0",
+    # psycopg is imported directly by app/agents/checkpointer.py and
+    # app/db/tenant_context_validation.py. The binary extra bundles libpq so the
+    # slim runtime image needs no system libpq and no compiler; pool provides
+    # psycopg_pool.
+    "psycopg[binary,pool]>=3.3,<4.0",
+
+    # Agent graph / checkpoints (imported directly by app/agents/*)
+    "langgraph>=1.2,<2.0",
+    "langgraph-checkpoint-postgres>=3.2,<4.0",
+    "langchain-core>=1.8,<2.0",
 
     # Authentication & Security
     "python-jose[cryptography]>=3.3.0",

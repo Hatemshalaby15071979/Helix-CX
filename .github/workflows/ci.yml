@@ -85,6 +85,11 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --frozen --extra dev
 
+      # Fail fast on undeclared runtime imports (G14). A frozen install that
+      # cannot import the application must never reach the test stage.
+      - name: Import application (undeclared-dependency guard)
+        run: uv run --frozen --no-sync python -c "import app.main; print('app.main import OK')"
+
       - name: Ruff check
         run: uv run --frozen --no-sync ruff check app/ tests/
 
