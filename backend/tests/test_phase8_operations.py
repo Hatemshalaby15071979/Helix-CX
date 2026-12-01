@@ -126,6 +126,13 @@ def test_production_config_rejects_unsafe_values():
         "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
         "DEBUG": False,
         "BACKEND_CORS_ORIGINS": ["https://example.com"],
+        "API_RATE_LIMIT_ENABLED": True,
+        "API_RATE_LIMIT_FAILURE_POLICY": "fail_closed",
+        "CIRCUIT_BREAKER_ENABLED": True,
+        "METRICS_ENABLED": True,
+        "METRICS_REQUIRE_AUTH": True,
+        "METRICS_AUTH_TOKEN": "m" * 48,
+        "OTEL_ENABLED": True,
     }
     with pytest.raises(ValueError):
         Settings(**base, DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db")

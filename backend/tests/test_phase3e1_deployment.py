@@ -26,6 +26,13 @@ PROD_KW = {
     "REDIS_URL": "redis://redis:6379/0",
     "BACKEND_CORS_ORIGINS": ["https://example.com"],
     "DATABASE_URL": "postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
+    "API_RATE_LIMIT_ENABLED": True,
+    "API_RATE_LIMIT_FAILURE_POLICY": "fail_closed",
+    "CIRCUIT_BREAKER_ENABLED": True,
+    "METRICS_ENABLED": True,
+    "METRICS_REQUIRE_AUTH": True,
+    "METRICS_AUTH_TOKEN": "m" * 48,
+    "OTEL_ENABLED": True,
 }
 
 
