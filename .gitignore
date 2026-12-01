@@ -76,5 +76,13 @@ credentials.json
 .DS_Store
 Thumbs.db
 
+# ---- Model / audio artifacts (never commit) ----
+models/
+audio/
+recordings/
+samples/
+ops/voice-evidence/*.wav
+ops/voice-evidence/*.mp3
+
 # ---- Node ----
 node_modules/

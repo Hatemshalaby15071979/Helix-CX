@@ -79,9 +79,10 @@ async def _ensure_runtime_role() -> None:
     conn = await asyncpg.connect(_admin_url())
     try:
         if not await conn.fetchval("SELECT 1 FROM pg_roles WHERE rolname='helix_runtime'"):
+            # Match the production role contract: NOLOGIN is checked by the
+            # RLS integration tests; do not mutate an existing role.
             await conn.execute(
-                "CREATE ROLE helix_runtime LOGIN PASSWORD 'rt' NOSUPERUSER "
-                "NOBYPASSRLS NOREPLICATION"
+                "CREATE ROLE helix_runtime NOSUPERUSER NOLOGIN NOBYPASSRLS NOREPLICATION"
             )
     finally:
         await conn.close()
@@ -219,7 +220,7 @@ class TestMigrationGuard:
 
         monkeypatch.setattr(settings, "TENANT_CONTEXT_HMAC_SECRET", secret)
         runtime_dsn = _psycopg_url(_db_url(throwaway_db)).replace(
-            "postgres:pg@", "helix_runtime:rt@"
+            "postgres:pg@", "helix_runtime_test:helix_runtime_test@"
         )
         results = await validate_tenant_context_mechanism(runtime_dsn)
         assert_tenant_context_safe(results)
@@ -296,7 +297,7 @@ class TestConfigAndPreflight:
             settings, "TENANT_CONTEXT_HMAC_SECRET", DEV_TENANT_CONTEXT_HMAC_SECRET_HEX
         )
         runtime_dsn = _psycopg_url(_db_url(throwaway_db)).replace(
-            "postgres:pg@", "helix_runtime:rt@"
+            "postgres:pg@", "helix_runtime_test:helix_runtime_test@"
         )
         results = await validate_tenant_context_mechanism(runtime_dsn)
         assert results["public_dev_secret_not_accepted"] is False

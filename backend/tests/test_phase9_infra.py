@@ -30,7 +30,7 @@ async def test_pg_migrations_rls_and_verifier():
     conn = await asyncpg.connect(dsn, timeout=5)
     try:
         head = await conn.fetchval("SELECT version_num FROM alembic_version")
-        assert head == "a1b2c3d4e5f6", head
+        assert head == "b2c3d4e5f6a7", head
         for table in (
             "checkpoints",
             "resume_dispatches",

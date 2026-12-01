@@ -403,7 +403,7 @@ class TestTenantContextHmacGuardrail:
                 DEBUG=False,
                 BACKEND_CORS_ORIGINS=["https://example.com"],
             )
-        assert "TENANT_CONTEXT_HMAC_SECRET must be set in production" in str(exc_info.value)
+        assert "refusing to install the public dev tenant HMAC secret" in str(exc_info.value)
 
     def test_production_rejects_short_hmac_secret(self):
         with pytest.raises(ValidationError) as exc_info:

@@ -80,6 +80,8 @@ dev = [
     "lupa>=2.0.0",
     # Phase 7 real-browser E2E (Selenium + locally installed Chrome/Firefox)
     "selenium>=4.54.0",
+    # Direct test-only import target used by WebSocket denial-of-service tests.
+    "starlette>=0.36.0",
 ]
 
 [build-system]

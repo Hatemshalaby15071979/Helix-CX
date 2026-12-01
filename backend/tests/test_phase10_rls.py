@@ -131,7 +131,7 @@ async def test_migration_head_and_policy_present():
         PG_URL.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5
     )
     try:
-        assert await conn.fetchval("SELECT version_num FROM alembic_version") == "a1b2c3d4e5f6"
+        assert await conn.fetchval("SELECT version_num FROM alembic_version") == "b2c3d4e5f6a7"
         policy = await conn.fetchval(
             "SELECT policyname FROM pg_policies WHERE tablename='resume_dispatches'"
         )
