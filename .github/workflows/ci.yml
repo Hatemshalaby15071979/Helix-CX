@@ -19,19 +19,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: write # upload-artifact only
     services:
       postgres:
         # pgvector/pgvector:pg16 (digest verified against Docker Hub manifest).
         image: pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: pg
           POSTGRES_DB: aiccp
-        # Host port 5433 keeps the migration DB out of pytest's default
-        # localhost:5432 path; PG integration tests stay intentionally skipped.
         ports:
-          - 5433:5432
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d aiccp"
           --health-interval 10s
@@ -49,10 +46,15 @@ jobs:
           --health-retries 10
     env:
       REDIS_URL_TEST: redis://localhost:6379/0
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+      TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+      TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+      TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+      TEST_HMAC_RUNTIME_URL: postgresql://helix_runtime_test:helix_runtime_test@localhost:5432/aiccp
       CI: "true"
-      # Agreed ceiling: baseline without services is 84 skips; with the Redis
-      # service the observed local run has 83.
-      MAX_TEST_SKIPS: "84"
+      # Observed with the provisioned PG + Redis services: 903 passed, 11 skipped
+      # (Ollama/real-provider tests only). Lowered from the previous 84 ceiling.
+      MAX_TEST_SKIPS: "11"
     defaults:
       run:
         working-directory: backend
@@ -89,9 +91,8 @@ jobs:
       - name: Ruff format check
         run: uv run --frozen --no-sync ruff format --check app/ tests/
 
-      # The HMAC/RLS migration grants to helix_runtime_test, a test-only role
-      # that operators provision outside migrations (production uses
-      # helix_runtime). The schema itself is still empty at this point.
+      # Test-only RLS role required by the HMAC migration and by the PG
+      # integration tests. Production uses helix_runtime; this role never ships.
       - name: Provision test-only RLS role
         run: |
           uv run --frozen --no-sync python - <<'PY'
@@ -100,15 +101,15 @@ jobs:
           import asyncpg
 
           async def main() -> None:
-              conn = await asyncpg.connect("postgresql://postgres:postgres@localhost:5433/aiccp")
+              conn = await asyncpg.connect("postgresql://postgres:pg@localhost:5432/aiccp")
               try:
                   exists = await conn.fetchval(
                       "SELECT 1 FROM pg_roles WHERE rolname = 'helix_runtime_test'"
                   )
                   if not exists:
                       await conn.execute(
-                          "CREATE ROLE helix_runtime_test NOLOGIN NOSUPERUSER "
-                          "NOBYPASSRLS NOREPLICATION"
+                          "CREATE ROLE helix_runtime_test LOGIN PASSWORD "
+                          "'helix_runtime_test' NOSUPERUSER NOBYPASSRLS NOREPLICATION"
                       )
                   print("helix_runtime_test role present")
               finally:
@@ -119,7 +120,7 @@ jobs:
 
       - name: Alembic upgrade head on fresh service database
         env:
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/aiccp
+          DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
         run: uv run --frozen --no-sync alembic upgrade head
 
       - name: Assert exactly one Alembic head
@@ -145,39 +146,22 @@ jobs:
           uv export --frozen --no-dev --no-emit-project --no-hashes
           --format requirements-txt --output-file "${RUNNER_TEMP}/requirements.txt"
 
-      # pip-audit exits 1 when it finds advisories; keep the artifacts and
-      # report the findings instead of hiding them.
-      - name: Generate CycloneDX SBOM and dependency audit
-        continue-on-error: true
+      # pip-audit exits 1 when advisories exist; the SBOM is still valid.
+      - name: Generate CycloneDX SBOM
         run: |
           uvx --from pip-audit==2.10.1 pip-audit \
-            -r "${RUNNER_TEMP}/requirements.txt" --format cyclonedx-json > sbom.cdx.json
+            -r "${RUNNER_TEMP}/requirements.txt" --format cyclonedx-json > sbom.cdx.json || true
+
+      # Enforcing: fails on unlisted advisories and on expired allowlist entries.
+      - name: Enforce dependency-audit allowlist
+        run: |
           uvx --from pip-audit==2.10.1 pip-audit \
             -r "${RUNNER_TEMP}/requirements.txt" --format json > pip-audit.json || true
-          python3 - <<'PY'
-          import json
-          import os
-
-          data = json.load(open("pip-audit.json"))
-          findings = [
-              (dep["name"], dep.get("version"), vuln["id"], vuln.get("fix_versions"))
-              for dep in data.get("dependencies", [])
-              for vuln in dep.get("vulns", [])
-          ]
-          print(f"pip-audit: {len(findings)} known vulnerability finding(s)")
-          lines = []
-          for name, version, advisory, fixes in findings:
-              line = f"{name}=={version}: {advisory} (fix_versions={fixes})"
-              print(f"  {line}")
-              lines.append(line)
-          with open("pip-audit-summary.txt", "w") as fh:
-              fh.write("\n".join(lines))
-          with open("pip-audit-summary.txt") as fh:
-              summary = fh.read()
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
-              fh.write("## Dependency audit\n\n")
-              fh.write(summary or "No known vulnerabilities found.\n")
-          PY
+          uv run --frozen --no-sync python ../security/check_audit_allowlist.py \
+            --audit pip-audit.json \
+            --allowlist ../security/audit-allowlist.yml \
+            --summary pip-audit-summary.txt
+          cat pip-audit-summary.txt >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Upload SBOM and audit artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
