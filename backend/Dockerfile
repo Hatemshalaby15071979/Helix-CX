@@ -1,63 +1,62 @@
-# Arabic ECC Backend - Dockerfile
-# Build: docker build -t arabic-ecc-backend:0.1.0 .
-# Run: docker run -p 8000:8000 -e DATABASE_URL=postgresql://... arabic-ecc-backend:0.1.0
+# Arabic ECC Backend - reproducible multi-stage image
+# Build from the backend directory: docker build -t arabic-ecc-backend:0.1.0 .
+# The digest below was resolved from Docker Hub for the python:3.11-slim-bookworm
+# tag (registry-1.docker.io/v2/library/python/manifests/3.11-slim-bookworm,
+# Docker-Content-Digest response header); do not change without re-verifying.
+FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 AS builder
 
-FROM python:3.11-slim-bookworm AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1
 
-# Install system dependencies
+# Build-only toolchain: compilers/headers never reach the runtime stage.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
-    postgresql-client \
     && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir "uv==0.13.1"
 
-# pgvector extension is created in the PostgreSQL server by the Alembic
-# migration (CREATE EXTENSION IF NOT EXISTS vector); not needed in this image.
-
-# Create non-root user
-RUN useradd -m -u 1000 appuser
-
-# Set working directory
 WORKDIR /app
 
-# Copy dependency files
-COPY pyproject.toml ./
-COPY README.md ./
+# Dependency layer: resolved exclusively from the committed lockfile.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project --python /usr/local/bin/python
 
-# Install Python dependencies
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir hatchling && \
-    pip install --no-cache-dir -e .
-
-# Copy application code
-COPY app/ ./app/
+# Application layer.
 COPY alembic/ ./alembic/
 COPY alembic.ini ./
+COPY app/ ./app/
 # Server-rendered templates + self-hosted vendored assets are required at runtime.
 COPY templates/ ./templates/
 COPY static/ ./static/
+RUN uv sync --frozen --no-dev --python /usr/local/bin/python
 
-# Change ownership to non-root user
-RUN chown -R appuser:appuser /app
+# Runtime: same digest-pinned base, no compilers and no apt metadata.
+FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 AS runtime
 
-# Switch to non-root user
-USER appuser
-
-# Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONFAULTHANDLER=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH="/app/.venv/bin:$PATH" \
     UVICORN_WORKERS=${WORKERS:-2} \
     UVICORN_THREADS=${THREADS:-4}
 
-# Expose port
+RUN useradd -m -u 1000 appuser
+WORKDIR /app
+COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
+COPY --from=builder --chown=appuser:appuser /app/alembic /app/alembic
+COPY --from=builder --chown=appuser:appuser /app/alembic.ini /app/alembic.ini
+COPY --from=builder --chown=appuser:appuser /app/app /app/app
+COPY --from=builder --chown=appuser:appuser /app/templates /app/templates
+COPY --from=builder --chown=appuser:appuser /app/static /app/static
+
+USER appuser
+
 EXPOSE 8000
 
-# Health check
+# Use the venv interpreter explicitly: HEALTHCHECK does not inherit PATH.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" || exit 1
+    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" || exit 1
 
-# Default command (can be overridden)
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
