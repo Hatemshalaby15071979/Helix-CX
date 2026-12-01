@@ -37,6 +37,15 @@ REQUIRED_IN_TEMPLATES = {
     "THROTTLE_ACCOUNT_KEY_SECRET",
     "TENANT_CONTEXT_HMAC_SECRET",
     "THROTTLE_REDIS_FAILURE_POLICY",
+    # G6 production guardrails
+    "API_RATE_LIMIT_ENABLED",
+    "API_RATE_LIMIT_FAILURE_POLICY",
+    "CIRCUIT_BREAKER_ENABLED",
+    "METRICS_ENABLED",
+    "METRICS_REQUIRE_AUTH",
+    "METRICS_AUTH_TOKEN",
+    "OTEL_ENABLED",
+    "OTEL_WAIVER_REASON",
     "VOICE_ENABLED",
     "VOICE_STT_PROVIDER",
     "VOICE_TTS_PROVIDER",
@@ -60,6 +69,9 @@ DEPLOYER_SUPPLIED = {
     "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,  # 64 hex chars == 32 bytes
     "DATABASE_URL": "postgresql+asyncpg://app:pw@db:5432/app",
     "REDIS_URL": "redis://redis:6379/0",
+    # Template values are placeholders/blank; supply test-only equivalents.
+    "METRICS_AUTH_TOKEN": "m" * 48,
+    "OTEL_WAIVER_REASON": "no OTLP collector in this deployment; owner-approved",
 }
 
 
@@ -128,11 +140,24 @@ def test_production_settings_load_from_template_values(monkeypatch: pytest.Monke
     assert settings.TENANT_CONTEXT_HMAC_SECRET == DEPLOYER_SUPPLIED["TENANT_CONTEXT_HMAC_SECRET"]
     assert settings.TRUSTED_PROXY_IPS == []
     assert settings.BACKEND_CORS_ORIGINS
+    assert settings.API_RATE_LIMIT_ENABLED is True
+    assert settings.API_RATE_LIMIT_FAILURE_POLICY == "fail_closed"
+    assert settings.CIRCUIT_BREAKER_ENABLED is True
+    assert settings.METRICS_AUTH_TOKEN == DEPLOYER_SUPPLIED["METRICS_AUTH_TOKEN"]
+    assert settings.OTEL_ENABLED is False
+    assert settings.active_waivers() == {"OTEL_ENABLED": DEPLOYER_SUPPLIED["OTEL_WAIVER_REASON"]}
 
 
 @pytest.mark.parametrize(
     "missing",
-    ["TENANT_CONTEXT_HMAC_SECRET", "SECRET_KEY", "THROTTLE_ACCOUNT_KEY_SECRET", "DATABASE_URL"],
+    [
+        "TENANT_CONTEXT_HMAC_SECRET",
+        "SECRET_KEY",
+        "THROTTLE_ACCOUNT_KEY_SECRET",
+        "DATABASE_URL",
+        "METRICS_AUTH_TOKEN",
+        "OTEL_WAIVER_REASON",
+    ],
 )
 def test_missing_mandatory_variable_fails(monkeypatch: pytest.MonkeyPatch, missing: str) -> None:
     values = _template_values()
@@ -159,6 +184,13 @@ VALID_PROD = {
     "REDIS_URL": "redis://redis:6379/0",
     "BACKEND_CORS_ORIGINS": ["https://app.example.com"],
     "TRUSTED_PROXY_IPS": [],
+    "API_RATE_LIMIT_ENABLED": True,
+    "API_RATE_LIMIT_FAILURE_POLICY": "fail_closed",
+    "CIRCUIT_BREAKER_ENABLED": True,
+    "METRICS_ENABLED": True,
+    "METRICS_REQUIRE_AUTH": True,
+    "METRICS_AUTH_TOKEN": "m" * 48,
+    "OTEL_ENABLED": True,
 }
 
 

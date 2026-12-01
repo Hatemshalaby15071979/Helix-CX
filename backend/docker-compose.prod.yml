@@ -73,6 +73,13 @@ services:
       # General API rate limiting (Redis-backed; separate from login throttle)
       API_RATE_LIMIT_ENABLED: "true"
       API_RATE_LIMIT_FAILURE_POLICY: fail_closed
+      # G6: circuit breakers are mandatory in production.
+      CIRCUIT_BREAKER_ENABLED: "true"
+      # G6: /metrics must be authenticated whenever it is exposed. The token
+      # is supplied by the deployer (no credential is committed here).
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      METRICS_REQUIRE_AUTH: "true"
+      METRICS_AUTH_TOKEN: ${METRICS_AUTH_TOKEN:?Set METRICS_AUTH_TOKEN - random token guarding /metrics}
       # Trusted proxy IPs/CIDRs — JSON array (pydantic-settings parses list
       # fields as JSON, not comma-separated). Empty array disables header trust.
       # Example: ["10.0.0.0/8","192.168.0.0/16"]
@@ -93,9 +100,10 @@ services:
       # Environment — production; NOT silently development; DEBUG false
       ENVIRONMENT: production
       DEBUG: "false"
-      # Observability (optional). config.py DOES read OTLP_ENDPOINT and the OTEL_*
-      # settings; tracing is only active when OTEL_ENABLED=true.
+      # Observability. Production requires OTEL_ENABLED=true, or an explicit
+      # non-empty reason here. The active waiver is printed at startup.
       OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_WAIVER_REASON: ${OTEL_WAIVER_REASON:-}
       OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
       # Voice (Phase 5) — disabled by default. Enabling VOICE_ENABLED=true
       # requires HTTPS provider URLs, a data region and a retention policy

@@ -39,6 +39,14 @@ x-api-env: &api-env
   EMBEDDING_PROBE_ON_STARTUP: "true"
   API_RATE_LIMIT_ENABLED: "true"
   API_RATE_LIMIT_FAILURE_POLICY: fail_closed
+  CIRCUIT_BREAKER_ENABLED: "true"
+  # G6: production guardrails apply to this test double too. These are
+  # smoke-only values, not deployable credentials; no OTLP collector exists.
+  METRICS_ENABLED: "true"
+  METRICS_REQUIRE_AUTH: "true"
+  METRICS_AUTH_TOKEN: smoke-metrics-token-0123456789abcdef0123456789
+  OTEL_ENABLED: "false"
+  OTEL_WAIVER_REASON: stub-provider smoke stack has no OTLP collector
 
 services:
   db:
