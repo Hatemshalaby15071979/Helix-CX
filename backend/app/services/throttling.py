@@ -7,6 +7,7 @@ never the raw email address.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -70,13 +71,18 @@ def _get_redis_client() -> Redis:
 async def verify_redis_available(timeout: float = 3.0) -> None:
     """Verify Redis connectivity with a PING.
 
-    Raises redis.RedisError on failure. Kept as a standalone, patchable
-    helper so the startup probe and the /health/redis endpoint share one
-    source of truth, and tests can monkeypatch it without a live server.
+    Raises redis.RedisError or asyncio.TimeoutError on failure. Kept as a
+    standalone, patchable helper so the startup probe and the /health/redis
+    endpoint share one source of truth, and tests can monkeypatch it without a
+    live server.
     """
     client = _get_redis_client()
     try:
-        await client.ping(timeout=timeout)
+        # redis-py 8.x passes extra command kwargs through to the response
+        # callback, so ``ping(timeout=...)`` raises TypeError against a real
+        # server. Bound the coroutine instead; this works with real Redis and
+        # with the fakeredis test double.
+        await asyncio.wait_for(client.ping(), timeout=timeout)
     finally:
         await client.aclose()
 

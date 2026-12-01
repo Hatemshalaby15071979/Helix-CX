@@ -114,18 +114,51 @@ async def validate_runtime_role(connection_url: str) -> dict[str, bool | str]:
     return dict(row or {})
 
 
+CHECKPOINT_TABLES = (
+    "checkpoints",
+    "checkpoint_writes",
+    "checkpoint_blobs",
+    "checkpoint_migrations",
+)
+
+
+async def _assert_checkpoint_schema(pool) -> None:
+    """Fail fast when the migrated checkpoint schema is absent.
+
+    Production DDL belongs to Alembic: the runtime role is deliberately not
+    granted CREATE on `public`, so ``checkpointer.setup()`` cannot run there.
+    """
+    async with pool.connection() as conn:
+        columns = ", ".join(f"to_regclass('{table}') AS {table}" for table in CHECKPOINT_TABLES)
+        result = await conn.execute(f"SELECT {columns}")
+        row = await result.fetchone()
+    # The pool uses dict_row; without explicit aliases every column would be
+    # named "to_regclass" and collapse into a single dictionary entry.
+    if row is None:
+        missing = list(CHECKPOINT_TABLES)
+    else:
+        missing = [name for name, oid in row.items() if oid is None]
+    if missing:
+        raise RuntimeError(
+            f"checkpoint tables missing: {', '.join(missing)}; run 'alembic upgrade head'"
+        )
+
+
 async def create_checkpoint_manager(
     database_url: str | None = None,
     *,
     min_size: int = 2,
     max_size: int = 10,
     strict_runtime_role: bool = False,
+    run_setup: bool = True,
 ) -> AsyncCheckpointManager:
-    """Create, open and migrate a checkpoint pool + saver. Call at startup.
+    """Create, open and prepare a checkpoint pool + saver. Call at startup.
 
-    ``checkpointer.setup()`` is the one place checkpoint migrations run. It
-    is idempotent: on an already-migrated schema it is a no-op, and it must
-    be called once per process lifetime, never per request.
+    With ``run_setup=True`` (dev/test), ``checkpointer.setup()`` creates the
+    checkpoint tables. Production passes ``False``: Alembic owns the schema
+    and the non-superuser runtime role has no CREATE privilege, so setup would
+    fail even though the tables already exist. The migrated tables are
+    verified explicitly instead.
     """
     url = _psycopg_url(database_url or settings.DATABASE_URL)
     if strict_runtime_role:
@@ -135,7 +168,10 @@ async def create_checkpoint_manager(
     pool = _new_pool(url, min_size=min_size, max_size=max_size)
     await pool.open()
     checkpointer = AsyncPostgresSaver(pool)
-    await checkpointer.setup()
+    if run_setup:
+        await checkpointer.setup()
+    else:
+        await _assert_checkpoint_schema(pool)
     return AsyncCheckpointManager(pool=pool, checkpointer=checkpointer)
 
 

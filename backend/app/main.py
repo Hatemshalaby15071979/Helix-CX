@@ -140,7 +140,11 @@ async def lifespan(app_instance: FastAPI):
         )
 
         checkpoint_manager = await create_checkpoint_manager(
-            strict_runtime_role=settings.is_production
+            strict_runtime_role=settings.is_production,
+            # Alembic owns the checkpoint schema in production; the runtime
+            # role has no CREATE privilege and setup() would fail on the
+            # already-existing tables.
+            run_setup=not settings.is_production,
         )
         set_checkpoint_manager(checkpoint_manager)
         app_instance.state.checkpointer_ready = True

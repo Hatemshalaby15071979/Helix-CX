@@ -272,7 +272,7 @@ class TestStartupRedisCheck:
             mock_get_client.return_value = mock_client
 
             await verify_redis_available(timeout=1.0)
-            mock_client.ping.assert_called_once_with(timeout=1.0)
+            mock_client.ping.assert_called_once_with()
             mock_client.aclose.assert_called_once()
 
     @pytest.mark.asyncio
@@ -308,7 +308,7 @@ class TestStartupRedisCheck:
             mock_get_client.return_value = mock_client
 
             await verify_redis_available(timeout=5.0)
-            mock_client.ping.assert_called_once_with(timeout=5.0)
+            mock_client.ping.assert_called_once_with()
 
     @pytest.mark.asyncio
     async def test_startup_check_closes_client_on_success(self):
@@ -344,6 +344,21 @@ class TestStartupRedisCheck:
             with pytest.raises(redis.ConnectionError):
                 await verify_redis_available()
             mock_client.aclose.assert_called_once()
+
+    @pytest.mark.redis_live
+    @pytest.mark.asyncio
+    async def test_startup_check_works_with_real_redis_client(self, redis_live):
+        """A real redis-py client must accept the startup probe.
+
+        redis-py 8.x forwards extra ``ping`` kwargs to the response callback,
+        so passing ``timeout=`` used to abort application startup with
+        ``TypeError: <lambda>() got an unexpected keyword argument 'timeout'``.
+        The mock-based tests above cannot catch that; this one uses the
+        real client against the live Redis service.
+        """
+        from app.services.throttling import verify_redis_available
+
+        await verify_redis_available(timeout=2.0)
 
 
 class TestTenantContextHmacGuardrail:

@@ -66,6 +66,19 @@ async def pg_checkpointer():
         await close_checkpoint_manager(manager)
 
 
+@pytest.mark.asyncio
+async def test_checkpoint_manager_uses_migrated_schema_without_setup():
+    """Production path: no DDL privilege, but Alembic already created tables."""
+    url = _pg_url()
+    if not url or not await _pg_reachable(url):
+        pytest.skip("PostgreSQL not available for checkpoint integration tests")
+    manager = await create_checkpoint_manager(url, min_size=1, max_size=2, run_setup=False)
+    try:
+        assert manager.checkpointer is not None
+    finally:
+        await close_checkpoint_manager(manager)
+
+
 def _state(conv, actor, tenant, **overrides):
     base = {
         "conversation_id": str(conv.id),
