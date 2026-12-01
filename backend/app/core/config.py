@@ -1,5 +1,6 @@
 """Application configuration using Pydantic Settings."""
 
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 from pydantic import Field, field_validator, model_validator
@@ -235,6 +236,12 @@ class Settings(BaseSettings):
 
     # OpenTelemetry tracing (disabled by default; external collector at deploy)
     OTEL_ENABLED: bool = Field(default=False, description="Enable OpenTelemetry tracing")
+    # Explicit, auditable exception for the one guardrail that cannot be
+    # enforced without an external collector. Empty means no waiver.
+    OTEL_WAIVER_REASON: str = Field(
+        default="",
+        description="Non-empty reason required in production when OTEL_ENABLED=false",
+    )
     OTEL_SERVICE_NAME: str = Field(default="aiccp-backend", description="OTel service name")
     OTLP_ENDPOINT: str = Field(
         default="", description="OTLP HTTP endpoint (no hardcoded collector)"
@@ -296,6 +303,20 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.strip().lower() == "production"
+
+    def active_waivers(self) -> dict[str, str]:
+        """Guardrails explicitly waived for this production deployment.
+
+        Only OTEL has a waiver mechanism. Everything else is enforced strictly;
+        adding a waiver here must be accompanied by a named setting and a test.
+        """
+        if not self.is_production:
+            return {}
+        waivers: dict[str, str] = {}
+        reason = self.OTEL_WAIVER_REASON.strip()
+        if not self.OTEL_ENABLED and reason:
+            waivers["OTEL_ENABLED"] = reason
+        return waivers
 
     @field_validator("JWT_ALGORITHM")
     @classmethod
@@ -438,7 +459,47 @@ class Settings(BaseSettings):
                 )
         if not self.REDIS_URL.strip():
             raise ValueError("REDIS_URL must be set in production")
+
+        # G6: general-purpose rate limiting is part of the production control
+        # set, not an optional demo feature. A fail-open policy would turn a
+        # Redis outage into an unthrottled API, so both are mandatory.
+        if not self.API_RATE_LIMIT_ENABLED:
+            raise ValueError("API_RATE_LIMIT_ENABLED must be true in production")
+        if self.API_RATE_LIMIT_FAILURE_POLICY != "fail_closed":
+            raise ValueError("API_RATE_LIMIT_FAILURE_POLICY must be 'fail_closed' in production")
+
+        # Circuit breakers bound retries and shed load from failing providers.
+        if not self.CIRCUIT_BREAKER_ENABLED:
+            raise ValueError("CIRCUIT_BREAKER_ENABLED must be true in production")
+
+        # /metrics exposes operational data. When it is exposed, authentication
+        # cannot be switched off and the token cannot be empty.
+        if self.METRICS_ENABLED:
+            if not self.METRICS_REQUIRE_AUTH:
+                raise ValueError(
+                    "METRICS_REQUIRE_AUTH must be true when /metrics is exposed in production"
+                )
+            if not self.METRICS_AUTH_TOKEN.strip():
+                raise ValueError(
+                    "METRICS_AUTH_TOKEN must be set when /metrics is exposed in production"
+                )
+
+        # OTEL needs an external collector. A deployment that cannot provide
+        # one must record a non-empty reason instead of silently disabling it.
+        if self.OTEL_ENABLED:
+            if self.OTEL_WAIVER_REASON.strip():
+                raise ValueError("OTEL_WAIVER_REASON must be empty when OTEL_ENABLED=true")
+        elif not self.OTEL_WAIVER_REASON.strip():
+            raise ValueError(
+                "OTEL_ENABLED=false requires a non-empty OTEL_WAIVER_REASON in production"
+            )
         return self
+
+
+def log_active_waivers(settings: Settings, emit: Callable[[str], None] = print) -> None:
+    """Emit one startup line per active production waiver (G6)."""
+    for guardrail, reason in settings.active_waivers().items():
+        emit(f"[startup] guardrail waiver {guardrail}: {reason}")
 
 
 settings = Settings()

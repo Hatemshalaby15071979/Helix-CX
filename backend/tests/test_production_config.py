@@ -11,7 +11,28 @@ exist and have reasonable defaults.
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import Settings, log_active_waivers
+
+# A production config that satisfies every G6 guardrail. Individual tests
+# override exactly one field to prove that field is mandatory.
+PROD_BASE = {
+    "ENVIRONMENT": "production",
+    "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+    "THROTTLE_ACCOUNT_KEY_SECRET": "a" * 32,
+    "REDIS_URL": "redis://redis:6379/0",
+    "THROTTLE_REDIS_FAILURE_POLICY": "fail_closed",
+    "SECRET_KEY": "b" * 32,
+    "DEBUG": False,
+    "BACKEND_CORS_ORIGINS": ["https://example.com"],
+    "DATABASE_URL": "postgresql+asyncpg://app:pw@db:5432/app",
+    "API_RATE_LIMIT_ENABLED": True,
+    "API_RATE_LIMIT_FAILURE_POLICY": "fail_closed",
+    "CIRCUIT_BREAKER_ENABLED": True,
+    "METRICS_ENABLED": True,
+    "METRICS_REQUIRE_AUTH": True,
+    "METRICS_AUTH_TOKEN": "m" * 48,
+    "OTEL_ENABLED": True,
+}
 
 
 class TestProductionGuardrails:
@@ -233,6 +254,10 @@ class TestValidProductionConfig:
             DEBUG=False,
             BACKEND_CORS_ORIGINS=["https://example.com", "https://api.example.com"],
             DATABASE_URL="postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
+            API_RATE_LIMIT_ENABLED=True,
+            CIRCUIT_BREAKER_ENABLED=True,
+            METRICS_AUTH_TOKEN="m" * 48,
+            OTEL_ENABLED=True,
         )
         assert settings.is_production is True
         assert settings.THROTTLE_ACCOUNT_KEY_SECRET == "a" * 32
@@ -251,6 +276,10 @@ class TestValidProductionConfig:
             DEBUG=False,
             BACKEND_CORS_ORIGINS=["https://example.com"],
             DATABASE_URL="postgresql+asyncpg://app_user:app_pass@db.internal:5432/arabic_ecc",
+            API_RATE_LIMIT_ENABLED=True,
+            CIRCUIT_BREAKER_ENABLED=True,
+            METRICS_AUTH_TOKEN="m" * 48,
+            OTEL_ENABLED=True,
         )
         assert settings.REDIS_URL == "redis://my-redis-service:6379/0"
 
@@ -387,3 +416,73 @@ class TestTenantContextHmacGuardrail:
                 BACKEND_CORS_ORIGINS=["https://example.com"],
             )
         assert "at least 32 bytes" in str(exc_info.value)
+
+
+class TestProductionGuardrailEnforcementG6:
+    """Every G6 guardrail fails when missing; the only waiver is logged."""
+
+    @pytest.mark.parametrize(
+        "override,message",
+        [
+            ({"API_RATE_LIMIT_ENABLED": False}, "API_RATE_LIMIT_ENABLED must be true"),
+            (
+                {"API_RATE_LIMIT_FAILURE_POLICY": "fail_open"},
+                "API_RATE_LIMIT_FAILURE_POLICY must be 'fail_closed'",
+            ),
+            ({"CIRCUIT_BREAKER_ENABLED": False}, "CIRCUIT_BREAKER_ENABLED must be true"),
+            (
+                {"METRICS_AUTH_TOKEN": ""},
+                "METRICS_AUTH_TOKEN must be set when /metrics is exposed",
+            ),
+            (
+                {"METRICS_REQUIRE_AUTH": False},
+                "METRICS_REQUIRE_AUTH must be true when /metrics is exposed",
+            ),
+            (
+                {"OTEL_ENABLED": False},
+                "OTEL_ENABLED=false requires a non-empty OTEL_WAIVER_REASON",
+            ),
+            (
+                {"OTEL_ENABLED": False, "OTEL_WAIVER_REASON": " "},
+                "OTEL_ENABLED=false requires a non-empty OTEL_WAIVER_REASON",
+            ),
+            (
+                {"OTEL_WAIVER_REASON": "collector pending"},
+                "OTEL_WAIVER_REASON must be empty when OTEL_ENABLED=true",
+            ),
+        ],
+    )
+    def test_guardrail_fails_when_missing(self, override, message):
+        with pytest.raises(ValidationError) as exc_info:
+            Settings(**{**PROD_BASE, **override})
+        assert message in str(exc_info.value)
+
+    def test_metrics_can_be_disabled_without_a_token(self):
+        settings = Settings(**{**PROD_BASE, "METRICS_ENABLED": False, "METRICS_AUTH_TOKEN": ""})
+        assert settings.METRICS_ENABLED is False
+        assert settings.API_RATE_LIMIT_ENABLED is True
+        assert settings.CIRCUIT_BREAKER_ENABLED is True
+
+    def test_otel_waiver_is_accepted_and_logged(self):
+        reason = "no OTLP collector in this deployment; owner-approved OPS-123"
+        settings = Settings(**{**PROD_BASE, "OTEL_ENABLED": False, "OTEL_WAIVER_REASON": reason})
+        assert settings.active_waivers() == {"OTEL_ENABLED": reason}
+
+        lines: list[str] = []
+        log_active_waivers(settings, lines.append)
+        assert lines == [f"[startup] guardrail waiver OTEL_ENABLED: {reason}"]
+
+    def test_no_waiver_is_active_when_otel_enabled(self):
+        settings = Settings(**PROD_BASE)
+        assert settings.active_waivers() == {}
+        lines: list[str] = []
+        log_active_waivers(settings, lines.append)
+        assert lines == []
+
+    def test_waivers_are_inactive_outside_production(self):
+        settings = Settings(
+            ENVIRONMENT="development",
+            OTEL_ENABLED=False,
+            OTEL_WAIVER_REASON="dev does not need a collector",
+        )
+        assert settings.active_waivers() == {}

@@ -22,7 +22,7 @@ from app.api import (
     tools_router,
     voice_router,
 )
-from app.core.config import settings
+from app.core.config import log_active_waivers, settings
 from app.core.logging import configure_logging, new_request_id
 from app.db import AsyncSessionLocal, close_db
 from app.observability.metrics import (
@@ -43,6 +43,7 @@ from app.web_enterprise import enterprise_router
 async def lifespan(app_instance: FastAPI):
     """Lifespan event handler for startup and shutdown."""
     configure_logging()
+    log_active_waivers(settings)
     configure_tracing()
     set_circuit_state("ollama", "closed")
     # Verify the embedding provider agrees with the schema before serving
