@@ -40,7 +40,7 @@ See `docs/SECURITY_HARDENING.md`, `docs/CREDENTIAL_HYGIENE.md`, `docs/CDN_SUPPLY
 - **PG16.16+pgvector0.8.7** production; pinned `pgvector/pgvector@sha256:484e8380…`; **NEW `postgres16_data`**; **do NOT attach PG15 `postgres_data`**; logical backup/restore PG15→PG16. **DB image `postgresql+asyncpg`.**
 - **`postgresql-15-pgvector` removed** from API image (pgvector created in DB by alembic).
 - **Production Settings hardening:** `ENVIRONMENT=production` rejects `DEBUG`,`*`CORS,placeholder/short `SECRET_KEY`,empty/short `THROTTLE_ACCOUNT_KEY_SECRET`,`fail_open`,localhost Redis, **`DATABASE_URL` missing / `postgres:postgres@` / default / loopback**, not silently development.
-- **`OTLP_ENDPOINT` NOT APPLICABLE** (no telemetry in app; Phase 3F).
+- **`OTLP_ENDPOINT` APPLICABLE:** `config.py` reads `OTLP_ENDPOINT` and the `OTEL_*` settings; tracing is active only when `OTEL_ENABLED=true` (default false).
 - **HTTPS + reverse proxy REQUIRED**; `docs/REVERSE_PROXY.md` + `ops/reverse-proxy/*.example`.
 - **CSP `unsafe-inline`, no `unsafe-eval`, `allowEval=false`; real Chromium tested.** `docs/CSP_HTMX_BROWSER_TEST.md`.
 - **`docs/OPERATIONAL_READINESS.md`.**
@@ -72,3 +72,39 @@ flowchart TB
 - `OTEL_ENABLED=false` by default; to enable set `OTLP_ENDPOINT` + optional headers via env/secret injection; **no collector is deployed by this repo**; export only verified against a local fake collector test.
 - CSP nonce enabled by default; `CSP_REPORT_ONLY` for staged rollout; `Cache-Control: no-store` on HTML responses.
 - New deps justified: `prometheus-client`, OTel SDK/exporter/instrumentations (see pyproject).
+
+## Production migrations (separate deploy step)
+
+Migrations are **not** run by the application or by `docker-compose.prod.yml`.
+The `api` container starts with the runtime credential, which cannot perform
+DDL. Run Alembic once per release, with the **migrator** credential, before
+starting or updating `api`:
+
+```bash
+DATABASE_URL=postgresql+asyncpg://<migrator>@<host>:5432/<db> alembic upgrade head
+```
+
+- Full procedure, role separation and post-migration verification:
+  `docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md` section 4.
+- Rollback: `docs/RLS_ROLLBACK.md`, `docs/POSTGRESQL_ROLLBACK_RUNBOOK.md`.
+- `backend/docker-compose.prod.yml` documents this in its header and
+  intentionally does **not** add an auto-migration service.
+
+## Model pre-pull (deploy step)
+
+The chat and embedding models must exist on the provider **before** the API
+starts. In production the startup probes are fatal: a missing model means every
+answer fails with `provider_unavailable` and the process refuses to serve.
+
+Pre-pull both models named by `CHAT_MODEL` and `EMBEDDING_MODEL`:
+
+```bash
+docker compose -f docker-compose.prod.yml --profile ollama exec ollama \
+  ollama pull "${CHAT_MODEL:-qwen3.5:9b-heretic}"
+docker compose -f docker-compose.prod.yml --profile ollama exec ollama \
+  ollama pull "${EMBEDDING_MODEL:-nomic-embed-text:latest}"
+```
+
+Do this once per model version, after the provider is up and before `api`
+starts. `CHAT_PROBE_ON_STARTUP` / `EMBEDDING_PROBE_ON_STARTUP` stay `true`; do
+not disable them to work around a missing model.
