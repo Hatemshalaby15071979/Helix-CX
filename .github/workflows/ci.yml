@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lock, lint, migrate, test, build, audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # upload-artifact only
+    services:
+      postgres:
+        # pgvector/pgvector:pg16 (digest verified against Docker Hub manifest).
+        image: pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aiccp
+        # Host port 5433 keeps the migration DB out of pytest's default
+        # localhost:5432 path; PG integration tests stay intentionally skipped.
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aiccp"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        # redis:7-alpine (digest verified against Docker Hub manifest).
+        image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      REDIS_URL_TEST: redis://localhost:6379/0
+      CI: "true"
+      # Agreed ceiling: baseline without services is 84 skips; with the Redis
+      # service the observed local run has 83.
+      MAX_TEST_SKIPS: "84"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4.2.0
+        with:
+          version: "0.13.1"
+          python-version: "3.11"
+          enable-cache: false
+
+      - name: Cache uv packages
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('backend/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
+
+      - name: Verify lockfile is current
+        run: uv lock --check
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Ruff check
+        run: uv run --frozen --no-sync ruff check app/ tests/
+
+      - name: Ruff format check
+        run: uv run --frozen --no-sync ruff format --check app/ tests/
+
+      # The HMAC/RLS migration grants to helix_runtime_test, a test-only role
+      # that operators provision outside migrations (production uses
+      # helix_runtime). The schema itself is still empty at this point.
+      - name: Provision test-only RLS role
+        run: |
+          uv run --frozen --no-sync python - <<'PY'
+          import asyncio
+
+          import asyncpg
+
+          async def main() -> None:
+              conn = await asyncpg.connect("postgresql://postgres:postgres@localhost:5433/aiccp")
+              try:
+                  exists = await conn.fetchval(
+                      "SELECT 1 FROM pg_roles WHERE rolname = 'helix_runtime_test'"
+                  )
+                  if not exists:
+                      await conn.execute(
+                          "CREATE ROLE helix_runtime_test NOLOGIN NOSUPERUSER "
+                          "NOBYPASSRLS NOREPLICATION"
+                      )
+                  print("helix_runtime_test role present")
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
+
+      - name: Alembic upgrade head on fresh service database
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/aiccp
+        run: uv run --frozen --no-sync alembic upgrade head
+
+      - name: Assert exactly one Alembic head
+        run: |
+          uv run --frozen --no-sync python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+
+          heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
+          assert len(heads) == 1, f"expected one Alembic head, got {heads}"
+          print(f"Alembic head: {heads[0]}")
+          PY
+
+      - name: Pytest
+        run: uv run --frozen --no-sync pytest -q
+
+      - name: Docker build
+        working-directory: .
+        run: docker build -f backend/Dockerfile -t arabic-ecc-backend:ci backend
+
+      - name: Export frozen runtime requirements
+        run: >-
+          uv export --frozen --no-dev --no-emit-project --no-hashes
+          --format requirements-txt --output-file "${RUNNER_TEMP}/requirements.txt"
+
+      # pip-audit exits 1 when it finds advisories; keep the artifacts and
+      # report the findings instead of hiding them.
+      - name: Generate CycloneDX SBOM and dependency audit
+        continue-on-error: true
+        run: |
+          uvx --from pip-audit==2.10.1 pip-audit \
+            -r "${RUNNER_TEMP}/requirements.txt" --format cyclonedx-json > sbom.cdx.json
+          uvx --from pip-audit==2.10.1 pip-audit \
+            -r "${RUNNER_TEMP}/requirements.txt" --format json > pip-audit.json || true
+          python3 - <<'PY'
+          import json
+          import os
+
+          data = json.load(open("pip-audit.json"))
+          findings = [
+              (dep["name"], dep.get("version"), vuln["id"], vuln.get("fix_versions"))
+              for dep in data.get("dependencies", [])
+              for vuln in dep.get("vulns", [])
+          ]
+          print(f"pip-audit: {len(findings)} known vulnerability finding(s)")
+          lines = []
+          for name, version, advisory, fixes in findings:
+              line = f"{name}=={version}: {advisory} (fix_versions={fixes})"
+              print(f"  {line}")
+              lines.append(line)
+          with open("pip-audit-summary.txt", "w") as fh:
+              fh.write("\n".join(lines))
+          with open("pip-audit-summary.txt") as fh:
+              summary = fh.read()
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write("## Dependency audit\n\n")
+              fh.write(summary or "No known vulnerabilities found.\n")
+          PY
+
+      - name: Upload SBOM and audit artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-audit-${{ github.sha }}
+          path: |
+            backend/sbom.cdx.json
+            backend/pip-audit.json
+            backend/pip-audit-summary.txt
+          if-no-files-found: error
