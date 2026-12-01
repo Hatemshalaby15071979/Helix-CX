@@ -66,7 +66,7 @@ class TestLiveness:
         live = await client.get("/api/v1/health/live")
         assert live.status_code == 200
         # Control: the limiter is still active and fail-closed elsewhere.
-        business = await client.get("/api/v1/customers")
+        business = await client.get("/api/v1/health")
         assert business.status_code == 503
         assert business.json() == {"detail": "Rate limiting temporarily unavailable"}
 

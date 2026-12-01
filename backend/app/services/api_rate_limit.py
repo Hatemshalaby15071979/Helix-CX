@@ -92,13 +92,13 @@ def _client_identity(request: Request) -> tuple[str, str | None, str | None]:
 async def check_rate_limit(request: Request) -> dict[str, int | bool] | None:
     """Return decision info when limited, else None. Never exposes redis details."""
     path = request.url.path
-    # Health probes report dependency state. They must not be masked by the
-    # limiter's own Redis dependency: liveness stays 200 during a Redis outage
-    # so an orchestrator does not restart a healthy process (G5).
+    # Orchestrator probes report dependency state. They must not be masked by
+    # the limiter's own Redis dependency: liveness stays 200 during a Redis
+    # outage so an orchestrator does not restart a healthy process (G5).
     if (
         not settings.API_RATE_LIMIT_ENABLED
         or path == "/metrics"
-        or path.startswith("/api/v1/health")
+        or path in {"/api/v1/health/live", "/api/v1/health/ready"}
     ):
         return None
     # login has its own independent throttle
