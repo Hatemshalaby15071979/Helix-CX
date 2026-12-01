@@ -30,22 +30,38 @@ fi
 DB_URL="${DB_URL/postgresql+asyncpg:\/\//postgresql:\/\/}"
 DB_URL="${DB_URL/postgresql+psycopg:\/\//postgresql:\/\/}"
 
-if ! command -v psql >/dev/null 2>&1; then
-    echo "preflight: psql not found on PATH; install the PostgreSQL client" >&2
-    exit 2
-fi
+HERE="$(cd "$(dirname "$0")" && pwd)"
+BACKEND_PY="${PREFLIGHT_PYTHON:-$HERE/../backend/.venv/bin/python}"
 
 fail=0
 err() {
     printf 'ERROR: %s\n' "$*" >&2
     fail=1
 }
-q() {
-    psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc "$1"
-}
+if command -v psql >/dev/null 2>&1; then
+    q() {
+        psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc "$1"
+    }
+else
+    # Operator hosts without the psql client can still run preflight using the
+    # backend venv's psycopg. Same read-only queries, no secret is printed.
+    q() {
+        "$BACKEND_PY" - "$DB_URL" "$1" <<'PY'
+import sys
+import psycopg
+
+dsn = sys.argv[1].replace("postgresql+asyncpg://", "postgresql://").replace(
+    "postgresql+psycopg://", "postgresql://"
+)
+with psycopg.connect(dsn, autocommit=True) as conn:
+    for row in conn.execute(sys.argv[2]).fetchall():
+        print("\t".join("" if value is None else str(value) for value in row))
+PY
+    }
+fi
 
 echo "preflight: connectivity"
-if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc "SELECT 1" >/dev/null 2>&1; then
+if ! q "SELECT 1" >/dev/null 2>&1; then
     echo "ERROR: cannot connect to the database at the configured DSN" >&2
     exit 1
 fi
@@ -86,6 +102,32 @@ elif [[ "$(q "SELECT 1 FROM pg_available_extensions WHERE name='pgcrypto'")" == 
     echo "  pgcrypto: available (migrations will create it)"
 else
     err "pgcrypto is not available; the tenant-HMAC migration requires it"
+fi
+
+echo "preflight: tenant HMAC secret (G15)"
+DEV_HEX="$(python3 -c 'import hashlib;print(hashlib.sha256(b"helix-cx-dev-tenant-context-key").hexdigest())')"
+SECRET_HEX="${TENANT_CONTEXT_HMAC_SECRET:-}"
+lower_secret="$(printf '%s' "$SECRET_HEX" | tr '[:upper:]' '[:lower:]')"
+if [[ -n "${ENVIRONMENT:-}" && "${ENVIRONMENT,,}" == "production" && -z "$SECRET_HEX" ]]; then
+    err "TENANT_CONTEXT_HMAC_SECRET must be set in production (openssl rand -hex 32)"
+fi
+if [[ "$lower_secret" == "$DEV_HEX" ]]; then
+    err "TENANT_CONTEXT_HMAC_SECRET is the public development key; generate a fresh one (openssl rand -hex 32)"
+fi
+if [[ -n "$lower_secret" && ! "$lower_secret" =~ ^[0-9a-f]{64,}$ ]]; then
+    err "TENANT_CONTEXT_HMAC_SECRET must be at least 64 hex characters (openssl rand -hex 32)"
+fi
+if [[ "$(q "SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relname='tenant_auth_secret' AND c.relkind='r'")" == "1" ]]; then
+    stored="$(q "SELECT encode(secret,'hex') FROM app.tenant_auth_secret WHERE id=1" || true)"
+    if [[ -n "$stored" && "${stored,,}" == "$DEV_HEX" ]]; then
+        err "app.tenant_auth_secret stores the public development key; rotate it with scripts/rotate_tenant_secret.sh"
+    fi
+    if [[ -n "$stored" && -n "$lower_secret" && "${stored,,}" != "$lower_secret" ]]; then
+        err "stored tenant HMAC secret does not match TENANT_CONTEXT_HMAC_SECRET; rotate before migrating"
+    fi
+    echo "  stored tenant HMAC secret: checked"
+else
+    echo "  stored tenant HMAC secret: table not present yet (pre-migration)"
 fi
 
 if [[ "$fail" -ne 0 ]]; then

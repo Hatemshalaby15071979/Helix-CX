@@ -23,9 +23,11 @@ x-api-env: &api-env
   ENVIRONMENT: production
   DEBUG: "false"
   DATABASE_URL: postgresql+asyncpg://helix_runtime:rt@db:5432/ecc
-  SECRET_KEY: smoke-secret-key-0123456789abcdef0123456789
-  THROTTLE_ACCOUNT_KEY_SECRET: smoke-throttle-0123456789abcdef0123456
-  TENANT_CONTEXT_HMAC_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  # TEST DOUBLE ONLY — deliberately fake, non-key-shaped values. Never deploy.
+  SECRET_KEY: SMOKE_ONLY_NOT_A_SECRET_01_PLEASE_DO_NOT_USE
+  THROTTLE_ACCOUNT_KEY_SECRET: SMOKE_ONLY_NOT_A_SECRET_02_PLEASE_DO_NOT_USE
+  # Hex is required (>=32 bytes); this repeating pattern is unmistakably fake.
+  TENANT_CONTEXT_HMAC_SECRET: a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718
   JWT_ALGORITHM: HS256
   REDIS_URL: redis://redis:6379/0
   THROTTLE_REDIS_FAILURE_POLICY: fail_closed
@@ -93,7 +95,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:pg@db:5432/ecc
-      TENANT_CONTEXT_HMAC_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      TENANT_CONTEXT_HMAC_SECRET: a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718
     command: ["alembic", "upgrade", "head"]
     restart: "no"
 
