@@ -21,6 +21,23 @@ MIN_SECRET_LENGTH = 32
 # Development-only DATABASE_URL default; rejected in production.
 _DEFAULT_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp"
 
+# G13: fields whose values are secrets or embed credentials. A production
+# deployment must not carry a template placeholder in any of them.
+SECRET_FIELDS = (
+    "SECRET_KEY",
+    "THROTTLE_ACCOUNT_KEY_SECRET",
+    "TENANT_CONTEXT_HMAC_SECRET",
+)
+CREDENTIAL_FIELDS = SECRET_FIELDS + (
+    "DATABASE_URL",
+    "REDIS_URL",
+    "METRICS_AUTH_TOKEN",
+    "OTEL_EXPORTER_OTLP_HEADERS",
+    "VOICE_STT_URL",
+    "VOICE_TTS_URL",
+)
+PLACEHOLDER_MARKERS = ("change_me", "change-me", "changeme")
+
 
 class Settings(BaseSettings):
     """Application settings."""
@@ -409,6 +426,18 @@ class Settings(BaseSettings):
                 f"DATABASE_URL points at {db_host!r}, which is unreachable in a "
                 "production deployment; use the database service host"
             )
+
+        # G13: a padded placeholder passes the length checks above, so scan
+        # every secret/credential-bearing field for template markers.
+        for field in CREDENTIAL_FIELDS:
+            value = str(getattr(self, field) or "").strip()
+            if any(marker in value.lower() for marker in PLACEHOLDER_MARKERS):
+                raise ValueError(
+                    f"{field} still contains a placeholder value; set a real value "
+                    "before running in production"
+                )
+        if not self.REDIS_URL.strip():
+            raise ValueError("REDIS_URL must be set in production")
         return self
 
 

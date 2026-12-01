@@ -146,3 +146,46 @@ def test_missing_mandatory_variable_fails(monkeypatch: pytest.MonkeyPatch, missi
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+# A fully valid production configuration; individual tests override one field.
+VALID_PROD = {
+    "ENVIRONMENT": "production",
+    "DEBUG": False,
+    "SECRET_KEY": "s" * 48,
+    "THROTTLE_ACCOUNT_KEY_SECRET": "t" * 48,
+    "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,
+    "DATABASE_URL": "postgresql+asyncpg://app:pw@db:5432/app",
+    "REDIS_URL": "redis://redis:6379/0",
+    "BACKEND_CORS_ORIGINS": ["https://app.example.com"],
+    "TRUSTED_PROXY_IPS": [],
+}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("SECRET_KEY", "CHANGE_ME" + "x" * 39),
+        ("THROTTLE_ACCOUNT_KEY_SECRET", "CHANGE_ME" + "y" * 39),
+        ("DATABASE_URL", "postgresql+asyncpg://app:CHANGE_ME@db:5432/app"),
+        ("REDIS_URL", "redis://:CHANGE_ME@redis:6379/0"),
+        ("METRICS_AUTH_TOKEN", "CHANGE_ME"),
+        ("OTEL_EXPORTER_OTLP_HEADERS", "authorization=CHANGE_ME"),
+        ("VOICE_STT_URL", "https://CHANGE_ME.example.com"),
+        ("VOICE_TTS_URL", "https://CHANGE_ME.example.com"),
+    ],
+)
+def test_change_me_placeholder_is_rejected(field: str, value: str) -> None:
+    with pytest.raises(ValidationError, match=field):
+        Settings(**{**VALID_PROD, field: value})
+
+
+def test_tenant_hmac_change_me_is_rejected() -> None:
+    # CHANGE_ME is not hex, so the hex guard rejects it before the marker scan.
+    with pytest.raises(ValidationError):
+        Settings(**{**VALID_PROD, "TENANT_CONTEXT_HMAC_SECRET": "CHANGE_ME"})
+
+
+def test_real_looking_values_pass() -> None:
+    settings = Settings(**VALID_PROD)
+    assert settings.ENVIRONMENT == "production"
