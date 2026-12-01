@@ -254,3 +254,72 @@ def assert_schema_matches(dimensions: int) -> None:
             f"schema vector columns are {dimensions}-dimensional but "
             f"EMBEDDING_DIMENSIONS={settings.EMBEDDING_DIMENSIONS}"
         )
+
+
+async def read_schema_embedding_dimensions(
+    engine=None,
+) -> list[tuple[str, str, int]] | None:
+    """Return ``(table, column, dimensions)`` for every pgvector column.
+
+    ``None`` means the database is not PostgreSQL, where there is no vector
+    catalog to inspect.
+    """
+    from sqlalchemy import text
+
+    from app.db import engine as default_engine
+
+    bind = engine or default_engine
+    query = text(
+        """
+        SELECT c.relname AS table_name,
+               a.attname AS column_name,
+               a.atttypmod AS dimensions
+        FROM pg_attribute a
+        JOIN pg_class c ON c.oid = a.attrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_type t ON t.oid = a.atttypid
+        WHERE t.typname = 'vector'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND c.relkind = 'r'
+          AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+        ORDER BY c.relname, a.attname
+        """
+    )
+    async with bind.connect() as conn:
+        if conn.dialect.name != "postgresql":
+            return None
+        rows = (await conn.execute(query)).all()
+    return [(str(table), str(column), int(dimensions)) for table, column, dimensions in rows]
+
+
+async def assert_live_schema_matches(expected_dimensions: int, *, engine=None) -> None:
+    """Compare the live pgvector column dimensions to the configured value."""
+    columns = await read_schema_embedding_dimensions(engine)
+    if columns is None:
+        # Non-PostgreSQL deployments (e.g. SQLite tests) have no vector catalog.
+        return
+    if not columns:
+        raise EmbeddingDimensionError(
+            "no pgvector 'vector' columns found in the database; cannot verify "
+            f"EMBEDDING_DIMENSIONS={expected_dimensions} against the schema"
+        )
+    untyped = [(table, column) for table, column, dimensions in columns if dimensions <= 0]
+    if untyped:
+        detail = ", ".join(f"{table}.{column}" for table, column in untyped)
+        raise EmbeddingDimensionError(
+            f"pgvector columns without a declared dimension: {detail}; declare vector(n)"
+        )
+    mismatched = [
+        (table, column, dimensions)
+        for table, column, dimensions in columns
+        if dimensions != expected_dimensions
+    ]
+    if mismatched:
+        detail = ", ".join(
+            f"{table}.{column}={dimensions}" for table, column, dimensions in mismatched
+        )
+        raise EmbeddingDimensionError(
+            "schema embedding dimension mismatch: "
+            f"EMBEDDING_DIMENSIONS={expected_dimensions} but columns are {detail}"
+        )
