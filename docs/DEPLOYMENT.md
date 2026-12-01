@@ -86,6 +86,18 @@ DATABASE_URL=postgresql+asyncpg://<migrator>@<host>:5432/<db> alembic upgrade he
 
 - Full procedure, role separation and post-migration verification:
   `docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md` section 4.
+- **Preflight:** run `scripts/preflight_db.sh` (with `DATABASE_URL` set to the
+  migrator DSN) before `alembic upgrade head`. It checks connectivity, the
+  `helix_runtime` role and its safety attributes, and pgvector/pgcrypto
+  availability, and exits non-zero with a readable error.
+- **Role bootstrap prerequisite:** the production runtime role `helix_runtime`
+  must exist before migrating. Migration `217a8c4f0e1c` creates it as `NOLOGIN`
+  if absent; production needs a `LOGIN` runtime role provisioned by the operator
+  (see the role table in the runbook). If the role is missing when the later
+  migrations run, they abort with
+  `required PostgreSQL role "helix_runtime" does not exist`.
+- `helix_runtime_test` is test-only. Migrations never create it and only grant
+  to it when it already exists.
 - Rollback: `docs/RLS_ROLLBACK.md`, `docs/POSTGRESQL_ROLLBACK_RUNBOOK.md`.
 - `backend/docker-compose.prod.yml` documents this in its header and
   intentionally does **not** add an auto-migration service.

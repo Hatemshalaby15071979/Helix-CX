@@ -43,7 +43,17 @@ Rules:
 3. Verify with startup validation (section 8). A mismatch fails closed (all tenant queries return no rows), which is the intended safe failure.
 
 ## 4. Alembic migration order
-Run with the **migration** credential, not the runtime credential:
+Run with the **migration** credential, not the runtime credential.
+
+Before upgrading, run the preflight check (connectivity, `helix_runtime` and its
+safety attributes, pgvector/pgcrypto availability). It exits non-zero with a
+readable error instead of letting a migration fail halfway:
+
+```
+DATABASE_URL=postgresql+asyncpg://<migrator>@<host>/<db> scripts/preflight_db.sh
+```
+
+Then apply the migrations:
 
 ```
 DATABASE_URL=postgresql+asyncpg://<migrator>@<host>/<db> alembic upgrade head
