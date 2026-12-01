@@ -120,3 +120,37 @@ docker compose -f docker-compose.prod.yml --profile ollama exec ollama \
 Do this once per model version, after the provider is up and before `api`
 starts. `CHAT_PROBE_ON_STARTUP` / `EMBEDDING_PROBE_ON_STARTUP` stay `true`; do
 not disable them to work around a missing model.
+
+## G15 — Tenant HMAC secret provisioning and rotation
+
+The tenant-isolation verifier (`app.current_tenant_id()`) signs tenant ids with
+`TENANT_CONTEXT_HMAC_SECRET`. The migration stores the key in
+`app.tenant_auth_secret` (no grants to runtime roles). Older revisions fell
+back to a **public development key** when the variable was unset; any database
+that ever ran the old migration without the variable must be treated as
+**compromised** until the secret is rotated, because anyone knowing the public
+key can mint a valid tenant token and bypass RLS tenant isolation.
+
+1. Generate the key in the operator's secret manager (never in the repo, image
+   or shell history file):
+   `openssl rand -hex 32`
+2. Store it as `TENANT_CONTEXT_HMAC_SECRET` in the secret manager. Only the
+   migration/operations role and the application runtime may read it; the
+   application role is denied direct table access by migration `f4d2a1e6b3c8`.
+3. Export it to both the migration process and the application process. The
+   head revision `b2c3d4e5f6a7` refuses to upgrade without it, rejects
+   placeholders, keys shorter than 32 bytes and the public dev key, and also
+   inspects the stored value. `scripts/preflight_db.sh` repeats these checks.
+4. If a database already stores the public dev key, rotate it on a throwaway
+   copy first, then in the target during an approved change:
+   `DATABASE_URL=<admin-dsn> TENANT_CONTEXT_HMAC_SECRET="$(openssl rand -hex 32)" scripts/rotate_tenant_secret.sh`
+   The script prints the previous key's *state* (never its value). All existing
+   `app.tenant_token` values minted under the old key stop verifying; clients
+   must re-establish sessions/requests so the app re-mints tokens. No forced
+   password reset is involved.
+5. Production startup additionally checks, through the non-superuser runtime
+   role, that a token minted with the public dev key is rejected. If it is
+   accepted, startup fails closed with an actionable error.
+6. The test-only hatch `HELIX_ALLOW_DEV_TENANT_SECRET=1` exists solely for
+   throwaway test databases and is rejected when `ENVIRONMENT=production`. It
+   is not set in `docker-compose.prod.yml` or the production image.

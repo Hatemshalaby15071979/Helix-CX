@@ -119,3 +119,23 @@ Startup validates provider probes (fatal in production), Redis, DB role, HMAC ve
 - [ ] Regression suite passed on the exact deployable build.
 
 Deployment remains an operator decision; this runbook does not authorize deployment.
+
+## G15 — tenant HMAC secret operations
+
+- Generate: `openssl rand -hex 32` (64 hex chars). Store in the secret manager
+  as `TENANT_CONTEXT_HMAC_SECRET`; only the migration/ops and application roles
+  may read it. Never commit it or place it in the image or a compose file.
+- Before migrating: run `scripts/preflight_db.sh` with `DATABASE_URL` and the
+  secret exported. It rejects an unset/placeholder/short/dev key and a stored
+  value that equals the dev key or differs from the supplied key.
+- Migration head `b2c3d4e5f6a7` repeats these checks; it makes no schema change.
+- Rotation (approved change window): `DATABASE_URL=<admin-dsn>
+  TENANT_CONTEXT_HMAC_SECRET="$(openssl rand -hex 32)" scripts/rotate_tenant_secret.sh`.
+  Existing app tenant tokens stop verifying; re-establish sessions/requests.
+  Any database that ever ran the old migration without the secret is treated
+  as compromised until this rotation is completed.
+- Production startup fails closed if the public dev key is accepted by
+  `app.current_tenant_id()`; the error names the problem without printing the
+  secret.
+- Test-only escape hatch `HELIX_ALLOW_DEV_TENANT_SECRET=1` is for throwaway DBs
+  only and is rejected under `ENVIRONMENT=production`.
