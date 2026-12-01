@@ -53,6 +53,9 @@ REQUIRED_IN_TEMPLATES = {
     "VOICE_TTS_URL",
     "VOICE_DATA_REGION",
     "VOICE_PROVIDER_RETENTION_POLICY",
+    "VOICE_TRANSCRIPT_RETENTION_DAYS",
+    "VOICE_AUDIO_STORAGE_DIR",
+    "RETENTION_WAIVER_REASON",
     # startup probes
     "OLLAMA_BASE_URL",
     "EMBEDDING_MODEL",
@@ -145,6 +148,8 @@ def test_production_settings_load_from_template_values(monkeypatch: pytest.Monke
     assert settings.CIRCUIT_BREAKER_ENABLED is True
     assert settings.METRICS_AUTH_TOKEN == DEPLOYER_SUPPLIED["METRICS_AUTH_TOKEN"]
     assert settings.OTEL_ENABLED is False
+    assert settings.VOICE_TRANSCRIPT_RETENTION_DAYS == 30
+    assert settings.VOICE_AUDIO_STORAGE_DIR == ""
     assert settings.active_waivers() == {"OTEL_ENABLED": DEPLOYER_SUPPLIED["OTEL_WAIVER_REASON"]}
 
 
@@ -221,3 +226,38 @@ def test_tenant_hmac_change_me_is_rejected() -> None:
 def test_real_looking_values_pass() -> None:
     settings = Settings(**VALID_PROD)
     assert settings.ENVIRONMENT == "production"
+
+
+def test_retention_zero_requires_a_logged_waiver() -> None:
+    with pytest.raises(ValidationError, match="RETENTION_WAIVER_REASON"):
+        Settings(**{**VALID_PROD, "VOICE_TRANSCRIPT_RETENTION_DAYS": 0})
+
+    settings = Settings(
+        **{
+            **VALID_PROD,
+            "VOICE_TRANSCRIPT_RETENTION_DAYS": 0,
+            "RETENTION_WAIVER_REASON": "retention job not provisioned; operator approved",
+        }
+    )
+    assert settings.active_waivers()["VOICE_TRANSCRIPT_RETENTION_DAYS"] == (
+        "retention job not provisioned; operator approved"
+    )
+
+
+def test_stale_retention_waiver_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="RETENTION_WAIVER_REASON"):
+        Settings(**{**VALID_PROD, "RETENTION_WAIVER_REASON": "was disabled last quarter"})
+
+
+def test_audio_storage_requires_absolute_path_when_enabled() -> None:
+    with pytest.raises(ValidationError, match="VOICE_AUDIO_STORAGE_DIR"):
+        Settings(**{**VALID_PROD, "VOICE_STORE_AUDIO": True})
+
+    settings = Settings(
+        **{
+            **VALID_PROD,
+            "VOICE_STORE_AUDIO": True,
+            "VOICE_AUDIO_STORAGE_DIR": "/var/lib/helix/audio",
+        }
+    )
+    assert settings.VOICE_AUDIO_STORAGE_DIR == "/var/lib/helix/audio"

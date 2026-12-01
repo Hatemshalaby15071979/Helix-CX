@@ -115,6 +115,11 @@ services:
       VOICE_TTS_URL: ${VOICE_TTS_URL:-}
       VOICE_DATA_REGION: ${VOICE_DATA_REGION:-}
       VOICE_PROVIDER_RETENTION_POLICY: ${VOICE_PROVIDER_RETENTION_POLICY:-}
+      # Retention: 0 disables the purge and needs a non-empty waiver reason in
+      # production. The retention job must mount the same audio storage root.
+      VOICE_TRANSCRIPT_RETENTION_DAYS: ${VOICE_TRANSCRIPT_RETENTION_DAYS:-30}
+      VOICE_AUDIO_STORAGE_DIR: ${VOICE_AUDIO_STORAGE_DIR:-}
+      RETENTION_WAIVER_REASON: ${RETENTION_WAIVER_REASON:-}
       # Request size
       MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-11534336}
     # Bind API to loopback; expose to traffic ONLY via reverse proxy.

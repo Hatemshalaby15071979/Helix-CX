@@ -300,7 +300,20 @@ class Settings(BaseSettings):
     VOICE_STORE_AUDIO: bool = Field(
         default=False, description="Raw audio storage is off by default"
     )
-    VOICE_TRANSCRIPT_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    VOICE_AUDIO_STORAGE_DIR: str = Field(
+        default="",
+        description="Absolute root for stored raw audio; required when VOICE_STORE_AUDIO=true",
+    )
+    VOICE_TRANSCRIPT_RETENTION_DAYS: int = Field(
+        default=30,
+        ge=0,
+        le=365,
+        description="Days of voice transcript/audio data to keep; 0 disables automatic purge",
+    )
+    RETENTION_WAIVER_REASON: str = Field(
+        default="",
+        description="Non-empty reason required in production when retention days is 0",
+    )
     VOICE_DATA_REGION: str = Field(default="", description="Operator-declared processing region")
     VOICE_PROVIDER_RETENTION_POLICY: str = Field(
         default="", description="Operator-approved provider retention policy"
@@ -313,8 +326,9 @@ class Settings(BaseSettings):
     def active_waivers(self) -> dict[str, str]:
         """Guardrails explicitly waived for this production deployment.
 
-        Only OTEL has a waiver mechanism. Everything else is enforced strictly;
-        adding a waiver here must be accompanied by a named setting and a test.
+        OTEL and retention have waiver mechanisms. Everything else is enforced
+        strictly; adding a waiver here must be accompanied by a named setting
+        and a test.
         """
         if not self.is_production:
             return {}
@@ -322,6 +336,9 @@ class Settings(BaseSettings):
         reason = self.OTEL_WAIVER_REASON.strip()
         if not self.OTEL_ENABLED and reason:
             waivers["OTEL_ENABLED"] = reason
+        retention_reason = self.RETENTION_WAIVER_REASON.strip()
+        if self.VOICE_TRANSCRIPT_RETENTION_DAYS == 0 and retention_reason:
+            waivers["VOICE_TRANSCRIPT_RETENTION_DAYS"] = retention_reason
         return waivers
 
     @field_validator("JWT_ALGORITHM")
@@ -510,6 +527,26 @@ class Settings(BaseSettings):
         elif not self.OTEL_WAIVER_REASON.strip():
             raise ValueError(
                 "OTEL_ENABLED=false requires a non-empty OTEL_WAIVER_REASON in production"
+            )
+
+        # Retention: 0 disables automatic purge. A deployment that cannot run
+        # the purge job must record an auditable reason; a running purge must
+        # not carry a stale waiver.
+        retention_reason = self.RETENTION_WAIVER_REASON.strip()
+        if self.VOICE_TRANSCRIPT_RETENTION_DAYS == 0:
+            if not retention_reason:
+                raise ValueError(
+                    "VOICE_TRANSCRIPT_RETENTION_DAYS=0 requires a non-empty "
+                    "RETENTION_WAIVER_REASON in production"
+                )
+        elif retention_reason:
+            raise ValueError(
+                "RETENTION_WAIVER_REASON must be empty when VOICE_TRANSCRIPT_RETENTION_DAYS > 0"
+            )
+
+        if self.VOICE_STORE_AUDIO and not os.path.isabs(self.VOICE_AUDIO_STORAGE_DIR.strip()):
+            raise ValueError(
+                "VOICE_STORE_AUDIO=true requires an absolute VOICE_AUDIO_STORAGE_DIR in production"
             )
         return self
 
