@@ -17,9 +17,103 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.db import Base
 from app.models import Role, Tenant, User, UserRole
+from app.services import throttling as throttling_module
 
 # Test database URL - use sqlite in-memory for faster tests
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+
+# Captured before the autouse fakeredis fixture patches it. The redis_live
+# fixture restores this real factory so marked tests exercise a live Redis.
+_REAL_REDIS_FACTORY = throttling_module._get_redis_client
+_REDIS_URL_ENV_VARS = ("REDIS_URL_TEST", "REDIS_URL")
+# Agreed CI ceiling: the no-services baseline is 84 skips (825 passed).
+# CI sets MAX_TEST_SKIPS explicitly; this local default only bounds runaway skips.
+_MAX_TEST_SKIPS = int(os.environ.get("MAX_TEST_SKIPS", "89"))
+_skipped_nodeids: set[str] = set()
+_skipped_redis_live: list[str] = []
+_redis_live_nodeids: set[str] = set()
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "redis_live: requires a reachable real Redis (REDIS_URL_TEST or REDIS_URL)",
+    )
+
+
+def pytest_collection_modifyitems(items):
+    _redis_live_nodeids.clear()
+    for item in items:
+        if "redis_live" in item.keywords:
+            _redis_live_nodeids.add(item.nodeid)
+
+
+def pytest_runtest_logreport(report):
+    if report.skipped and report.when in {"setup", "call"}:
+        _skipped_nodeids.add(report.nodeid)
+        if report.nodeid in _redis_live_nodeids:
+            _skipped_redis_live.append(report.nodeid)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    if os.environ.get("CI", "").lower() == "true" and _skipped_redis_live:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+        if reporter:
+            reporter.write_line(
+                f"CI GUARD: {len(_skipped_redis_live)} redis_live test(s) skipped; "
+                "a real Redis service is required in CI"
+            )
+    if len(_skipped_nodeids) > _MAX_TEST_SKIPS:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+        if reporter:
+            reporter.write_line(
+                f"SKIP GUARD: {len(_skipped_nodeids)} skips exceed MAX_TEST_SKIPS={_MAX_TEST_SKIPS}"
+            )
+
+
+@pytest.fixture(scope="session")
+async def redis_live_url():
+    """Resolve and probe a real Redis once; skip when absent or unreachable."""
+    import redis.asyncio as aioredis
+
+    url = next((os.environ[name] for name in _REDIS_URL_ENV_VARS if os.environ.get(name)), None)
+    if not url:
+        pytest.skip("real Redis not configured: set REDIS_URL_TEST or REDIS_URL")
+    client = aioredis.from_url(url, socket_connect_timeout=2, socket_timeout=2)
+    try:
+        await client.ping()
+    except Exception as exc:
+        pytest.skip(f"real Redis unreachable at configured URL: {type(exc).__name__}")
+    finally:
+        await client.aclose()
+    return url
+
+
+@pytest.fixture(autouse=True)
+def _apply_redis_live_marker(request, override_redis_for_tests):
+    """Apply the live-Redis fixture to every test marked ``redis_live``."""
+    if "redis_live" in request.keywords:
+        # Depends on override_redis_for_tests so the real factory patch wins.
+        request.getfixturevalue("redis_live")
+
+
+@pytest.fixture
+async def redis_live(redis_live_url, monkeypatch):
+    """Point the application at live Redis and isolate its keys per test."""
+    import redis.asyncio as aioredis
+
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "REDIS_URL", redis_live_url)
+    monkeypatch.setattr(throttling_module, "_get_redis_client", _REAL_REDIS_FACTORY)
+    client = aioredis.from_url(redis_live_url, decode_responses=True)
+    await client.flushdb()
+    try:
+        yield redis_live_url
+    finally:
+        await client.flushdb()
+        await client.aclose()
 
 
 @pytest.fixture
