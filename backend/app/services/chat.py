@@ -140,7 +140,7 @@ def get_chat_client() -> ChatClient:
     return OllamaChatClient()
 
 
-async def probe_chat_model(model: str | None = None) -> dict:
+async def probe_chat_model(model: str | None = None, timeout: float = 15.0) -> dict:
     """Report whether the configured chat model exists on the provider.
 
     A missing model is not a runtime surprise: every answer attempt would end
@@ -151,7 +151,7 @@ async def probe_chat_model(model: str | None = None) -> dict:
     name = model or settings.CHAT_MODEL
     base_url = settings.OLLAMA_BASE_URL.rstrip("/")
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.get(f"{base_url}/api/tags")
             response.raise_for_status()
             body = response.json()
