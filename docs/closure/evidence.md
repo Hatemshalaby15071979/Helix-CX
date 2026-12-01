@@ -47,3 +47,26 @@ Clean-room targeted verification (Python 3.11.16, frozen env at `/tmp/opencode/h
 - Tracked files >5 MB: none (`awk '$5 > 5242880'` → no rows).
 
 No push, tag, or repository-settings change was performed. CI status: NOT VERIFIED (nothing pushed).
+
+## S0b continuation — A2 STOP finding (2026-12-01)
+
+Decision received: option 1 with remediation and verification before push. Work began on A2 first because it can invalidate the allowlist.
+
+**F-NEW — migration dev-secret fallback can reach production (STOP).**
+- Code path: `backend/alembic/versions/f4d2a1e6b3c8_p4_hmac_tenant_context.py:68`
+  `_secret_hex()` returns `DEV_SECRET_HEX` when `TENANT_CONTEXT_HMAC_SECRET` is unset. Line 30 is the
+  public dev constant; `:85-89` writes it into `app.tenant_auth_secret` (no grants to runtime roles);
+  `:99-124` defines `app.current_tenant_id()` as SECURITY DEFINER using that stored secret to verify
+  `app.tenant_token`, which is exactly the RLS tenant-isolation verifier.
+- The application-side guardrail (`app/core/config.py:361-374`, G13 placeholder scan at `:453-455`)
+  protects the *application process* only. Alembic is a separate process reading `os.environ`
+  directly; `scripts/preflight_db.sh` checks role attributes and pgcrypto but NOT this env variable.
+  `docker-compose.prod.yml` has no migration service that would inject the variable.
+- Reproduction on a fresh PostgreSQL 16.16 database with `TENANT_CONTEXT_HMAC_SECRET` unset:
+  `env -u TENANT_CONTEXT_HMAC_SECRET DATABASE_URL=postgresql+asyncpg://postgres:pg@localhost:55432/probe .venv/bin/alembic upgrade head`
+  → `MIGRATE_EXIT=0`; query `SELECT encode(secret,'hex') FROM app.tenant_auth_secret WHERE id=1`
+  → `c907171a9e308afcd314c7adddf9e8c50a4fdc2ccfe38cfe82886d6a787b23e4`, byte-for-byte the dev constant.
+- Impact: the dev constant is public in the repo, so a party knowing it can mint a valid
+  `app.tenant_token` for any tenant id and pass the RLS verifier. The fallback is not safe for production.
+- Rule 9 forbids editing the applied revision. Therefore A2's requested allowlist was NOT applied and
+  the push was NOT performed. STOP and ask for a remediation decision.
