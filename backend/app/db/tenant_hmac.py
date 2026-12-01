@@ -19,11 +19,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 
-from app.core.config import settings
-
-# Development-only default key (hex, 32 bytes). Public by design; production
-# requires TENANT_CONTEXT_HMAC_SECRET to be set (enforced by config guards).
-DEV_TENANT_CONTEXT_HMAC_SECRET_HEX = hashlib.sha256(b"helix-cx-dev-tenant-context-key").hexdigest()
+from app.core.config import DEV_TENANT_CONTEXT_HMAC_SECRET_HEX, settings
 
 
 def tenant_hmac_secret() -> bytes:
@@ -43,3 +39,10 @@ def tenant_hmac_secret() -> bytes:
 def mint_tenant_token(tenant_id: str) -> str:
     """Mint a hex HMAC-SHA256 token binding the trusted tenant id."""
     return hmac.new(tenant_hmac_secret(), tenant_id.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def mint_tenant_token_with(tenant_id: str, secret_hex: str) -> str:
+    """Mint a token with an explicitly supplied hex key (validation use only)."""
+    return hmac.new(
+        bytes.fromhex(secret_hex), tenant_id.encode("utf-8"), hashlib.sha256
+    ).hexdigest()

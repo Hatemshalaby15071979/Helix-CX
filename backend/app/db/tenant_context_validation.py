@@ -19,7 +19,11 @@ import uuid
 import psycopg
 from psycopg.rows import dict_row
 
-from app.db.tenant_hmac import mint_tenant_token
+from app.db.tenant_hmac import (
+    DEV_TENANT_CONTEXT_HMAC_SECRET_HEX,
+    mint_tenant_token,
+    mint_tenant_token_with,
+)
 
 
 def _psycopg_url(sqlalchemy_url: str) -> str:
@@ -97,10 +101,28 @@ async def validate_tenant_context_mechanism(database_url: str) -> dict[str, bool
         row = await (await conn.execute("SELECT app.current_tenant_id() AS tid")).fetchone()
         results["tenant_token_mismatch_rejected"] = bool(row and row["tid"] is None)
 
+        # G15: a token minted with the PUBLIC dev key must not verify. The
+        # runtime role cannot read the secret table, so this is a positive probe
+        # through the SECURITY DEFINER verifier, not a privileged table read.
+        await conn.execute("SELECT set_config('app.tenant_id', %s, false)", (probe_tenant,))
+        await conn.execute(
+            "SELECT set_config('app.tenant_token', %s, false)",
+            (mint_tenant_token_with(probe_tenant, DEV_TENANT_CONTEXT_HMAC_SECRET_HEX),),
+        )
+        row = await (await conn.execute("SELECT app.current_tenant_id() AS tid")).fetchone()
+        results["public_dev_secret_not_accepted"] = bool(row and row["tid"] is None)
+
     return results
 
 
 def assert_tenant_context_safe(results: dict[str, bool]) -> None:
     failed = [name for name, ok in results.items() if not ok]
     if failed:
+        if "public_dev_secret_not_accepted" in failed:
+            raise RuntimeError(
+                "HMAC tenant-context validation failed: the public development tenant "
+                "secret is in use in app.tenant_auth_secret. Generate a fresh key with "
+                "`openssl rand -hex 32`, rotate it with scripts/rotate_tenant_secret.sh, "
+                "and re-establish tenant sessions (old tokens will stop verifying)."
+            )
         raise RuntimeError(f"HMAC tenant-context validation failed: {failed}")

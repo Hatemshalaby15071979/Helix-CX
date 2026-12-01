@@ -1,5 +1,7 @@
 """Application configuration using Pydantic Settings."""
 
+import hashlib
+import os
 from collections.abc import Callable
 from urllib.parse import urlparse
 
@@ -18,6 +20,10 @@ PLACEHOLDER_SECRETS = frozenset(
     }
 )
 MIN_SECRET_LENGTH = 32
+
+# Public, development-only tenant HMAC key. It is deliberately derivable so it
+# can be rejected by production guardrails, migrations and preflight checks.
+DEV_TENANT_CONTEXT_HMAC_SECRET_HEX = hashlib.sha256(b"helix-cx-dev-tenant-context-key").hexdigest()
 
 # Development-only DATABASE_URL default; rejected in production.
 _DEFAULT_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/aiccp"
@@ -343,6 +349,12 @@ class Settings(BaseSettings):
         if not self.is_production:
             return self
 
+        # The migration/test hatch must never be active in a production process.
+        if os.environ.get("HELIX_ALLOW_DEV_TENANT_SECRET", "").strip() == "1":
+            raise ValueError(
+                "HELIX_ALLOW_DEV_TENANT_SECRET=1 is rejected when ENVIRONMENT=production"
+            )
+
         if self.SECRET_KEY.strip().lower() in PLACEHOLDER_SECRETS:
             raise ValueError(
                 "SECRET_KEY is a placeholder; set a unique value before running in production"
@@ -382,8 +394,9 @@ class Settings(BaseSettings):
         tc_secret = self.TENANT_CONTEXT_HMAC_SECRET.strip()
         if not tc_secret:
             raise ValueError(
-                "TENANT_CONTEXT_HMAC_SECRET must be set in production; the dev "
-                "default is not a valid tenant-authentication key"
+                "refusing to install the public dev tenant HMAC secret in production: "
+                "TENANT_CONTEXT_HMAC_SECRET must be set; generate one with "
+                "`openssl rand -hex 32`"
             )
         try:
             if len(bytes.fromhex(tc_secret)) < 32:
@@ -393,6 +406,11 @@ class Settings(BaseSettings):
                 "TENANT_CONTEXT_HMAC_SECRET must be a hex-encoded key of at "
                 "least 32 bytes in production"
             ) from exc
+        if tc_secret.lower() == DEV_TENANT_CONTEXT_HMAC_SECRET_HEX:
+            raise ValueError(
+                "TENANT_CONTEXT_HMAC_SECRET is the public development key; generate a "
+                "fresh one with `openssl rand -hex 32` before running in production"
+            )
 
         # Voice must not be enabled in production with disabled providers or
         # without an explicit data-handling policy.
