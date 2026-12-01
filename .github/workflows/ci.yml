@@ -52,6 +52,10 @@ jobs:
       TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
       TEST_HMAC_RUNTIME_URL: postgresql://helix_runtime_test:helix_runtime_test@localhost:5432/aiccp
       CI: "true"
+      # TEST-DOUBLE hex for the migration head guard (G15): deliberately
+      # patterned, never a deployable key. Production supplies its own via the
+      # secret manager; the guard rejects this shape outside throwaway envs.
+      TENANT_CONTEXT_HMAC_SECRET: a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718
       # Observed with the provisioned PG + Redis services: 903 passed, 11 skipped
       # (Ollama/real-provider tests only). Lowered from the previous 84 ceiling.
       MAX_TEST_SKIPS: "11"
