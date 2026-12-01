@@ -28,7 +28,9 @@ dependencies = [
     "langchain-core>=1.8,<2.0",
 
     # Authentication & Security
-    "python-jose[cryptography]>=3.3.0",
+    # PyJWT replaces python-jose, which is unmaintained and carries the
+    # PYSEC-2026-4298 advisory (and drags in the vulnerable ecdsa package).
+    "pyjwt>=2.10,<3.0",
     "passlib[bcrypt]>=1.7.0",
     "python-multipart>=0.0.6",
 

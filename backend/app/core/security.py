@@ -9,7 +9,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 from pydantic import BaseModel, ValidationError
 
@@ -28,6 +29,14 @@ ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
 REFRESH_TOKEN_EXPIRE_DAYS = settings.REFRESH_TOKEN_EXPIRE_DAYS
 
 REQUIRED_CLAIMS = ("exp", "iat", "sub", "jti", "type")
+
+# Verification accepts only the HMAC family. ``none`` and every asymmetric
+# algorithm are excluded, which is what blocks the classic "alg" confusion
+# attack. ``app.core.config`` already rejects any other JWT_ALGORITHM value;
+# this check makes the verifier fail closed even if settings are bypassed.
+ALLOWED_ALGORITHMS = ("HS256", "HS384", "HS512")
+if ALGORITHM not in ALLOWED_ALGORITHMS:
+    raise RuntimeError(f"unsupported JWT algorithm: {ALGORITHM!r}")
 
 
 class TokenType(StrEnum):
@@ -159,10 +168,10 @@ def decode_token(token: str, *, expected_type: TokenType) -> TokenPayload:
         raw = jwt.decode(
             token,
             SECRET_KEY,
-            algorithms=[ALGORITHM],
+            algorithms=list(ALLOWED_ALGORITHMS),
             options={"require": list(REQUIRED_CLAIMS)},
         )
-    except JWTError as exc:
+    except InvalidTokenError as exc:
         raise TokenError("invalid token") from exc
 
     try:
