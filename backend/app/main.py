@@ -56,7 +56,7 @@ async def lifespan(app_instance: FastAPI):
             assert_schema_matches,
         )
 
-        assert_schema_matches(768)
+        assert_schema_matches(settings.EMBEDDING_DIMENSIONS)
         try:
             contract = await OllamaEmbeddingClient().probe()
             app_instance.state.embedding_contract = contract.as_dict()
