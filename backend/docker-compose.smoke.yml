@@ -1,0 +1,107 @@
+# TEST DOUBLE — not a production substitute.
+# =============================================================
+# Boots the REAL application with PRODUCTION settings against:
+#   * PostgreSQL 16 + pgvector with ONLY the production role (helix_runtime)
+#   * a real Redis
+#   * a stub Ollama provider that satisfies the startup probes
+# This file is separate from docker-compose.prod.yml and must never be used
+# for a real deployment. Purpose: prove the startup path reaches
+# "Application startup complete" through the real probes.
+#
+#   docker compose -f docker-compose.smoke.yml up --build
+# =============================================================
+
+name: arabic-ecc-smoke
+
+x-app: &app
+  image: arabic-ecc-smoke:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+
+x-api-env: &api-env
+  ENVIRONMENT: production
+  DEBUG: "false"
+  DATABASE_URL: postgresql+asyncpg://helix_runtime:rt@db:5432/ecc
+  SECRET_KEY: smoke-secret-key-0123456789abcdef0123456789
+  THROTTLE_ACCOUNT_KEY_SECRET: smoke-throttle-0123456789abcdef0123456
+  TENANT_CONTEXT_HMAC_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  JWT_ALGORITHM: HS256
+  REDIS_URL: redis://redis:6379/0
+  THROTTLE_REDIS_FAILURE_POLICY: fail_closed
+  BACKEND_CORS_ORIGINS: '["https://smoke.example.com"]'
+  TRUSTED_PROXY_IPS: "[]"
+  OLLAMA_BASE_URL: http://stub-ollama:11434
+  CHAT_MODEL: qwen3.5:9b-heretic
+  EMBEDDING_MODEL: nomic-embed-text:latest
+  EMBEDDING_DIMENSIONS: "768"
+  CHAT_PROBE_ON_STARTUP: "true"
+  EMBEDDING_PROBE_ON_STARTUP: "true"
+  API_RATE_LIMIT_ENABLED: "true"
+  API_RATE_LIMIT_FAILURE_POLICY: fail_closed
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: pg
+      POSTGRES_DB: ecc
+    volumes:
+      - ./smoke/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecc"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  stub-ollama:
+    image: python:3.11-slim
+    command: ["python", "/app/stub_ollama.py"]
+    volumes:
+      - ./smoke/stub_ollama.py:/app/stub_ollama.py:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request;urllib.request.urlopen('http://127.0.0.1:11434/api/version')"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:pg@db:5432/ecc
+      TENANT_CONTEXT_HMAC_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      stub-ollama:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *api-env
+    command:
+      ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    ports:
+      - "127.0.0.1:18000:8000"
