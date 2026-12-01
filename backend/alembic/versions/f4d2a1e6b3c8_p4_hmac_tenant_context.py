@@ -30,7 +30,34 @@ depends_on: str | None = None
 DEV_SECRET_HEX = "c907171a9e308afcd314c7adddf9e8c50a4fdc2ccfe38cfe82886d6a787b23e4"
 
 CHECKPOINT_TABLES = ["checkpoints", "checkpoint_writes", "checkpoint_blobs"]
-RUNTIME_ROLES = ["helix_runtime", "helix_runtime_test"]
+# The production runtime role is mandatory. The test-only role is granted only
+# when an operator has already provisioned it; migrations never create roles.
+RUNTIME_ROLE = "helix_runtime"
+TEST_ROLE = "helix_runtime_test"
+
+
+def _require_runtime_role_sql() -> str:
+    """Fail with a readable message instead of a raw ProgrammingError."""
+    return f"""
+    DO $$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{RUNTIME_ROLE}') THEN
+            RAISE EXCEPTION 'required PostgreSQL role "{RUNTIME_ROLE}" does not exist; create it before running migrations (see docs/DEPLOYMENT.md, "Production migrations")';
+        END IF;
+    END $$;
+    """
+
+
+def _test_role_sql(statement: str) -> str:
+    """Execute ``statement`` only when the optional test role exists."""
+    return f"""
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{TEST_ROLE}') THEN
+            {statement};
+        END IF;
+    END $$;
+    """
 
 
 def _is_postgresql() -> bool:
@@ -45,6 +72,7 @@ def upgrade() -> None:
     if not _is_postgresql():
         return
 
+    op.execute(_require_runtime_role_sql())
     secret_hex = _secret_hex()
 
     # 1. pgcrypto provides public.hmac().
@@ -61,12 +89,12 @@ def upgrade() -> None:
         """
     )
     op.execute(
-        "INSERT INTO app.tenant_auth_secret(id, secret) VALUES (1, decode('%s', 'hex')) "
-        "ON CONFLICT (id) DO UPDATE SET secret = EXCLUDED.secret;" % secret_hex
+        f"INSERT INTO app.tenant_auth_secret(id, secret) VALUES (1, decode('{secret_hex}', 'hex')) "
+        "ON CONFLICT (id) DO UPDATE SET secret = EXCLUDED.secret;"
     )
     op.execute("REVOKE ALL ON app.tenant_auth_secret FROM PUBLIC;")
-    for role in RUNTIME_ROLES:
-        op.execute(f"REVOKE ALL ON app.tenant_auth_secret FROM {role};")
+    op.execute(f"REVOKE ALL ON app.tenant_auth_secret FROM {RUNTIME_ROLE};")
+    op.execute(_test_role_sql(f"REVOKE ALL ON app.tenant_auth_secret FROM {TEST_ROLE}"))
 
     # 3. Replace app.current_tenant_id() with a SECURITY DEFINER verifier.
     #    Business-table policies reference this function by name and are
@@ -108,8 +136,8 @@ def upgrade() -> None:
     # SECURITY DEFINER should be owned by the migration/admin role, not runtime.
     op.execute("ALTER FUNCTION app.current_tenant_id() OWNER TO postgres;")
     op.execute("REVOKE ALL ON FUNCTION app.current_tenant_id() FROM PUBLIC;")
-    for role in RUNTIME_ROLES:
-        op.execute(f"GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO {role};")
+    op.execute(f"GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO {RUNTIME_ROLE};")
+    op.execute(_test_role_sql(f"GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO {TEST_ROLE}"))
 
     # 4. Ensure checkpoint tables exist. LangGraph normally creates them via
     #    AsyncPostgresSaver.setup() at app startup, but applying RLS in a
@@ -176,13 +204,17 @@ def upgrade() -> None:
             WITH CHECK (thread_id LIKE ('agent-' || app.current_tenant_id()::text || '-%'));
             """
         )
-        for role in RUNTIME_ROLES:
-            op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {role};")
+        op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {RUNTIME_ROLE};")
+        op.execute(
+            _test_role_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {TEST_ROLE}")
+        )
 
 
 def downgrade() -> None:
     if not _is_postgresql():
         return
+
+    op.execute(_require_runtime_role_sql())
 
     # Restore raw-GUC checkpoint policies (legacy — only for rollback).
     for table in CHECKPOINT_TABLES:
@@ -211,6 +243,6 @@ def downgrade() -> None:
     op.execute("ALTER FUNCTION app.current_tenant_id() OWNER TO postgres;")
     op.execute("GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO PUBLIC;")
 
-    for role in RUNTIME_ROLES:
-        op.execute(f"REVOKE ALL ON app.tenant_auth_secret FROM {role};")
+    op.execute(f"REVOKE ALL ON app.tenant_auth_secret FROM {RUNTIME_ROLE};")
+    op.execute(_test_role_sql(f"REVOKE ALL ON app.tenant_auth_secret FROM {TEST_ROLE}"))
     op.execute("DROP TABLE IF EXISTS app.tenant_auth_secret;")
