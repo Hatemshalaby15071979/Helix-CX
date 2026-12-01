@@ -1,0 +1,443 @@
+"""G7 voice retention worker and audio storage tests.
+
+All tests run on a private in-memory SQLite engine so retention scans never
+see rows left by other tests. PostgreSQL-only features (advisory lock, RLS
+context, the SECURITY DEFINER tenant function) are exercised through their
+SQLite-safe branches or by patching the boundary helpers.
+"""
+
+from __future__ import annotations
+
+import uuid
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import event, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.core.config import settings
+from app.db import Base
+from app.models import (
+    AudioArtifactState,
+    Message,
+    RetentionRun,
+    RetentionRunStatus,
+    RetentionRunTenant,
+    Tenant,
+    User,
+    VoiceAudioArtifact,
+    VoiceSession,
+    VoiceSessionStatus,
+)
+from app.services import retention as retention_module
+from app.services.retention import run_retention
+from app.voice.audio_store import artifact_path, store_audio_frame
+
+NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
+DAYS = 30
+OLD = NOW - timedelta(days=60)
+RECENT = NOW - timedelta(days=2)
+
+
+@pytest_asyncio.fixture
+async def retention_factory():
+    """A private in-memory engine with a fresh schema for each test."""
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_fk(dbapi_conn, _record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    yield factory
+    await engine.dispose()
+
+
+async def _seed_base(factory) -> tuple[uuid.UUID, uuid.UUID]:
+    async with factory() as session:
+        tenant = Tenant(
+            name="Retention Tenant",
+            domain=f"ret-{uuid.uuid4().hex[:8]}@example.com",
+            email=f"admin-{uuid.uuid4().hex[:8]}@example.com",
+            is_active=True,
+            settings={},
+        )
+        session.add(tenant)
+        await session.flush()
+        user = User(
+            email=f"user-{uuid.uuid4().hex[:8]}@example.com",
+            full_name="Retention User",
+            password_hash="placeholder",
+            tenant_id=tenant.id,
+            is_active=True,
+            is_verified=True,
+        )
+        session.add(user)
+        await session.flush()
+        await session.commit()
+        return tenant.id, user.id
+
+
+async def _add_conversation(factory, tenant_id: uuid.UUID) -> uuid.UUID:
+    from app.models import Conversation
+
+    async with factory() as session:
+        row = Conversation(tenant_id=tenant_id, channel="voice")
+        session.add(row)
+        await session.flush()
+        conv_id = row.id
+        await session.commit()
+        return conv_id
+
+
+async def _add_session(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    completed_at: datetime,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = VoiceSession(
+            tenant_id=tenant_id,
+            conversation_id=conversation_id,
+            actor_id=actor_id,
+            status=VoiceSessionStatus.COMPLETED,
+            completed_at=completed_at,
+            last_activity_at=completed_at,
+            current_turn=0,
+        )
+        session.add(row)
+        await session.flush()
+        session_id = row.id
+        await session.commit()
+        return session_id
+
+
+async def _add_voice_message(factory, *, conversation_id: uuid.UUID, timestamp: datetime) -> None:
+    async with factory() as session:
+        session.add(
+            Message(
+                conversation_id=conversation_id,
+                sender_type="user",
+                content="old voice transcript",
+                channel="voice",
+                is_transcribed=True,
+                timestamp=timestamp,
+            )
+        )
+        await session.commit()
+
+
+async def _add_artifact(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    session_id: uuid.UUID,
+    created_at: datetime,
+    storage_key: str | None = None,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = VoiceAudioArtifact(
+            tenant_id=tenant_id,
+            session_id=session_id,
+            storage_key=storage_key or f"{tenant_id}/{session_id}.pcm",
+            state=AudioArtifactState.READY,
+            created_at=created_at,
+        )
+        session.add(row)
+        await session.flush()
+        artifact_id = row.id
+        await session.commit()
+        return artifact_id
+
+
+@pytest.mark.asyncio
+async def test_purges_old_keeps_recent_and_writes_audit(retention_factory):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    old_conv = await _add_conversation(retention_factory, tenant_id)
+    recent_conv = await _add_conversation(retention_factory, tenant_id)
+    old_session = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=old_conv,
+        completed_at=OLD,
+    )
+    recent_session = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=recent_conv,
+        completed_at=RECENT,
+    )
+    await _add_voice_message(retention_factory, conversation_id=old_conv, timestamp=OLD)
+    await _add_voice_message(retention_factory, conversation_id=old_conv, timestamp=RECENT)
+    await _add_artifact(
+        retention_factory,
+        tenant_id=tenant_id,
+        session_id=old_session,
+        created_at=OLD,
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        audio_root="/tmp/helix-retention-test",
+        acquire_lock=False,
+    )
+
+    assert report.status == RetentionRunStatus.COMPLETED
+    assert report.sessions_deleted == 1
+    assert report.messages_deleted == 1
+    assert report.audio_files_deleted == 1
+    assert report.failures == 0
+    assert report.tenants == 1
+    async with retention_factory() as session:
+        ids = (await session.execute(select(VoiceSession.id))).scalars().all()
+        assert old_session not in ids
+        assert recent_session in ids
+        assert (await session.execute(select(VoiceAudioArtifact))).scalars().all() == []
+        run = (await session.execute(select(RetentionRun))).scalar_one()
+        assert run.status == RetentionRunStatus.COMPLETED
+        assert run.retention_days == DAYS
+        assert run.sessions_deleted == 1
+        tenant_row = (await session.execute(select(RetentionRunTenant))).scalar_one()
+        assert tenant_row.tenant_id == tenant_id
+        assert tenant_row.sessions_deleted == 1
+
+
+@pytest.mark.asyncio
+async def test_recent_sibling_protects_shared_conversation(retention_factory):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    old_session = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=RECENT,
+    )
+
+    await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        audio_root="/tmp/helix-retention-noop",
+        acquire_lock=False,
+    )
+
+    async with retention_factory() as session:
+        ids = (await session.execute(select(VoiceSession.id))).scalars().all()
+        assert old_session in ids
+
+
+@pytest.mark.asyncio
+async def test_second_run_is_noop_and_reuses_window(retention_factory):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    kwargs = {
+        "session_factory": retention_factory,
+        "now": NOW,
+        "retention_days": DAYS,
+        "audio_root": "/tmp/helix-retention-noop",
+        "acquire_lock": False,
+    }
+    first = await run_retention(**kwargs)
+    second = await run_retention(**kwargs)
+
+    assert first.sessions_deleted == 1
+    assert second.sessions_deleted == 0
+    assert second.run_id == first.run_id
+    async with retention_factory() as session:
+        assert len((await session.execute(select(RetentionRun))).scalars().all()) == 1
+
+
+@pytest.mark.asyncio
+async def test_zero_days_disables_purge(retention_factory):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    session_id = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=0,
+        acquire_lock=False,
+    )
+
+    assert report.status == "disabled"
+    assert report.retention_days == 0
+    async with retention_factory() as session:
+        assert session_id in (await session.execute(select(VoiceSession.id))).scalars().all()
+
+
+@pytest.mark.asyncio
+async def test_unlink_failure_is_audited_and_retryable(retention_factory, monkeypatch, tmp_path):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    session_id = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    artifact_id = await _add_artifact(
+        retention_factory,
+        tenant_id=tenant_id,
+        session_id=session_id,
+        created_at=OLD,
+        storage_key=f"{tenant_id}/{session_id}.pcm",
+    )
+
+    def _fail(root, key):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(retention_module, "unlink_artifact", _fail)
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        audio_root=str(tmp_path),
+        acquire_lock=False,
+    )
+
+    assert report.status == RetentionRunStatus.PARTIAL
+    assert report.failures == 1
+    assert report.audio_files_deleted == 0
+    async with retention_factory() as session:
+        artifact = (
+            await session.execute(
+                select(VoiceAudioArtifact).where(VoiceAudioArtifact.id == artifact_id)
+            )
+        ).scalar_one()
+        assert artifact.state == AudioArtifactState.READY
+        assert artifact.error_code == "unlink_failed"
+        assert artifact.session_id is None  # session purged, row kept for retry
+
+
+@pytest.mark.asyncio
+async def test_bad_storage_key_is_audited_not_fatal(retention_factory, tmp_path):
+    """A malformed/escaping storage key raises ValueError in unlink_artifact.
+
+    That must be recorded as a retryable failure, never abort the whole run.
+    """
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    session_id = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    artifact_id = await _add_artifact(
+        retention_factory,
+        tenant_id=tenant_id,
+        session_id=session_id,
+        created_at=OLD,
+        storage_key="../../escape.pcm",
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        audio_root=str(tmp_path),
+        acquire_lock=False,
+    )
+
+    assert report.status == RetentionRunStatus.PARTIAL
+    assert report.failures == 1
+    async with retention_factory() as session:
+        artifact = (
+            await session.execute(
+                select(VoiceAudioArtifact).where(VoiceAudioArtifact.id == artifact_id)
+            )
+        ).scalar_one()
+        assert artifact.state == AudioArtifactState.READY
+        assert artifact.error_code == "unlink_failed"
+
+
+@pytest.mark.asyncio
+async def test_store_audio_appends_and_registers(retention_factory, monkeypatch, tmp_path):
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    session_id = await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=RECENT,
+    )
+    monkeypatch.setattr(settings, "VOICE_STORE_AUDIO", True)
+
+    async with retention_factory() as session:
+        await store_audio_frame(
+            session, tenant_id=tenant_id, session_id=session_id, audio=b"abc", root=str(tmp_path)
+        )
+        await store_audio_frame(
+            session, tenant_id=tenant_id, session_id=session_id, audio=b"def", root=str(tmp_path)
+        )
+
+    data = (tmp_path / str(tenant_id) / f"{session_id}.pcm").read_bytes()
+    assert data == b"abcdef"
+    async with retention_factory() as session:
+        rows = (await session.execute(select(VoiceAudioArtifact))).scalars().all()
+        assert len(rows) == 1
+        assert rows[0].state == AudioArtifactState.READY
+
+
+@pytest.mark.asyncio
+async def test_advisory_lock_skip(retention_factory, monkeypatch):
+    @asynccontextmanager
+    async def _held(*_args, **_kwargs):
+        yield False
+
+    monkeypatch.setattr(retention_module, "_advisory_lock", _held)
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+    )
+    assert report.status == "skipped"
+    assert report.sessions_deleted == 0
+
+
+def test_artifact_path_cannot_escape_root(tmp_path):
+    with pytest.raises(ValueError):
+        artifact_path(str(tmp_path), "../escape.pcm")

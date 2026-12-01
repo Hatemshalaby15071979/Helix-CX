@@ -33,6 +33,7 @@ from app.core.security import TokenError, TokenType, decode_token
 from app.db import AsyncSessionLocal, get_session
 from app.models import Tenant, User
 from app.models.voice_session import VoiceSessionStatus
+from app.voice.audio_store import store_audio_frame
 from app.voice.orchestrator import handle_final_transcript
 from app.voice.providers import AudioFrame, VoiceError, build_stt_provider, build_tts_provider
 from app.voice.session import (
@@ -305,6 +306,13 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                 if len(frame_times) > 100:
                     await websocket.send_json({"type": "error", "code": "rate_limited"})
                     continue
+
+                await store_audio_frame(
+                    session,
+                    tenant_id=principal.tenant_id,
+                    session_id=row.id,
+                    audio=audio,
+                )
 
                 seq += 1
                 frame = AudioFrame(seq=seq, data=audio, timestamp_ms=int((now - started) * 1000))
