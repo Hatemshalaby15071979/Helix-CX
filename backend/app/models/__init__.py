@@ -11,10 +11,12 @@ from app.models.embedding_model import EmbeddingModel
 from app.models.interaction import Interaction
 from app.models.message import Message
 from app.models.resume_dispatch import DispatchStatus, ResumeDispatch
+from app.models.retention_run import RetentionRun, RetentionRunStatus, RetentionRunTenant
 from app.models.role import Permission, Role, UserRole, permission_roles_table
 from app.models.support_case import CasePriority, CaseStatus, SupportCase
 from app.models.tenant import Tenant
 from app.models.user import User
+from app.models.voice_audio_artifact import AudioArtifactState, VoiceAudioArtifact
 from app.models.voice_session import VoiceSession, VoiceSessionStatus, can_transition
 from app.models.voice_ticket import VoiceConnectionTicket
 
@@ -37,6 +39,9 @@ __all__ = [
     "Approval",
     "ResumeDispatch",
     "DispatchStatus",
+    "RetentionRun",
+    "RetentionRunStatus",
+    "RetentionRunTenant",
     "AuditEvent",
     "Interaction",
     "SupportCase",
@@ -45,5 +50,7 @@ __all__ = [
     "VoiceSession",
     "VoiceSessionStatus",
     "can_transition",
+    "VoiceAudioArtifact",
+    "AudioArtifactState",
     "VoiceConnectionTicket",
 ]

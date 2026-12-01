@@ -78,6 +78,8 @@ Thumbs.db
 
 # ---- Model / audio artifacts (never commit) ----
 models/
+# Application ORM models are source, not generated artifacts.
+!backend/app/models/
 audio/
 recordings/
 samples/
