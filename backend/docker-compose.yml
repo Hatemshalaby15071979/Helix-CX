@@ -75,8 +75,10 @@ services:
     networks:
       - ecc-network
     restart: unless-stopped
+    # Readiness gates dependents/rotation: an instance with a down dependency
+    # must not receive traffic. Process-level liveness is the image HEALTHCHECK.
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready')"]
       interval: 30s
       timeout: 10s
       retries: 3

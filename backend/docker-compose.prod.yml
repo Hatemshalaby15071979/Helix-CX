@@ -121,8 +121,10 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     networks: [ecc-network]
     restart: unless-stopped
+    # Readiness removes this instance from rotation when DB, Redis or a
+    # required provider is unavailable; the image HEALTHCHECK remains liveness.
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready')"]
       interval: 30s
       timeout: 10s
       retries: 3

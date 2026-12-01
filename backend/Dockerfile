@@ -55,8 +55,12 @@ USER appuser
 
 EXPOSE 8000
 
+# Image-level HEALTHCHECK is a LIVENESS signal: an orchestrator may restart a
+# container that fails it. Restarting cannot repair a DB/Redis/provider outage,
+# so probing readiness here would cause restart storms. Readiness is exposed
+# separately for load balancers to remove an instance from rotation.
 # Use the venv interpreter explicitly: HEALTHCHECK does not inherit PATH.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" || exit 1
+    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live')" || exit 1
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
