@@ -1,0 +1,27 @@
+# Dependency-audit exceptions consumed by security/check_audit_allowlist.py.
+# Every entry requires id, reason, owner and an ISO-8601 expiry date.
+# Expired entries fail CI even if the advisory is still present.
+vulnerabilities:
+  - id: PYSEC-2026-1325
+    aliases:
+      - GHSA-wj6h-64fc-37mp
+      - CVE-2024-23342
+    package: ecdsa
+    reason: >-
+      Transitive dependency of python-jose. The project uses HMAC (HS256/384/512)
+      only; ECDSA signing and ECDH are never reached. No upstream fix is planned.
+      Replacement of python-jose is pending design approval.
+    owner: security-team
+    expires: "2026-12-31"
+
+  - id: PYSEC-2026-4298
+    aliases:
+      - CVE-2026-85394
+      - GHSA-3qf3-8w2g-rqmx
+    package: python-jose
+    reason: >-
+      JWT decode pins algorithms to the configured HS* allowlist and requires
+      exp/iat/sub/jti/type, so the asymmetric-key HMAC confusion path is not
+      reachable. No upstream fix is published; replacement is pending design approval.
+    owner: security-team
+    expires: "2026-12-31"
