@@ -14,8 +14,12 @@
 #   * Redis reachable on the internal network; TLS + auth recommended.
 #   * HTTPS termination + reverse proxy in front (see docs/REVERSE_PROXY.md);
 #     external ports for db/redis/ollama are NOT exposed.
-#   * `alembic upgrade head` (Phase 3D.1A) before serving; verify RLS.
-#   * Run `alembic upgrade head` then app startup; production Settings validated.
+#   * Migrations are a SEPARATE deploy step. This profile does NOT run
+#     `alembic upgrade head` on startup. Run it with the migrator credential
+#     before bringing `api` up (see docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md
+#     section 4 and docs/DEPLOYMENT.md "Production migrations"). The runtime
+#     role cannot perform DDL.
+#   * Verify RLS after migrating; production Settings are validated at startup.
 # =============================================================
 
 name: arabic-ecc-prod
@@ -56,6 +60,10 @@ services:
       # Security — required, no usable default
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY - random >=32 chars, not a placeholder}
       THROTTLE_ACCOUNT_KEY_SECRET: ${THROTTLE_ACCOUNT_KEY_SECRET:?Set THROTTLE_ACCOUNT_KEY_SECRET - random >=32 chars}
+      # Tenant-authentication HMAC key: hex-encoded, >=32 bytes. Must match the
+      # secret provisioned by the P4 tenant-identity migration. Generate with:
+      #   openssl rand -hex 32
+      TENANT_CONTEXT_HMAC_SECRET: ${TENANT_CONTEXT_HMAC_SECRET:?Set TENANT_CONTEXT_HMAC_SECRET - openssl rand -hex 32}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
@@ -65,20 +73,40 @@ services:
       # General API rate limiting (Redis-backed; separate from login throttle)
       API_RATE_LIMIT_ENABLED: "true"
       API_RATE_LIMIT_FAILURE_POLICY: fail_closed
-      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
-      # CORS — explicit trusted origins; '*' rejected; no invented domains
-      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?Set BACKEND_CORS_ORIGINS - comma-separated https origins, not *}
-      # LLM
+      # Trusted proxy IPs/CIDRs — JSON array (pydantic-settings parses list
+      # fields as JSON, not comma-separated). Empty array disables header trust.
+      # Example: ["10.0.0.0/8","192.168.0.0/16"]
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-[]}
+      # CORS — explicit trusted origins; '*' rejected; no invented domains.
+      # JSON array of https origins (pydantic-settings parses list fields as JSON).
+      # Example: ["https://app.example.com"]
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?Set BACKEND_CORS_ORIGINS - JSON array of https origins, e.g. ["https://app.example.com"]}
+      # LLM — CHAT_MODEL is the name the app actually reads (config.py); it must
+      # be pre-pulled on the provider (see docs/DEPLOYMENT.md).
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3.5:9b-heretic}
+      CHAT_PROBE_ON_STARTUP: ${CHAT_PROBE_ON_STARTUP:-true}
       # Embeddings
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+      EMBEDDING_PROBE_ON_STARTUP: ${EMBEDDING_PROBE_ON_STARTUP:-true}
       # Environment — production; NOT silently development; DEBUG false
       ENVIRONMENT: production
       DEBUG: "false"
-      # Observability (optional; no telemetry in app yet — Phase 3F)
-      # OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      # Observability (optional). config.py DOES read OTLP_ENDPOINT and the OTEL_*
+      # settings; tracing is only active when OTEL_ENABLED=true.
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      # Voice (Phase 5) — disabled by default. Enabling VOICE_ENABLED=true
+      # requires HTTPS provider URLs, a data region and a retention policy
+      # (enforced by production startup validation).
+      VOICE_ENABLED: ${VOICE_ENABLED:-false}
+      VOICE_STT_PROVIDER: ${VOICE_STT_PROVIDER:-disabled}
+      VOICE_TTS_PROVIDER: ${VOICE_TTS_PROVIDER:-disabled}
+      VOICE_STT_URL: ${VOICE_STT_URL:-}
+      VOICE_TTS_URL: ${VOICE_TTS_URL:-}
+      VOICE_DATA_REGION: ${VOICE_DATA_REGION:-}
+      VOICE_PROVIDER_RETENTION_POLICY: ${VOICE_PROVIDER_RETENTION_POLICY:-}
       # Request size
       MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-11534336}
     # Bind API to loopback; expose to traffic ONLY via reverse proxy.

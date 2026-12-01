@@ -1,0 +1,148 @@
+"""Regression tests: the production templates must describe a loadable Settings.
+
+G2: ``docker-compose.prod.yml`` and the two ``.env.example`` files previously
+omitted ``TENANT_CONTEXT_HMAC_SECRET`` and shipped the ``list[str]`` settings
+(``TRUSTED_PROXY_IPS``, ``BACKEND_CORS_ORIGINS``) in a format pydantic-settings
+cannot parse, so a production boot failed before any guardrail ran.
+
+These tests are intentionally **not skippable**: they only read files and build
+an env dict, so they run in every CI pytest invocation.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+
+BACKEND = Path(__file__).resolve().parent.parent
+ROOT = BACKEND.parent
+COMPOSE = BACKEND / "docker-compose.prod.yml"
+ROOT_ENV = ROOT / ".env.example"
+BACKEND_ENV = BACKEND / ".env.example"
+
+# Fields the production guardrail refuses to start without, or that the
+# startup probes need. Every one must appear in at least one template.
+REQUIRED_IN_TEMPLATES = {
+    # prod-guarded
+    "DATABASE_URL",
+    "REDIS_URL",
+    "SECRET_KEY",
+    "BACKEND_CORS_ORIGINS",
+    "DEBUG",
+    "THROTTLE_ACCOUNT_KEY_SECRET",
+    "TENANT_CONTEXT_HMAC_SECRET",
+    "THROTTLE_REDIS_FAILURE_POLICY",
+    "VOICE_ENABLED",
+    "VOICE_STT_PROVIDER",
+    "VOICE_TTS_PROVIDER",
+    "VOICE_STT_URL",
+    "VOICE_TTS_URL",
+    "VOICE_DATA_REGION",
+    "VOICE_PROVIDER_RETENTION_POLICY",
+    # startup probes
+    "OLLAMA_BASE_URL",
+    "EMBEDDING_MODEL",
+    "EMBEDDING_DIMENSIONS",
+    "CHAT_MODEL",
+    "CHAT_PROBE_ON_STARTUP",
+    "EMBEDDING_PROBE_ON_STARTUP",
+}
+
+# A deployer must supply these; the templates only carry placeholders or blanks.
+DEPLOYER_SUPPLIED = {
+    "SECRET_KEY": "s" * 48,
+    "THROTTLE_ACCOUNT_KEY_SECRET": "t" * 48,
+    "TENANT_CONTEXT_HMAC_SECRET": "ab" * 32,  # 64 hex chars == 32 bytes
+    "DATABASE_URL": "postgresql+asyncpg://app:pw@db:5432/app",
+    "REDIS_URL": "redis://redis:6379/0",
+}
+
+
+def _parse_env_file(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", key):
+            continue
+        values[key] = value.split(" #", 1)[0].strip()
+    return values
+
+
+def _parse_compose_env(path: Path) -> dict[str, str]:
+    """Return only values Compose resolves itself (literals and ``:-`` defaults).
+
+    ``${VAR:?msg}`` is a *required* variable the deployer must supply; it is
+    deliberately not resolved here so the env-file value can stand in.
+    """
+    values: dict[str, str] = {}
+    text = path.read_text(encoding="utf-8")
+    for match in re.finditer(r"^\s{6}([A-Z][A-Z0-9_]*):\s*(.+)$", text, re.MULTILINE):
+        key, raw = match.group(1), match.group(2).strip()
+        interp = re.fullmatch(r"\$\{([A-Z0-9_]+)(?:(:[-?])(.*))?\}", raw)
+        if not interp:
+            values[key] = raw.strip('"')
+            continue
+        operator, default = interp.group(2), interp.group(3)
+        if operator == ":-":
+            values[key] = default
+    return values
+
+
+def _template_values() -> dict[str, str]:
+    values: dict[str, str] = {}
+    values.update(_parse_env_file(ROOT_ENV))
+    values.update(_parse_env_file(BACKEND_ENV))
+    values.update(_parse_compose_env(COMPOSE))
+    return values
+
+
+def _clear_settings_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field, raising=False)
+
+
+def test_templates_cover_every_required_setting() -> None:
+    missing = sorted(REQUIRED_IN_TEMPLATES - set(_template_values()))
+    assert not missing, f"production templates omit required settings: {missing}"
+
+
+def test_production_settings_load_from_template_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    values = _template_values()
+    _clear_settings_env(monkeypatch)
+    for key, value in values.items():
+        monkeypatch.setenv(key, DEPLOYER_SUPPLIED.get(key, value))
+    monkeypatch.setenv("ENVIRONMENT", "production")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.ENVIRONMENT == "production"
+    assert settings.DEBUG is False
+    assert settings.TENANT_CONTEXT_HMAC_SECRET == DEPLOYER_SUPPLIED["TENANT_CONTEXT_HMAC_SECRET"]
+    assert settings.TRUSTED_PROXY_IPS == []
+    assert settings.BACKEND_CORS_ORIGINS
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["TENANT_CONTEXT_HMAC_SECRET", "SECRET_KEY", "THROTTLE_ACCOUNT_KEY_SECRET", "DATABASE_URL"],
+)
+def test_missing_mandatory_variable_fails(monkeypatch: pytest.MonkeyPatch, missing: str) -> None:
+    values = _template_values()
+    _clear_settings_env(monkeypatch)
+    for key, value in values.items():
+        if key == missing:
+            continue
+        monkeypatch.setenv(key, DEPLOYER_SUPPLIED.get(key, value))
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv(missing, raising=False)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

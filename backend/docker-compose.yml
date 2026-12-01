@@ -52,16 +52,18 @@ services:
       THROTTLE_ACCOUNT_KEY_SECRET: ${THROTTLE_ACCOUNT_KEY_SECRET:-}
       # Ollama LLM
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+      # CHAT_MODEL is the name the app reads (config.py); pre-pull it on the provider.
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3.5:9b-heretic}
       # Environment
       # Embeddings
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
-      # CORS explicit allowlist (comma-separated); no '*'
-      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost,http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:8000}
+      # CORS explicit allowlist — JSON array (pydantic-settings parses lists as JSON); no '*'
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost","http://localhost:3000","http://127.0.0.1:3000","http://127.0.0.1:8000"]}
       # Redis login throttling
       THROTTLE_REDIS_FAILURE_POLICY: ${THROTTLE_REDIS_FAILURE_POLICY:-fail_closed}
-      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      # Trusted proxy IPs — JSON array; empty disables header trust
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-[]}
       # Environment
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
