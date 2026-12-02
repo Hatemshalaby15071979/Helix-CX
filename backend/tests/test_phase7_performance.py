@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import statistics
 import time
 from pathlib import Path
@@ -134,6 +135,11 @@ def test_performance_baseline(env):
         "note": "Baseline only; no production SLO asserted.",
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    # The baseline is committed evidence (Phase 7): rewrite it only on an
+    # explicit operator request, never as a side effect of running the suite.
+    if os.environ.get("UPDATE_PERF_BASELINE") == "1":
+        OUT.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    else:
+        assert OUT.exists(), "baseline artifact missing; run with UPDATE_PERF_BASELINE=1"
     assert all(sample for sample in samples.values())
     print(json.dumps(report["measurements"], indent=2))
