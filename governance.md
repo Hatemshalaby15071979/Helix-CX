@@ -2,10 +2,14 @@
 
 ## Product Identity
 
-- **Product:** Arabic Enterprise Contact Centre AI Platform (AICCP)
-- **Version:** v0.1.0
-- **Repository:** Hatemshalaby15071979/arabic-enterprise-contact-centre-ai
+- **Product:** Helix-CX — Arabic Enterprise Contact Centre AI Platform
+- **Version:** v0.1.0 (engineering acceptance; production deployment is NO-GO)
+- **Repository:** Hatemshalaby15071979/Helix-CX
 - **License:** MIT
+
+See the root [`README.md`](README.md) for the product overview and current
+status, and [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
+for the external gates that block deployment.
 
 ## Scope
 
@@ -32,55 +36,51 @@ All 19 rules apply, including:
 ## Technical Architecture
 
 ### Backend Stack
-- Python 3.12+
+- Python 3.11+ (development venv 3.14; container base 3.11)
 - FastAPI (async web framework)
-- Pydantic (data validation)
+- Pydantic 2 (data validation)
 - SQLAlchemy 2.0 (ORM)
 - Alembic (migrations)
-- PostgreSQL 15+ with pgvector
-- Redis (caching, celery)
-- Celery (background tasks)
-- LangGraph (agent orchestration)
-- Ollama (local LLM provider)
+- PostgreSQL 16 with pgvector
+- Redis (throttling and distributed state)
+- LangGraph (agent orchestration and durable checkpoints)
+- Ollama-compatible endpoint (local LLM/embedding provider by default)
 
 ### Frontend Stack
-- TypeScript 5.x
-- React 18.x
-- Vite 5.x (build tool)
-- Tailwind CSS (styling)
-- React Query (data fetching)
-- Recharts (dashboards)
-- React Router
+- Jinja2 server-rendered templates
+- HTMX for partial updates
+- Hand-written CSS with RTL/LTR support
+- No separate JavaScript build step or SPA framework
 
 ### AI Architecture
 - Provider-independent adapter pattern
-- Ollama default (local inference)
+- Ollama-compatible endpoint by default
 - Optional OpenAI-compatible endpoint
-- Arabic-specific embeddings (all-MiniLM-L6-v2-ar or similar)
-- LangChain for RAG chains
-- pgvector for vector storage
+- Multilingual embeddings stored in pgvector (`EMBEDDING_DIMENSIONS` must match the schema)
+- LangGraph supervisor with bounded knowledge, CRM, support and escalation specialists
+- Citation, answerability and output guards around model output
 
 ### DevOps Stack
 - Docker (containerization)
-- Docker Compose (development)
-- Helm (Kubernetes charts)
-- GitHub Actions (CI/CD)
+- Docker Compose (development and non-production smoke)
+- GitHub Actions (CI)
 - OpenTelemetry (tracing)
-- Prometheus + Grafana (metrics)
+- Prometheus + Grafana (metrics and dashboard definitions)
 
 ## Security Model
 
 ### Authentication
-- JWT tokens with secure cookies
-- Password hashing with bcrypt/argon2
-- Session management with Redis
-- MFA planned (v0.2.0)
+- JWT access tokens with secure cookies
+- Password hashing with bcrypt
+- Redis-backed login throttling and account lockout
+- MFA is **not implemented** and is not claimed
 
 ### Authorization
 - Role-Based Access Control (RBAC)
 - 8 predefined roles with granular permissions
 - Tenant-scoped data access
-- PostgreSQL Row-Level Security where applicable
+- PostgreSQL Row-Level Security on tenant tables, verified by an HMAC-signed tenant context
+  and a runtime role that is `NOSUPERUSER` / `NOBYPASSRLS`
 
 ### AI Safety
 - No unlimited tool use from LLM

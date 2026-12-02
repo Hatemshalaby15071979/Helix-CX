@@ -1,0 +1,104 @@
+# Helix-CX documentation index
+
+This index points at every document under `docs/`. The product overview and
+current status are in the root [`README.md`](../README.md).
+
+Two rules matter when reading these files:
+
+- **Phase reports are dated evidence, not a live dashboard.** A completion
+  report describes the state at the commit and date it names. Do not read an
+  old green result as the current one.
+- **Only the governance package and the closure log state current release
+  status.** Those are `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` and
+  `closure/evidence.md`. The decision there is currently **NO-GO for
+  production**, pending external gates.
+
+## Start here
+
+| Document | What it is |
+|---|---|
+| [`../README.md`](../README.md) | Product overview, quick start, honest status |
+| [`../00_CONSTITUTION.md`](../00_CONSTITUTION.md) | The rules this repository is held to |
+| [`../governance.md`](../governance.md) | Scope, stack and governance invariants |
+| [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Current release status, external gates, empty approval register |
+| [`closure/evidence.md`](closure/evidence.md) | Append-only, dated closure evidence with commands and results |
+| [`PHASE_8_OPERATIONS_RUNBOOK.md`](PHASE_8_OPERATIONS_RUNBOOK.md) | Operator procedures: config, migrations, retention, rotation, rollback |
+| [`SECURITY_HARDENING.md`](SECURITY_HARDENING.md) | Security controls and their evidence |
+
+## Architecture
+
+| Document | What it covers |
+|---|---|
+| [`PHASE_4_AGENT_ARCHITECTURE.md`](PHASE_4_AGENT_ARCHITECTURE.md) | Original agent architecture |
+| [`PHASE_4_3_AGENT_ARCHITECTURE.md`](PHASE_4_3_AGENT_ARCHITECTURE.md) | Multi-agent supervisor and specialist design |
+| [`PHASE_4_4_COORDINATION_ARCHITECTURE.md`](PHASE_4_4_COORDINATION_ARCHITECTURE.md) | Inter-agent coordination |
+| [`PHASE_4_4_EVALUATION_METHODOLOGY.md`](PHASE_4_4_EVALUATION_METHODOLOGY.md) | Coordination evaluation method |
+| [`PHASE_4_5_EVALUATION_METHODOLOGY.md`](PHASE_4_5_EVALUATION_METHODOLOGY.md) | Later evaluation methodology |
+| [`PHASE_4_2_TENANT_IDENTITY_ADR.md`](PHASE_4_2_TENANT_IDENTITY_ADR.md) | Decision record for tenant identity and HMAC context |
+| [`PHASE_5_VOICE_ARCHITECTURE.md`](PHASE_5_VOICE_ARCHITECTURE.md) | Voice session, ticket and provider design |
+| [`PHASE_6_FRONTEND_ARCHITECTURE.md`](PHASE_6_FRONTEND_ARCHITECTURE.md) | Jinja2/HTMX frontend and accessibility design |
+
+## Operations, deployment and security
+
+| Document | What it covers |
+|---|---|
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | Deployment architecture and preflight |
+| [`PHASE_9_DEPLOYMENT_PREFLIGHT.md`](PHASE_9_DEPLOYMENT_PREFLIGHT.md) | Preflight checks and expected values |
+| [`PHASE_11_RELEASE_PACKAGE.md`](PHASE_11_RELEASE_PACKAGE.md) | Reproducible release package and configuration inventory |
+| [`PHASE_11_CONTROLLED_RELEASE_HANDOFF.md`](PHASE_11_CONTROLLED_RELEASE_HANDOFF.md) | Controlled handoff and residual risks |
+| [`PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md`](PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md) | Production rollout procedure |
+| [`OPERATIONAL_READINESS.md`](OPERATIONAL_READINESS.md) | Operational readiness checklist |
+| [`OBSERVABILITY.md`](OBSERVABILITY.md) | Metrics, traces, health probes and alerts |
+| [`REVERSE_PROXY.md`](REVERSE_PROXY.md) | TLS, proxy headers and WebSocket forwarding |
+| [`POSTGRESQL_ROLLBACK_RUNBOOK.md`](POSTGRESQL_ROLLBACK_RUNBOOK.md) | PostgreSQL rollback procedure |
+| [`RLS_ROLLBACK.md`](RLS_ROLLBACK.md) | Row-level-security rollback procedure |
+| [`CREDENTIAL_HYGIENE.md`](CREDENTIAL_HYGIENE.md) | Secret handling and rotation rules |
+| [`CDN_SUPPLY_CHAIN.md`](CDN_SUPPLY_CHAIN.md) | Frontend dependency and supply-chain controls |
+| [`CSP_HTMX_BROWSER_TEST.md`](CSP_HTMX_BROWSER_TEST.md) | Real-browser CSP/HTMX test evidence |
+| [`CSP_NONCE_BROWSER_TEST.md`](CSP_NONCE_BROWSER_TEST.md) | CSP nonce browser evidence |
+
+## Acceptance and qualification
+
+| Document | What it records |
+|---|---|
+| [`PHASE_7_ACCEPTANCE_REPORT.md`](PHASE_7_ACCEPTANCE_REPORT.md) | Browser, security and performance acceptance baseline |
+| [`PHASE_9_RELEASE_QUALIFICATION_REPORT.md`](PHASE_9_RELEASE_QUALIFICATION_REPORT.md) | Provider and infrastructure qualification |
+| [`PHASE_10_RELEASE_QUALIFICATION_REPORT.md`](PHASE_10_RELEASE_QUALIFICATION_REPORT.md) | Regression, RLS grants and release qualification |
+| [`PHASE_10_ACCESSIBILITY_ACCEPTANCE.md`](PHASE_10_ACCESSIBILITY_ACCEPTANCE.md) | Automated accessibility acceptance and its limits |
+| [`PHASE_8_ACCESSIBILITY_FINDINGS.md`](PHASE_8_ACCESSIBILITY_FINDINGS.md) | Accessibility findings |
+| [`PHASE_9_SCREEN_READER_CHECKLIST.md`](PHASE_9_SCREEN_READER_CHECKLIST.md) | The 18-workflow human screen-reader gate (not yet executed) |
+| [`PHASE_12_EXTERNAL_ACCEPTANCE_REPORT.md`](PHASE_12_EXTERNAL_ACCEPTANCE_REPORT.md) | Feasible external acceptance and isolated restore rehearsal |
+| [`BASELINE_AUDIT.md`](BASELINE_AUDIT.md) | Early baseline audit |
+
+## Phase completion history
+
+These are historical records. They are linked for traceability and have not
+been rewritten.
+
+- Phase 4.2: [1](PHASE_4_2_1_REMEDIATION_REPORT.md),
+  [2 completion](PHASE_4_2_2_COMPLETION_REPORT.md),
+  [2 final closure](PHASE_4_2_2_FINAL_CLOSURE_REPORT.md),
+  [3 completion](PHASE_4_2_3_COMPLETION_REPORT.md),
+  [3 final acceptance](PHASE_4_2_3_FINAL_ACCEPTANCE_REPORT.md),
+  [4](PHASE_4_2_4_ACCEPTANCE_REPORT.md),
+  [5](PHASE_4_2_5_FINAL_ACCEPTANCE_REPORT.md),
+  [6](PHASE_4_2_6_FINAL_ACCEPTANCE_REPORT.md),
+  [7](PHASE_4_2_7_COMPLETION_REPORT.md),
+  [8](PHASE_4_2_8_FINAL_ACCEPTANCE_REPORT.md),
+  [9](PHASE_4_2_9_COMPLETION_REPORT.md),
+  [10](PHASE_4_2_10_COMPLETION_REPORT.md)
+- Phase 4.3: [completion](PHASE_4_3_COMPLETION_REPORT.md)
+- Phase 4.4: [completion](PHASE_4_4_COMPLETION_REPORT.md)
+- Phase 4.5: [completion](PHASE_4_5_COMPLETION_REPORT.md)
+- Phase 5: [completion](PHASE_5_COMPLETION_REPORT.md)
+- Phase 6: [frontend completion](PHASE_6_FRONTEND_COMPLETION_REPORT.md)
+- Phase 8: [execution plan](PHASE_8_EXECUTION_PLAN.md),
+  [operational readiness report](PHASE_8_OPERATIONAL_READINESS_REPORT.md)
+
+## Repository-level records
+
+- [`../agents.md`](../agents.md) — build ledger and activity log
+- [`../BUILD_LEDGER.md`](../BUILD_LEDGER.md) — detailed build entries
+- [`../IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md) — implementation status by phase
+- [`../plan.md`](../plan.md) — original implementation plan
+- [`../backend/REPO_STRUCTURE.md`](../backend/REPO_STRUCTURE.md) — file and data-model reference

@@ -2,9 +2,15 @@
 ## Arabic Enterprise Contact Centre AI Platform (Helix-CX) - Source of Truth
 
 **Generated:** 2026-11-27  
-**Status:** Production-ready Backend | HTMX Frontend Complete  
+**Status:** Engineering acceptance green (2026-12-02) | HTMX Frontend Complete | **Production deployment: NO-GO**  
 **Python Version:** 3.11+ | **FastAPI Version:** 0.110+  
-**Database:** PostgreSQL 15+ with pgvector extension
+**Database:** PostgreSQL 16+ with pgvector extension
+
+> The product overview, honest status and external release gates live in the
+> root [`README.md`](../README.md) and
+> [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](../docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
+> This file is the detailed file and data-model reference; its structure chart
+> predates later phases where the revision note at the bottom says so.
 
 ---
 
@@ -19,7 +25,7 @@ Helix-CX is a modern contact centre AI platform designed for Arabic language ent
 ```
 backend/
 ├── 📋 Root Configuration Files
-│   ├── README.md                    # Project overview & quick start
+│   ├── README.md                    # Backend notes (project overview: ../README.md)
 │   ├── REPO_STRUCTURE.md            # THIS FILE - Complete structure reference
 │   ├── .env.example                 # Environment variables template
 │   ├── alembic/                     # Database migrations
@@ -645,7 +651,7 @@ alembic downgrade -1
 alembic current
 
 # Reset database (development only)
-alembic upgrade downgrade
+alembic downgrade base
 alembic upgrade head
 ```
 
@@ -655,7 +661,7 @@ alembic upgrade head
 
 **Author:** Hatem Shalaby  
 **Repository:** https://github.com/Hatemshalaby15071979/Helix-CX  
-**Documentation:** README.md | API Docs: http://localhost:8000/docs
+**Documentation:** [`../README.md`](../README.md) (project overview) | [`../docs/README.md`](../docs/README.md) (document index) | API Docs: http://localhost:8000/docs
 
 ---
 
