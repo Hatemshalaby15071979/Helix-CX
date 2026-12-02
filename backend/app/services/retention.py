@@ -445,8 +445,7 @@ async def run_retention(
         return RetentionReport(status="disabled", retention_days=0)
     if days < 1:
         raise ValueError(
-            f"retention days must be >=1, got {days}; or 0 with a non-empty "
-            "RETENTION_WAIVER_REASON"
+            f"retention days must be >=1, got {days}; or 0 with a non-empty RETENTION_WAIVER_REASON"
         )
 
     root = audio_root if audio_root is not None else (settings.VOICE_AUDIO_STORAGE_DIR or None)
