@@ -73,6 +73,11 @@ asyncio.run(main(sys.argv[1], sys.argv[2]))
 def live_server():
     tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
     tmp.close()
+    # Never hard-code a machine-specific /tmp path: CI runs on a clean host
+    # that has no /tmp/opencode directory.
+    log_fd, log_name = tempfile.mkstemp(prefix="helix-uvicorn-browser-", suffix=".log")
+    os.close(log_fd)
+    log_path = Path(log_name)
     db_url = "sqlite+aiosqlite:///" + tmp.name.replace(" ", "%20")
     env = os.environ.copy()
     env["DATABASE_URL"] = db_url
@@ -146,7 +151,7 @@ def live_server():
         cwd=str(ROOT),
         env=env,
         stdout=subprocess.DEVNULL,
-        stderr=open("/tmp/opencode/uvicorn_browser.log", "w"),
+        stderr=open(log_path, "w"),
     )
     print("BASE_PORT", base)
     deadline = time.time() + 90
@@ -165,7 +170,7 @@ def live_server():
     if not ready:
         print("SEED_RC", seed.returncode, seed.stderr[-800:])
         print("SERVER_STILL_ALIVE", proc.poll())
-        print("UVICORN_LOG", open("/tmp/opencode/uvicorn_browser.log").read()[-1500:])
+        print("UVICORN_LOG", log_path.read_text(encoding="utf-8", errors="replace")[-1500:])
     assert ready, "uvicorn did not become ready"
     yield base
     proc.terminate()
@@ -180,6 +185,10 @@ def live_server():
         proc.kill()
     try:
         os.unlink(tmp.name)
+    except OSError:
+        pass
+    try:
+        log_path.unlink()
     except OSError:
         pass
 
