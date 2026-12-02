@@ -499,3 +499,18 @@ Retention now requires **retention days >= 1, or 0 with a non-empty RETENTION_WA
 ### R1-D follow-up: CI interaction note (2026-12-02)
 
 CI on `a0518b3`: **1025 passed, 11 skipped, 1 error**. The single error is `tests/test_voice_api.py::test_create_session_unauthenticated` (setup), caused by asyncpg `Task got Future attached to a different loop` during SQLAlchemy pool teardown — a pool/event-loop ordering artifact, not an assertion failure; the test passes in isolation (1 passed) and in prior full runs. **This is the R1-E target**: make test DB setup isolated/idempotent; do not skip. NOT claimed as a regression from R1-D; recorded honestly.
+
+### R1-E CI RLS coverage + isolated/idempotent test DB (2026-12-02)
+
+**Voice tables added to RLS checks** in `tests/test_rls_integration.py::test_tenant_isolation_policy_exists_on_all_tenant_tables`: `voice_sessions`, `voice_connection_tickets`, `voice_audio_artifacts`, `retention_run_tenants`. Confirmed live on fresh DB `aiccp_verify`: all `relrowsecurity=t`, `relforcerowsecurity=t`. **Not skippable in CI** (real PG service; no `pytest.skip` for these).
+
+**Cross-tenant retention proof**: `tests/test_retention.py::test_tenant_a_cannot_delete_tenant_b_rows` — on real PostgreSQL, run under `helix_runtime_test` (NOSUPERUSER, NOBYPASSRLS), a `DELETE FROM voice_sessions` in **tenant A's** `app.tenant_context` does not affect **tenant B's** row; verified in B's context. (retention itself still runs per-tenant via `app.retention_tenant_ids()`.) `pytest tests/test_retention.py tests/test_rls_integration.py` → 41 passed.
+
+**Isolated + idempotent DB setup** (Rule 7, no skipping):
+- `tenant_a` / `tenant_b` fixtures now create tenants with `ON CONFLICT DO NOTHING` + satisfy `NOT NULL` (`settings`, `created_at`, `updated_at`) and a **unique domain**, instead of returning fallback UUIDs.
+- `helix_session` teardown: `rollback()` then `RESET ROLE`, guarded, so an aborted transaction can't break teardown.
+- My earlier `RESET ROLE` on pooled connections in the R1-A probe test retained.
+- Cross-tenant test builds its **own** real-PG engine, `RESET ROLE` first, grants as `postgres` before `SET ROLE helix_runtime_test`, runs as non-superuser.
+- **Local shared-DB flakiness fixed**: `test_rls_integration.py` run 3x back-to-back on the *same* DB → **21 passed** every time (was 4 failed + 2 errors when a DB was reused; plus `pg_session` `SET ROLE` leakage, aborted-txn teardown, missing tenants). Not by skipping.
+
+**Separately recorded**: CI `a0518b3` had `1025 passed, 11 skipped, 1 error` where `test_voice_api.py::test_create_session_unauthenticated` hit asyncpg `Task got Future attached to a different loop` at pool teardown; passed in isolation and in the fresh-DB full run. Commit `e79e2bd`. R1-E. **MAX_TEST_SKIPS not increased; no new skips** (one conditional `pytest.skip` on SQLite for the new real-PG test; CI runs it on PG so it is not skipped there). NOT VERIFIED in production.
