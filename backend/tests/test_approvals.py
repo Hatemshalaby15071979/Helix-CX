@@ -511,4 +511,7 @@ class TestUpdateAndAudit:
         executed = next(e for e in events if e.action == "approval.executed")
         assert executed.details["fingerprint"] == approval.action_fingerprint
         assert executed.details["approver_id"] == str(approver.user_id)
-        assert executed.details["after"]["case_id"]
+        # G18: audit details no longer duplicate tool state; the authoritative
+        # before/after copy stays on the approval row.
+        await db_session.refresh(approval)
+        assert approval.after_state["case_id"]

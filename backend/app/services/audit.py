@@ -12,6 +12,47 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_event import AuditEvent, AuditEventSeverity, AuditEventType
 
+# G18: audit details are for accountability, not content. These keys may hold
+# raw message/transcript/audio text, tool payloads or credentials, so they are
+# removed at any depth before the row is written. Callers keep the authoritative
+# copy on their own row (e.g. Approval.before_state); audit keeps ids/counts.
+_REDACTED_DETAIL_KEYS = frozenset(
+    {
+        "access_token",
+        "after",
+        "api_key",
+        "argument",
+        "arguments",
+        "audio",
+        "authorization",
+        "before",
+        "content",
+        "error",
+        "excerpt",
+        "message",
+        "password",
+        "password_hash",
+        "refresh_token",
+        "secret",
+        "text",
+        "token",
+        "transcript",
+    }
+)
+
+
+def _sanitize_details(value: Any) -> Any:
+    """Recursively drop content-bearing keys from an audit details payload."""
+    if isinstance(value, dict):
+        return {
+            key: _sanitize_details(item)
+            for key, item in value.items()
+            if str(key).lower() not in _REDACTED_DETAIL_KEYS
+        }
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_details(item) for item in value]
+    return value
+
 
 async def record_event(
     session: AsyncSession,
@@ -38,7 +79,7 @@ async def record_event(
         resource_type=resource_type,
         resource_id=str(resource_id) if resource_id is not None else None,
         description=description,
-        details=details or {},
+        details=_sanitize_details(details or {}),
         category=category,
         severity=severity,
         ip_address=ip_address,
