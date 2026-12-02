@@ -91,7 +91,8 @@ async def tenant_a(pg_engine) -> str:
         created = uuid.uuid4()
         await session.execute(
             text(
-                "INSERT INTO tenants (id, name, domain, is_active, settings, created_at, updated_at) "
+                "INSERT INTO tenants "
+                "(id, name, domain, is_active, settings, created_at, updated_at) "
                 "VALUES (:id, 'rls-test-a', 'rls-test-a.example', true, '{}'::jsonb, now(), now()) "
                 "ON CONFLICT DO NOTHING"
             ),
@@ -114,7 +115,8 @@ async def tenant_b(pg_engine) -> str:
         created = uuid.uuid4()
         await session.execute(
             text(
-                "INSERT INTO tenants (id, name, domain, is_active, settings, created_at, updated_at) "
+                "INSERT INTO tenants "
+                "(id, name, domain, is_active, settings, created_at, updated_at) "
                 "VALUES (:id, 'rls-test-b', 'rls-test-b.example', true, '{}'::jsonb, now(), now()) "
                 "ON CONFLICT DO NOTHING"
             ),
