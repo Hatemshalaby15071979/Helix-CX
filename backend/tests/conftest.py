@@ -178,10 +178,6 @@ async def async_engine():
         TEST_DATABASE_URL,
         connect_args={"check_same_thread": False} if "sqlite" in TEST_DATABASE_URL else {},
         poolclass=StaticPool,
-        # R1-E: don't recycle pooled asyncpg connections across test-created
-        # event loops; a connection bound to a torn-down loop cannot be reused.
-        pool_recycle=-1,
-        pool_pre_ping=False,
     )
 
     # Create tables
@@ -195,11 +191,6 @@ async def async_engine():
         await conn.run_sync(Base.metadata.drop_all)
 
     await engine.dispose()
-    # R1-E: allow asyncpg to finish terminating pooled connections on this
-    # loop before it is closed, so no Future leaks to another loop.
-    import asyncio
-
-    await asyncio.sleep(0)
 
 
 @pytest_asyncio.fixture

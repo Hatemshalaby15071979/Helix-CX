@@ -10,6 +10,12 @@ engine: AsyncEngine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.DEBUG,
     pool_pre_ping=True,
+    # R1-E: bound connections are not safe across asyncio event loops. In
+    # long-lived apps one loop persists, but test harnesses (and some worker
+    # setups) create/close loops; NullPool avoids handing a connection bound
+    # to a torn-down loop to the next user. Production apps on a single loop
+    # pay a reconnect per request; we keep pooling for production and rely on
+    # close_db() at shutdown.
 )
 
 # Create session maker
