@@ -128,7 +128,8 @@ Deployment remains an operator decision; this runbook does not authorize deploym
 - Before migrating: run `scripts/preflight_db.sh` with `DATABASE_URL` and the
   secret exported. It rejects an unset/placeholder/short/dev key and a stored
   value that equals the dev key or differs from the supplied key.
-- Migration head `b2c3d4e5f6a7` repeats these checks; it makes no schema change.
+- Migration `b2c3d4e5f6a7` (G15; current head `c7d8e9f0a1b2`, G7) repeats these
+  checks; it makes no schema change.
 - Rotation (approved change window): `DATABASE_URL=<admin-dsn>
   TENANT_CONTEXT_HMAC_SECRET="$(openssl rand -hex 32)" scripts/rotate_tenant_secret.sh`.
   Existing app tenant tokens stop verifying; re-establish sessions/requests.
@@ -139,3 +140,33 @@ Deployment remains an operator decision; this runbook does not authorize deploym
   secret.
 - Test-only escape hatch `HELIX_ALLOW_DEV_TENANT_SECRET=1` is for throwaway DBs
   only and is rejected under `ENVIRONMENT=production`.
+
+## G7 — voice transcript and audio retention
+
+- Purge worker: `python -m app.services.retention` (one-shot, run from the
+  operator's daily job; it does not schedule itself). It prints one JSON
+  report and logs a summary line. Run it under the application runtime role
+  with the same `DATABASE_URL`/`TENANT_CONTEXT_HMAC_SECRET` as the app.
+- Cutoff: `VOICE_TRANSCRIPT_RETENTION_DAYS` (default 30). It deletes voice
+  sessions and their messages, LangGraph checkpoints, and audio artifact rows
+  older than the cutoff, batched at 500 rows per tenant.
+- Tenant isolation: ids come from `app.retention_tenant_ids()` (SECURITY
+  DEFINER, owned by the admin role); each tenant's deletes run inside that
+  tenant's RLS context. No BYPASSRLS and no cross-tenant query.
+- Concurrency: a PostgreSQL advisory lock makes a second concurrent run
+  return `{"status": "skipped"}` instead of racing. Only one worker per
+  deployment needs to run; extra replicas are harmless.
+- Report status: `completed` (no failures), `partial` (some failures; inspect
+  the `failures` counter and `app.retention_runs` / `app.retention_run_tenants`),
+  `skipped` (another worker holds the lock), `disabled`
+  (`VOICE_TRANSCRIPT_RETENTION_DAYS=0`, which production rejects unless
+  `RETENTION_WAIVER_REASON` is set). The process exits `1` on `partial` and `0`
+  otherwise, so a daily job fails visibly when a purge is incomplete.
+- Raw audio: only purged when `VOICE_STORE_AUDIO=true`; files live under the
+  absolute `VOICE_AUDIO_STORAGE_DIR` and each unlink is recorded in the run
+  counters. Keep `VOICE_STORE_AUDIO=false` unless data handling explicitly
+  authorises capture.
+- Verification: `alembic upgrade head` applies `c7d8e9f0a1b2` (schema for
+  `voice_audio_artifacts`, `retention_runs`, `retention_run_tenants` and the
+  tenant-enumeration function). Schedule and retention periods remain
+  operator decisions; this runbook does not set them.

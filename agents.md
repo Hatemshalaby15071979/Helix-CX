@@ -232,3 +232,24 @@
   abuse resistance: Redis login throttling, JWT rotation with replay detection,
   nonce CSP. CI/deployment security: no push, no deploy, user-uncommitted hunks
   preserved and left unstaged.
+
+### 2026-12-02 - S0b/G7/S1 continuation (closure evidence and gates)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Sign-in:** 2026-12-02
+- **Scope:** Continue the pending closure work from S0b: verify the A2/G15
+  remediation, finish and document G7 retention, verify S1, fix falling head
+  assertions, run the CI-equivalent gate, append closure evidence, commit
+  (no push).
+- **Baseline HEAD:** `192d553ce7a0bff2648d787191b47d6c44acd748`
+- **Sign-out:** 2026-12-02 — COMPLETE for A2/G15, G7, S1. A2 remediation
+  verified (guarded migration `b2c3d4e5f6a7`, runtime/preflight/rotation, CI
+  test double; `tests/test_tenant_secret_guard.py` 9 passed). G7 retention
+  worker documented in `docs/PHASE_8_OPERATIONS_RUNBOOK.md`; CLI now exits 1
+  on `partial`; `tests/test_retention.py` 13 passed. S1 ignore anchoring
+  confirmed; gitleaks 67 commits, no leaks. Fixed `tests/test_phase9_infra.py`
+  and `tests/test_phase10_rls.py` to compare the database revision with the
+  single scripted Alembic head. CI-equivalent suite on a fresh migrated PG:
+  **989 passed, 11 skipped, 0 failed**; ruff check/format clean. Evidence:
+  `docs/closure/evidence.md` (2026-12-02 entry). Nothing pushed; push decision
+  still open.

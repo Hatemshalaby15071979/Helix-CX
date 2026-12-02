@@ -70,3 +70,76 @@ Decision received: option 1 with remediation and verification before push. Work 
   `app.tenant_token` for any tenant id and pass the RLS verifier. The fallback is not safe for production.
 - Rule 9 forbids editing the applied revision. Therefore A2's requested allowlist was NOT applied and
   the push was NOT performed. STOP and ask for a remediation decision.
+
+## S0b continuation — A2 remediated, G7/S1 verified (2026-12-02)
+
+Baseline HEAD: `192d553ce7a0bff2648d787191b47d6c44acd748`, working tree clean.
+Environment: disposable local PostgreSQL 16.16 + pgvector (container `helix-g15-pg`,
+`127.0.0.1:5432`), Redis 7 (container `helix-g15-redis`), Python 3.14.4, `pgvector`
+extension present. No production database or credentials were used. Nothing pushed.
+
+### A2 STOP finding — remediated (G15)
+
+| Control | Evidence |
+|---|---|
+| Migration refuses the public dev key | `alembic/versions/b2c3d4e5f6a7_g15_tenant_secret_guard.py` rejects unset/dev/placeholder/short values, verifies the stored value matches, and rejects the test hatch under `ENVIRONMENT=production` |
+| Runtime fails closed on the dev key | `app/core/config.py` production guard, `app/db/tenant_hmac.py`, `app/db/tenant_context_validation.py` |
+| Operator rotation path | `scripts/rotate_tenant_secret.sh`, `backend/scripts/rotate_tenant_secret.py`, `scripts/preflight_db.sh` checks the variable as well as role/extension state |
+| CI uses a test double only | `.github/workflows/ci.yml` supplies the patterned 64-hex test value; smoke compose values replaced in `6e6a228` |
+| Coverage | `tests/test_tenant_secret_guard.py` 9 passed against disposable PG |
+
+The reproduction from S0b (`env -u TENANT_CONTEXT_HMAC_SECRET … alembic upgrade head`)
+now refuses instead of installing the constant; the test-only hatch is the only way to
+accept it and is rejected in production.
+
+### G7 — voice retention and audio artifacts
+
+- Migration `c7d8e9f0a1b2` adds `voice_audio_artifacts`, `retention_runs`,
+  `retention_run_tenants`, `app.retention_tenant_ids()` (SECURITY DEFINER, owned by
+  `postgres`) and RLS/grants for the new tables.
+- `app/services/retention.py` is a one-shot, advisory-locked, per-tenant RLS purge of
+  sessions, messages, LangGraph checkpoints and stored audio older than
+  `VOICE_TRANSCRIPT_RETENTION_DAYS`; `app/voice/audio_store.py` stores/removes audio only
+  under an absolute root.
+- Production config rejects `VOICE_TRANSCRIPT_RETENTION_DAYS=0` without
+  `RETENTION_WAIVER_REASON`, and `VOICE_STORE_AUDIO=true` without an absolute
+  `VOICE_AUDIO_STORAGE_DIR`.
+- CLI exits `1` on a `partial` run so a daily job fails visibly; `completed`, `skipped`
+  and `disabled` exit `0`. Covered by `tests/test_retention.py` (13 passed).
+- `docs/PHASE_8_OPERATIONS_RUNBOOK.md` G7 section documents the command, cutoff,
+  isolation, lock and status semantics.
+
+### S1 — ignore/source boundaries and secret scan
+
+- `.gitignore` now anchors `/models/`, `/audio/`, `/recordings/`, `/samples/` to the
+  repository root, so `backend/app/models/` and other source paths are not ignored.
+- `gitleaks detect --source . --log-opts=--all` → `67 commits scanned`, `no leaks found`.
+  Every allowlist entry in `.gitleaks.toml` names an exact path plus a specific synthetic
+  value and justification; no blanket path ignores.
+
+### Gate results (CI-equivalent, clean room)
+
+- Fresh database `aiccp_verify`; `alembic upgrade head` → single head `c7d8e9f0a1b2`.
+- `pytest -q` with `CI=true`, `MAX_TEST_SKIPS=11`, provisioned test role, PG and Redis:
+  **989 passed, 11 skipped, 0 failed** (316.34s). Skips are the real-provider/Ollama
+  tests only.
+- `ruff check app/ tests/` → all checks passed; `ruff format --check app/ tests/` →
+  `181 files already formatted`.
+- `tests/test_phase9_infra.py` and `tests/test_phase10_rls.py` asserted the literal head
+  `b2c3d4e5f6a7` and failed on the G7 head. They now compare the database revision with
+  the single scripted head, so future migrations update one source of truth.
+- `tests/test_phase7_performance.py` no longer rewrites the tracked
+  `evaluation/phase7_performance_baseline.json` on every run (it left the tree dirty and
+  replaced recorded evidence); refreshing it now requires `UPDATE_PERF_BASELINE=1`.
+
+### Not claimed / open
+
+- GitHub CI has not run: nothing has been pushed. `origin` was still empty at the last
+  check (`git ls-remote` returned zero refs).
+- Production deployment, live HTTPS/proxy, provider credentials and the recording of
+  CI results remain out of scope and are not claimed.
+- Test-harness caveat: `tests/test_api.py` and `tests/test_token_lifecycle.py` drop and
+  recreate tables on the shared `TEST_DATABASE_URL`; the PG-schema tests must run before
+  them. The full-suite order currently satisfies this, but each run needs a fresh,
+  migrated database.
+- Push remains withheld pending an explicit decision. No tag or remote setting changed.
