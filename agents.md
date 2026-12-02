@@ -1,7 +1,7 @@
 # AICCP (Arabic Enterprise Contact Centre AI Platform) - Build Ledger
 
-**Repository:** Hatemshalaby15071979/arabic-enterprise-contact-centre-ai  
-**Product:** v0.1.0  
+**Repository:** Hatemshalaby15071979/Helix-CX  
+**Product:** Helix-CX — Arabic Enterprise Contact Centre AI Platform (v0.1.0)  
 **Purpose:** Build-ledger for AI Contact Centre Platform implementation
 
 ---
@@ -264,3 +264,19 @@
   (`10 failed, 898 passed, 11 skipped, 65 errors`). Not a product defect.
 - **Fix:** `DATABASE_URL` added to the CI job env; local CI-equivalent suite
   (same value) 989 passed / 11 skipped / 0 failed. Pushed `cff90f4`.
+
+### 2026-12-02 - README and documentation alignment (S0c)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Scope:** Create the missing root README in the Helix house style, add the
+  licence and backend README, index the docs, correct stale stack/status claims,
+  and fix the CI-only browser-fixture path.
+- **Files:** `README.md`, `LICENSE`, `backend/README.md`, `docs/README.md`,
+  `backend/REPO_STRUCTURE.md`, `governance.md`,
+  `backend/tests/test_browser_e2e.py`, `docs/closure/evidence.md`.
+- **CI finding:** run `46788795330` was red only because the browser fixture
+  hard-coded `/tmp/opencode/uvicorn_browser.log`; the runner has no such
+  directory (966 passed, 11 skipped, 23 errors). Replaced with `tempfile.mkstemp`
+  and teardown cleanup; local browser suite 16 passed, accessibility 7 passed.
+- **Status:** README states engineering acceptance green and production NO-GO,
+  with no frozen test count. Evidence appended to `docs/closure/evidence.md`.

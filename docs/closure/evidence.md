@@ -153,3 +153,50 @@ already used that value and is green (above).
   them. The full-suite order currently satisfies this, but each run needs a fresh,
   migrated database.
 - Push remains withheld pending an explicit decision. No tag or remote setting changed.
+
+## S0c — README, documentation alignment and CI portability (2026-12-02)
+
+Baseline HEAD: `d123772`. Working tree contained only the documentation work below.
+
+### Repository surfaces
+
+- Added root `README.md` in the Helix Solutions house style (centred logo, title,
+  badges, "by Helix Solutions"), with a status-first statement: engineering
+  acceptance green, **production NO-GO**, external gates unchanged. It prints no
+  frozen test count; it points at this file and at CI for dated/live status.
+- Added `LICENSE` (MIT, 2026 Hatem Shalaby).
+- Rewrote the stale `backend/README.md` (it claimed phases 2–9 were pending, listed
+  React-era assumptions, linked a missing `CONTRIBUTING.md`/`backend/LICENSE`, and
+  carried an example contact address). It now links the root overview, states the
+  real stack and status, keeps the endpoint/RBAC reference, and points licence and
+  docs at the files that exist. `backend/pyproject.toml` declares
+  `readme = "README.md"`, so this file is also the package metadata source.
+- Added `docs/README.md` as an index of all 57 documents, grouped by purpose, with
+  an explicit warning that phase reports are historical evidence and that only
+  `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` plus this closure log state current status.
+- Corrected `backend/REPO_STRUCTURE.md`: status line no longer says
+  "Production-ready"; root/backend README paths and the docs index are linked; the
+  reset example no longer says `alembic upgrade downgrade`.
+- Corrected `governance.md`: repository is `Helix-CX`; stack now names Jinja2/HTMX
+  (not React/Vite), PostgreSQL 16, and no Celery/Helm; MFA is stated as not
+  implemented; RLS is described as enforced with the HMAC tenant context.
+
+### CI portability defect (fixed)
+
+GitHub run `46788795330` on `d123772`: **966 passed, 11 skipped, 23 errors**.
+Every error was the same fixture failure:
+`FileNotFoundError: '/tmp/opencode/uvicorn_browser.log'`. The browser E2E fixture
+opened a hard-coded machine-specific path; the GitHub runner has no `/tmp/opencode`
+directory, so all 23 browser/accessibility tests errored at setup.
+
+`backend/tests/test_browser_e2e.py` now creates the log with
+`tempfile.mkstemp(prefix="helix-uvicorn-browser-")`, keeps the path in the fixture,
+and removes it at teardown. Local re-run:
+`pytest -q tests/test_browser_e2e.py` → **16 passed**;
+`pytest -q tests/test_phase8_accessibility.py` → **7 passed**; ruff clean.
+
+### Not claimed
+
+- The new hosted CI result is not recorded here yet; it is only claimed after the
+  run completes.
+- No production gate moved. README and docs do not authorize deployment.
