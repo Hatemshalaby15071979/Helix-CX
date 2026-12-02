@@ -494,3 +494,8 @@ Retention now requires **retention days >= 1, or 0 with a non-empty RETENTION_WA
 **Tests**: `tests/test_retention.py` (19 passed): `test_loop_requested_detection`, `test_loop_interval_default_and_floor`, `test_jitter_stays_within_ten_percent`, `test_sigterm_exits_loop_cleanly` (SIGTERM clean exit), `test_loop_reentry_when_lock_held_elsewhere` (**real PG advisory lock on a separate connection** → `skipped`, then re-enter after unlock). `test_production_template_boot` 25 passed.
 
 **Live smoke proof**: `docker compose -f backend/docker-compose.smoke.yml up --build -d` → `arabic-ecc-smoke-retention-1 Up`, `[retention] loop mode: interval=3600s jitter=+/-10%`, `status: completed`, api `healthy`; `docker kill --signal=SIGTERM …retention-1` → `[retention] SIGTERM received; exiting loop cleanly`, **ExitCode 0**; `down -v`. Commit `b0f7654`. R1-D. NOT VERIFIED in production.
+
+
+### R1-D follow-up: CI interaction note (2026-12-02)
+
+CI on `a0518b3`: **1025 passed, 11 skipped, 1 error**. The single error is `tests/test_voice_api.py::test_create_session_unauthenticated` (setup), caused by asyncpg `Task got Future attached to a different loop` during SQLAlchemy pool teardown — a pool/event-loop ordering artifact, not an assertion failure; the test passes in isolation (1 passed) and in prior full runs. **This is the R1-E target**: make test DB setup isolated/idempotent; do not skip. NOT claimed as a regression from R1-D; recorded honestly.
