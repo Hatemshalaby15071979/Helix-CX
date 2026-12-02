@@ -6,7 +6,9 @@ validated configuration; the default adapters are disabled and fail closed.
 
 from __future__ import annotations
 
+import io
 import uuid
+import wave
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -15,8 +17,29 @@ import httpx
 
 from app.core.config import settings
 
-SUPPORTED_STT_PROVIDERS = frozenset({"disabled", "http"})
-SUPPORTED_TTS_PROVIDERS = frozenset({"disabled", "http"})
+SUPPORTED_STT_PROVIDERS = frozenset({"disabled", "http", "openai"})
+SUPPORTED_TTS_PROVIDERS = frozenset({"disabled", "http", "openai"})
+
+
+def _client(*, timeout: float) -> httpx.AsyncClient:
+    """Single seam for tests; never injects credentials into URLs."""
+    return httpx.AsyncClient(timeout=timeout)
+
+
+def _auth_headers() -> dict[str, str]:
+    key = settings.VOICE_PROVIDER_API_KEY.strip()
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def _pcm16_wav(pcm: bytes, sample_rate: int) -> bytes:
+    """Wrap raw little-endian mono PCM16 frames in a WAV container."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sample_rate)
+        wav.writeframes(pcm)
+    return buffer.getvalue()
 
 
 class VoiceError(Exception):
@@ -253,12 +276,159 @@ class HTTPTTSProvider:
             return ProviderHealth(healthy=False, detail=type(exc).__name__)
 
 
+# ---------------------------------------------------------------------------
+# OpenAI-compatible adapters (VoiceStudio, faster-whisper servers, OpenAI)
+# ---------------------------------------------------------------------------
+
+
+class OpenAISTTProvider:
+    """OpenAI-compatible ``/audio/transcriptions`` adapter.
+
+    Incoming frames are raw PCM16 mono. They are wrapped in a WAV container at
+    ``VOICE_STT_SAMPLE_RATE`` because the HTTP endpoint expects a container, not
+    bare PCM. The operator supplies the endpoint, model and optional key.
+    """
+
+    provider_id = "openai"
+
+    def __init__(self) -> None:
+        if not settings.VOICE_STT_URL:
+            raise VoiceConfigError("VOICE_STT_URL is required for the openai STT provider")
+        if not settings.VOICE_STT_MODEL:
+            raise VoiceConfigError("VOICE_STT_MODEL is required for the openai STT provider")
+        self.url = settings.VOICE_STT_URL.rstrip("/")
+        self.model = settings.VOICE_STT_MODEL
+        self.sample_rate = settings.VOICE_STT_SAMPLE_RATE
+        self.data_handling = DataHandling(
+            region=settings.VOICE_DATA_REGION,
+            retention_policy=settings.VOICE_PROVIDER_RETENTION_POLICY,
+            stores_audio=settings.VOICE_STORE_AUDIO,
+        )
+        self._buffer: list[bytes] = []
+
+    async def push(self, frame: AudioFrame) -> list[TranscriptionEvent]:
+        self._buffer.append(frame.data)
+        return []  # no fabricated partials
+
+    async def finalize(self, turn_id: uuid.UUID) -> TranscriptionEvent | None:
+        pcm = b"".join(self._buffer)
+        self._buffer.clear()
+        if not pcm:
+            return None
+        wav = _pcm16_wav(pcm, self.sample_rate)
+        files = {"file": ("turn.wav", wav, "audio/wav")}
+        data = {"model": self.model, "response_format": "json"}
+        try:
+            async with _client(timeout=120.0) as client:
+                response = await client.post(
+                    f"{self.url}/audio/transcriptions",
+                    headers=_auth_headers(),
+                    files=files,
+                    data=data,
+                )
+                response.raise_for_status()
+                body = response.json()
+        except Exception as exc:  # noqa: BLE001 - never leak raw provider text
+            raise VoiceProviderError(f"stt request failed: {type(exc).__name__}") from exc
+        text = str(body.get("text", "")).strip()
+        if not text:
+            return None
+        language = body.get("language")
+        return TranscriptionEvent(
+            kind="final",
+            text=text[:4000],
+            turn_id=turn_id,
+            provider=self.provider_id,
+            language=language if language in {"ar", "en"} else None,
+            confidence=None,
+        )
+
+    async def cancel(self) -> None:
+        self._buffer.clear()
+
+    async def health(self) -> ProviderHealth:
+        try:
+            async with _client(timeout=5.0) as client:
+                r = await client.get(f"{self.url}/models", headers=_auth_headers())
+                return ProviderHealth(healthy=r.status_code == 200, detail=f"http {r.status_code}")
+        except httpx.HTTPError as exc:
+            return ProviderHealth(healthy=False, detail=type(exc).__name__)
+
+
+class OpenAITTSProvider:
+    """OpenAI-compatible ``/audio/speech`` adapter with streamed output.
+
+    The response is raw audio in ``VOICE_TTS_FORMAT``. Operator config supplies
+    the endpoint, model and voice; nothing is defaulted silently.
+    """
+
+    provider_id = "openai"
+
+    def __init__(self) -> None:
+        if not settings.VOICE_TTS_URL:
+            raise VoiceConfigError("VOICE_TTS_URL is required for the openai TTS provider")
+        if not settings.VOICE_TTS_MODEL:
+            raise VoiceConfigError("VOICE_TTS_MODEL is required for the openai TTS provider")
+        if not settings.VOICE_TTS_VOICE:
+            raise VoiceConfigError("VOICE_TTS_VOICE is required for the openai TTS provider")
+        self.url = settings.VOICE_TTS_URL.rstrip("/")
+        self.model = settings.VOICE_TTS_MODEL
+        self.voice = settings.VOICE_TTS_VOICE
+        self.response_format = settings.VOICE_TTS_FORMAT
+        self.data_handling = DataHandling(
+            region=settings.VOICE_DATA_REGION,
+            retention_policy=settings.VOICE_PROVIDER_RETENTION_POLICY,
+            stores_audio=settings.VOICE_STORE_AUDIO,
+        )
+
+    async def synthesize(self, text, *, language, voice, generation_id):
+        payload = {
+            "model": self.model,
+            "input": text,
+            "voice": voice or self.voice,
+            "response_format": self.response_format,
+        }
+        yielded = False
+        try:
+            async with _client(timeout=180.0) as client:
+                async with client.stream(
+                    "POST",
+                    f"{self.url}/audio/speech",
+                    headers=_auth_headers(),
+                    json=payload,
+                ) as response:
+                    response.raise_for_status()
+                    async for chunk in response.aiter_bytes():
+                        if not chunk:
+                            continue
+                        yielded = True
+                        yield chunk
+        except Exception as exc:  # noqa: BLE001 - never leak raw provider text
+            raise VoiceProviderError(f"tts request failed: {type(exc).__name__}") from exc
+        if not yielded:
+            raise VoiceProviderError("tts response contained no audio")
+
+    async def cancel(self, generation_id: uuid.UUID) -> None:
+        # Stateless adapter: the session layer drops stale chunks.
+        return None
+
+    async def health(self) -> ProviderHealth:
+        try:
+            async with _client(timeout=5.0) as client:
+                r = await client.get(f"{self.url}/models", headers=_auth_headers())
+                return ProviderHealth(healthy=r.status_code == 200, detail=f"http {r.status_code}")
+        except httpx.HTTPError as exc:
+            return ProviderHealth(healthy=False, detail=type(exc).__name__)
+
+
 def build_stt_provider() -> SpeechToTextProvider:
     provider = settings.VOICE_STT_PROVIDER.strip().lower()
     if provider not in SUPPORTED_STT_PROVIDERS:
         raise VoiceConfigError(f"unsupported STT provider: {provider}")
     if provider == "http":
         return HTTPSTTProvider()
+    if provider == "openai":
+        return OpenAISTTProvider()
     return DisabledSTTProvider()
 
 
@@ -268,6 +438,8 @@ def build_tts_provider() -> TextToSpeechProvider:
         raise VoiceConfigError(f"unsupported TTS provider: {provider}")
     if provider == "http":
         return HTTPTTSProvider()
+    if provider == "openai":
+        return OpenAITTSProvider()
     return DisabledTTSProvider()
 
 
@@ -287,6 +459,8 @@ __all__ = [
     "DisabledTTSProvider",
     "HTTPSTTProvider",
     "HTTPTTSProvider",
+    "OpenAISTTProvider",
+    "OpenAITTSProvider",
     "build_stt_provider",
     "build_tts_provider",
 ]

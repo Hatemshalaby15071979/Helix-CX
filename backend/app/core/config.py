@@ -42,6 +42,7 @@ CREDENTIAL_FIELDS = SECRET_FIELDS + (
     "OTEL_EXPORTER_OTLP_HEADERS",
     "VOICE_STT_URL",
     "VOICE_TTS_URL",
+    "VOICE_PROVIDER_API_KEY",
 )
 PLACEHOLDER_MARKERS = ("change_me", "change-me", "changeme")
 
@@ -288,6 +289,21 @@ class Settings(BaseSettings):
     VOICE_STT_MODEL: str = Field(default="", description="STT model identifier")
     VOICE_TTS_MODEL: str = Field(default="", description="TTS model identifier")
     VOICE_TTS_VOICE: str = Field(default="", description="Validated TTS voice identifier")
+    VOICE_PROVIDER_API_KEY: str = Field(
+        default="",
+        description="Optional bearer key for OpenAI-compatible voice providers; empty for "
+        "unauthenticated loopback endpoints",
+    )
+    VOICE_STT_SAMPLE_RATE: int = Field(
+        default=16000,
+        ge=8000,
+        le=48000,
+        description="Sample rate of raw PCM16 frames; used to build the WAV sent to STT",
+    )
+    VOICE_TTS_FORMAT: str = Field(
+        default="wav",
+        description="Audio container requested from an OpenAI-compatible TTS provider",
+    )
     VOICE_MAX_AUDIO_BYTES: int = Field(default=1024 * 1024, ge=1024, le=8 * 1024 * 1024)
     VOICE_MAX_UTTERANCE_SECONDS: int = Field(default=30, ge=5, le=120)
     VOICE_SILENCE_THRESHOLD_MS: int = Field(default=700, ge=100, le=3000)
@@ -355,6 +371,15 @@ class Settings(BaseSettings):
         if value <= 0:
             raise ValueError("EMBEDDING_DIMENSIONS must be positive")
         return value
+
+    @field_validator("VOICE_TTS_FORMAT")
+    @classmethod
+    def _known_audio_container(cls, value: str) -> str:
+        allowed = {"wav", "mp3", "opus", "aac", "flac"}
+        lowered = value.strip().lower()
+        if lowered not in allowed:
+            raise ValueError(f"VOICE_TTS_FORMAT must be one of {sorted(allowed)}")
+        return lowered
 
     @model_validator(mode="after")
     def _production_guardrails(self) -> "Settings":
