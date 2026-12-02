@@ -523,3 +523,132 @@ CI on `a0518b3`: **1025 passed, 11 skipped, 1 error**. The single error is `test
 ### R1-F transcript inventory (2026-12-02)
 
 Wrote `docs/closure/transcript_inventory.md` (R1-F/D1). **Every** place transcript/conversation content is stored, with location, whether retention purges it, and proving test. Categories: **Voice tables** (`voice_sessions`, `voice_connection_tickets`, `messages` voice, `voice_audio_artifacts`, `retention_runs`, `retention_run_tenants`, `app.retention_tenant_ids()`); **Chat/conversation** (`conversations`, non-voice `messages`); **LangGraph checkpoints** (`checkpoints`, `checkpoint_writes`, `checkpoint_blobs`, `checkpoint_migrations`); **Resume/outbox** (`resume_dispatch`); **Audit** (`audit_events`); **Logs**. Purge mechanics: voice `messages` restricted to `channel=='voice' OR is_transcribed`, cutoff+batch, per-tenant `set_tenant_context`; checkpoints by voice `thread_id` `agent-{tenant}-{conversation}-t{n}` + **RLS `tenant_isolation_checkpoints` on `thread_id ~ 'agent-'||current_tenant_id()||'-%'`** (verified live `relrowsecurity=t`,1 policy); `CHECKPOINT_TABLES=("checkpoint_writes","checkpoint_blobs","checkpoints")`; noted in code. **Nothing left unstated.** New numbered gaps **G16** (non-voice chat messages/conversations not purged; recommend separate `CHAT_RETENTION_DAYS` or owner decision), **G17** (`resume_dispatch` outbox payloads not purged/not redacted on terminal; recommend redact+retention; keep R3/G10 atomic claim), **G18** (`audit_events.details` content fragments never purged; recommend redact + separate audit horizon; don't weaken audit), **G19** (operator log retention external; no transcript logged). **Not implemented in R1-F (scope); not silently accepted.** Commit `30bf4db`. R1-F. NOT VERIFIED in production.
+
+### R1-G task 2: chat retention setting + audit guard (2026-12-02)
+
+**G16 setting only (purge NOT implemented).** Added `CHAT_RETENTION_DAYS` to `Settings` (`backend/app/core/config.py`): default **90**, `ge=1`, `le=MAX_RETENTION_DAYS` (**365**), description "Days of non-voice chat messages and conversations to keep before purge". `_production_guardrails` re-asserts `1 <= CHAT_RETENTION_DAYS <= 365` in production (the field bound already enforces it in every environment). Added to both `.env.example` files (`CHAT_RETENTION_DAYS=90`), `backend/docker-compose.prod.yml` (api + retention services, `${CHAT_RETENTION_DAYS:-90}`) and `backend/docker-compose.smoke.yml` (`"90"`, via the `*api-env` anchor). **No purge consumes the value yet** — G16 remains open.
+
+**Tests.** `tests/test_production_template_boot.py`: `CHAT_RETENTION_DAYS` added to `REQUIRED_IN_TEMPLATES`; `test_production_settings_load_from_template_values` asserts `90`; new `test_chat_retention_days_default_and_bounds` (default 90; 1 and 365 accepted; 0/-1/366 rejected). `tests/test_retention.py`: new `test_purge_preserves_audit_events_and_does_not_leak_transcript` seeds a voice transcript marker + an `audit_events` row, runs `run_retention`, and asserts the audit row survives and the marker does not appear in any audit row's `description`/`details` (G18 guard: retention neither deletes audit nor copies transcript into it). Results: `test_production_template_boot.py` **26 passed**; `test_retention.py` new/audit-selected **4 passed**; full `test_retention.py` **19 passed, 1 skipped, 1 failed** — the failure is the pre-existing `test_loop_reentry_when_lock_held_elsewhere`, which needs a live PostgreSQL on `127.0.0.1:5433` (connection refused in this environment); unrelated to this change.
+
+**G17 (resume_dispatch outbox) — OPEN, not implemented.** Payloads still not redacted/purged on terminal status; recommendation unchanged (redact payload on terminal + retention window under tenant RLS; keep R3/G10 atomic claim).
+
+**G18 (audit_events content) — OPEN, guard added.** `audit_events.details` may still carry content fragments and is never purged; the new test proves the retention job does not worsen it (no delete, no transcript copy). Redaction / separate audit-horizon policy still to be decided.
+
+**G19 (operator log retention) — external, not a code gap.** No transcript is logged; log retention depends on the operator's log pipeline; document in R6/E3. Unchanged.
+
+**NOT VERIFIED in production.** No schema change; no new Alembic revision. R1-G task 2.
+
+### R1-G completion: CI defect fix, G16 purge, G18 redaction (2026-12-02)
+
+#### 1. The 1 CI error was a defect and is fixed
+
+Root cause: the global asyncpg engine used SQLAlchemy's default pool. `TestClient`
+runs each app lifespan in a fresh anyio portal event loop, so a connection
+created in one test's loop was handed to the next test's loop and
+`close_db()` disposed a connection bound to a dead loop → `RuntimeError: Task
+... got Future ... attached to a different loop` at setup of
+`test_create_session_unauthenticated`. This was a real cross-event-loop
+connection, not a flake.
+
+Fix (commit `28e00b9`): `backend/app/db/__init__.py` uses `NullPool` outside
+production (production keeps the pool on its single long-lived loop). A second
+cross-loop defect surfaced in `tests/test_voice_api.py`: the `env` fixture
+shared one in-memory SQLite connection between pytest's loop (seeding) and the
+TestClient portal loop (handlers); a portal-loop commit invalidated it and the
+shielded `_terminate_graceful_close` task never finished, hanging
+`TestClient.__exit__`. Fix: file-backed SQLite + `NullPool` so each loop opens
+its own connection, and `voice_api.AsyncSessionLocal` patched for the whole
+fixture lifetime (a per-test monkeypatch reverted before the `client` fixture
+teardown). No skip, no xfail, no ignore.
+
+Evidence:
+- `pytest tests/test_voice_api.py` → **7 passed in 4.47s** (was a teardown hang).
+- CI run `46925971879` on `28e00b9`: **success**; Pytest step **1027 passed,
+  11 skipped, 464 warnings, 0 errors** (327.75s). `MAX_TEST_SKIPS=11` unchanged
+  (skip count exactly 11; did not go up).
+- `git rev-parse HEAD origin/main` → both `28e00b901805cb007c68d4fcc72729e8aef2ad34`.
+
+#### 2. G16 — non-voice chat messages and conversations are purged
+
+`app/services/retention.py` now runs a chat purge in the same `run_retention`
+job, under the same advisory lock, per-tenant `set_tenant_context`, frozen
+cutoff, and batched deletes. Window: `CHAT_RETENTION_DAYS` (default 90,
+`1..365`).
+
+- Messages: `conversation.channel != 'voice'`, `messages.channel != 'voice'`,
+  `is_transcribed = false`, `timestamp < cutoff`.
+- Conversations: non-voice, no message newer than the cutoff, no
+  `voice_sessions`/`voice_connection_tickets`, and not protected by an open
+  (`PENDING`) approval or a non-terminal (`PENDING`/`PROCESSING`/`RETRY`)
+  `resume_dispatches` row. A protected conversation and its messages are left
+  untouched.
+
+Foreign keys / cascades handled explicitly:
+| Referencing row | Action |
+|---|---|
+| `messages` | Deleted (old) or deleted with the conversation; no DB cascade relied on. |
+| `interactions` (tool calls) | Row kept; `message_id`/`conversation_id` set NULL so the FK does not block deletion. Tool history survives. |
+| `approvals` | Row kept; `conversation_id` set NULL (composite FK allows NULL). Open approvals protect the whole conversation. |
+| `audit_events` | Row kept; `conversation_id` set NULL. Audit is never purged (G18). |
+| `support_cases` | Row kept; `conversation_id` set NULL. |
+| `voice_sessions` / `voice_connection_tickets` | Conversation is not eligible; skipped. |
+| `resume_dispatches` | Non-terminal rows protect the conversation. Terminal rows have no FK; G17 owns their purge/redaction. |
+| `checkpoints` / `checkpoint_writes` / `checkpoint_blobs` | Deleted by tenant-scoped thread prefix `agent-{tenant}-{conversation}-t%`. |
+
+Counters: chat messages feed the existing `messages_deleted`; failures feed
+`failures`; conversation deletions are reported in `RetentionReport` and the
+tenant audit. Run row is written before any deletion. A tenant audit row
+(`retention.chat_purge`) is written only when deleted > 0 or failures > 0, with
+counts/window values only. Idempotent: a second run over the same window is a
+no-op and reuses the run row.
+
+Tests (`tests/test_retention.py`, 25 passed):
+`test_chat_purges_old_keeps_recent`,
+`test_chat_open_approval_and_pending_outbox_protect_conversation`,
+`test_chat_second_run_is_noop`,
+`test_chat_tenant_a_cannot_delete_tenant_b_rows` (real PG RLS, not skipped in
+CI). No schema change; no Alembic revision (existing indexes suffice).
+
+#### 3. G18 — audit details are redacted; audit is never purged
+
+`record_event` now strips content-bearing keys at any depth before writing
+`audit_events.details`: `excerpt`, `arguments`, `argument`, `before`, `after`,
+`error`, `message`, `content`, `text`, `transcript`, `audio`, `password`,
+`password_hash`, `token`, `access_token`, `refresh_token`, `secret`, `api_key`,
+`authorization`. This closes leaks in the tool path (arguments), chat path
+(prompt-injection threat excerpts), approval path (before/after state and raw
+`str(exc)`), and ingestion errors. Authoritative copies stay on their own rows
+(e.g. `Approval.before_state`/`after_state`). Retention's chat audit goes
+through `record_event`.
+
+Test `tests/test_audit_redaction.py` drives the real chat (`answer_message`
+injection path), voice (`create_session`), tool (`dispatch_tool` +
+`search_knowledge`), retention (`run_retention`) and auth
+(`authenticate_user`) paths with a unique marker and asserts no audit row's
+`description`/`details` contains it. `tests/test_approvals.py` updated to read
+`Approval.after_state` instead of the redacted `details["after"]` (same fact,
+authoritative row). Results: `test_audit_redaction.py` + `test_retention.py` +
+`test_approvals.py::TestUpdateAndAudit` → **29 passed**.
+
+**OWNER DECISION (required before production): audit retention horizon.**
+Engineering position: `audit_events` is never purged by the retention job;
+retain indefinitely until the owner sets a horizon. The owner must choose a
+period (e.g. 12–24 months), any legal-hold rules, and where the purge runs
+(separate job, never inside the content-retention worker). This is recorded as
+an owner-owned gate, not an engineering decision.
+
+#### 4. G17 — planned, not implemented here
+
+`resume_dispatches` payload redaction on terminal status and
+`OUTBOX_RETENTION_DAYS` terminal-row purge are planned for **R3** together with
+the G10 atomic-claim fix. Recorded as a planned item; outbox rows are not
+purged by the G16 job.
+
+#### 5. G19 — owner-owned, R6/E3
+
+Operator log retention, redaction and access control are documented as R6/E3
+runbook requirements. No transcript is logged by the app. Recorded as an
+owner-owned item.
+
+**NOT VERIFIED in production.** G16/G18 verified locally on PostgreSQL 16 +
+pgvector and by CI. R1-G.

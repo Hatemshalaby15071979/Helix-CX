@@ -6,8 +6,11 @@ numbered new gap (G16+) with a recommendation. Nothing is left unstated.
 
 Authoritative purge: `app/services/retention.py` (`python -m app.services.retention
 [--loop]`), per-tenant `app.retention_tenant_ids()`, `app.tenant_context`,
-`app.current_tenant_id()`, RLS. Retention window `VOICE_TRANSCRIPT_RETENTION_DAYS`
-(>=1 or 0+`RETENTION_WAIVER_REASON`).
+`app.current_tenant_id()`, RLS. Voice retention window
+`VOICE_TRANSCRIPT_RETENTION_DAYS` (>=1 or 0+`RETENTION_WAIVER_REASON`). The
+non-voice chat window `CHAT_RETENTION_DAYS` (default 90, 1..365, production
+guardrail) is consumed by the chat purge (G16): non-voice messages and fully
+expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 
 ## Voice tables
 
@@ -23,8 +26,8 @@ Authoritative purge: `app/services/retention.py` (`python -m app.services.retent
 
 | Location | Stores transcript/conversation content? | Purged by retention? | Proving test |
 |---|---|---|---|
-| `public.conversations` (`title`, `language`, `channel`, …) | Conversation metadata; title may echo content | **Not purged by the voice-retention job** (voice retention targets `voice_sessions` + voice `messages` + voice audio + checkpoints for voice threads) | **G16** (see below) |
-| `public.messages` (all chat messages, not only voice) | **Yes** | Only `messages` on old voice conversations are purged, restricted to `channel == 'voice' OR is_transcribed` (`_delete_voice_messages` on `conversation_id`s from `voice_sessions` + `cutoff`, batch, under tenant RLS). **Non-voice chat `messages` are NOT purged.** | **G16** (see below); `test_rls_integration.py` RLS on `messages` |
+| `public.conversations` (`title`, `language`, `channel`, …) | Conversation metadata; title may echo content | **Yes (G16)** — non-voice conversations with no message newer than `CHAT_RETENTION_DAYS`, no voice session/ticket, and no open approval/non-terminal outbox row are deleted; referencing audit/approval/support/interaction rows keep their row and lose only `conversation_id` | `tests/test_retention.py::test_chat_purges_old_keeps_recent`; `…open_approval_and_pending_outbox_protect_conversation`; `…second_run_is_noop`; `…tenant_a_cannot_delete_tenant_b_rows` |
+| `public.messages` (all chat messages, not only voice) | **Yes** | **Yes (G16)** — non-voice messages with `is_transcribed=false` older than `CHAT_RETENTION_DAYS`, batch, under tenant RLS; voice messages remain covered by the voice purge | `tests/test_retention.py::test_chat_purges_old_keeps_recent`; `…tenant_a_cannot_delete_tenant_b_rows`; `test_rls_integration.py` RLS on `messages` |
 
 ## LangGraph checkpoint tables (agent memory)
 
@@ -40,13 +43,13 @@ Authoritative purge: `app/services/retention.py` (`python -m app.services.retent
 
 | Location | Stores transcript/conversation content? | Purged by retention? | Proving test |
 |---|---|---|---|
-| `public.resume_dispatch` (outbox; `payload`, `conversation_id`, `tenant_id`, `status`, `claimed_by`, `claimed_at`, …) | **Payloads may contain transcript/conversation content** | **Not purged by voice retention.** Currently also not cleared on terminal status by retention. | `tests/agents/…`; `app/services/resume_dispatcher.py`; **G17** (see below) |
+| `public.resume_dispatch` (outbox; `payload`, `conversation_id`, `tenant_id`, `status`, `claimed_by`, `claimed_at`, …) | **Payloads may contain transcript/conversation content** | **Not purged yet (G17, planned R3).** Non-terminal rows protect their conversation from the G16 chat purge. Terminal rows are not purged/redacted by the retention job yet. | `tests/test_retention.py::test_chat_open_approval_and_pending_outbox_protect_conversation`; `app/services/resume_dispatcher.py`; **G17** |
 
 ## Audit events
 
 | Location | Stores transcript/conversation content? | Purged by retention? | Proving test |
 |---|---|---|---|
-| `public.audit_events` (`event_type`, `details`, …) | `details` may carry content fragments; retention itself writes audit rows (`RETENTION`/`audio_file_delete_failed`, `audio_file_removed`) | **Not purged.** Retention *adds* audit records; it does not delete audit history. | `tests/test_retention.py::test_unlink_failure_is_audited…`; `test_rls_integration.py` RLS on `audit_events`; **G18** (see below) |
+| `public.audit_events` (`event_type`, `details`, …) | `details` previously could carry content fragments (tool arguments, threat excerpts, before/after state, raw errors) | **Never purged.** `record_event` now strips content-bearing keys from `details` (G18). Retention itself writes audit rows (counts/window only). Horizon is an owner decision. | `tests/test_audit_redaction.py`; `tests/test_retention.py::test_purge_preserves_audit_events_and_does_not_leak_transcript`; `test_rls_integration.py` RLS on `audit_events`; **G18** |
 
 ## Logs
 
@@ -55,18 +58,20 @@ Authoritative purge: `app/services/retention.py` (`python -m app.services.retent
 | Application logs (`app.*`, structured redacted) | No raw transcript by design (`scan_untrusted_text`, no `str(e)`, redaction); retention logs `[retention] …`; **no transcript text logged by retention** | n/a (log retention is the operator's log pipeline, not this job) | `tests/test_voice_security.py` no-secret-leak; `app/services/retention.py` logs counts only; `docs/OBSERVABILITY.md`; **G19 note** |
 | `app/audit_events` vs logs distinction | Logs are not the DB | n/a | — |
 
-## Uncovered / new numbered gaps
+## Numbered gaps
 
-- **G16 — general chat `messages` and `conversations` are not purged by the voice-retention job.** Only `channel=='voice' OR is_transcribed` messages on old voice conversations are purged. **Recommendation:** extend retention to a separate `CHAT_RETENTION_DAYS` purge of non-voice `messages` + `conversations` under the same per-tenant RLS, or record an explicit owner decision that chat retention is out of scope. **Not silently accepted; not implemented in R1-F (scope).**
-- **G17 — `resume_dispatch` outbox payloads are not purged and not cleared on terminal status by retention.** **Recommendation:** on `COMPLETED`, retain only non-content fields (or redact `payload`), and add retention of terminal rows older than a window under tenant RLS; keep the atomic-claim fix from **R3/G10**. **Not implemented in R1-F.**
-- **G18 — `audit_events.details` may contain content fragments and is never purged.** **Recommendation:** keep audit (tamper-evidence) but redact content in `details`, or add a separate long-horizon audit-retention policy; do not weaken audit. **Not implemented in R1-F.**
-- **G19 — operator log retention is external to the app.** No transcript is logged, but log *retention* depends on the operator's log pipeline. **Recommendation:** document required log retention in R6/E3. **Not a code gap; stated.**
+- **G16 — CLOSED (R1-G).** Non-voice `messages` and fully expired non-voice `conversations` are now purged under the same per-tenant RLS, advisory lock, frozen cutoff and batching, using `CHAT_RETENTION_DAYS` (default 90, `ge=1`, `le=365`). Conversations with an open approval or non-terminal outbox row, a recent message, or a voice session/ticket are kept. Audit/approval/support/interaction rows survive with `conversation_id` NULL. Proving tests listed in the chat table above.
+- **G17 — OPEN, planned R3.** `resume_dispatch` outbox payloads are not yet redacted on terminal status or purged after `OUTBOX_RETENTION_DAYS`. Non-terminal rows already protect their conversation from G16. **Recommendation unchanged:** redact `payload` on `COMPLETED`, purge terminal rows older than the window under tenant RLS, keep the atomic-claim fix from **R3/G10**.
+- **G18 — CLOSED for redaction (R1-G); horizon owner-owned.** `record_event` strips content-bearing keys from `audit_events.details` at any depth (tool arguments, threat excerpts, before/after state, raw errors, credentials). Audit is never purged. **OWNER DECISION:** the audit retention horizon (and any legal hold) is owner-owned and must be set before production; engineering retains indefinitely until then.
+- **G19 — owner-owned, R6/E3.** Operator log retention/redaction/access control are R6/E3 runbook requirements. No transcript is logged. **Not a code gap; stated.**
 
 ## Summary
 
 - Voice transcript text lives in `messages` (voice) + `voice_sessions` + agent **checkpoint** tables; all voice ones are purged under tenant RLS.
+- Non-voice chat `messages` and expired `conversations` are purged under tenant RLS (G16).
 - Audio recordings are **off by default**; when on, stored under absolute `voice_audio_root()`, purged + unlinked, audited.
 - `voice_connection_tickets` use short TTL, not retention-purge.
-- Retention itself writes audit + retention run records (not transcript).
+- Retention writes run records and count-only audit rows (no transcript).
+- Audit `details` are content-redacted at the writer (G18); audit is never purged; the horizon is an owner decision.
 - No transcript text is logged.
-- **G16, G17, G18, G19** recorded above; **not implemented** in R1-F; G10 is **R3**; **nothing is left unstated.**
+- **G16 and the G18 redaction are implemented; G17 is planned R3; G18 horizon and G19 are owner-owned; G10 is R3. Nothing is left unstated.**
