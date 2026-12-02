@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-02T02:50:32.700362+00:00",
+  "provider": "openai-compatible (VoiceStudio desktop 0.5.8, local)",
+  "base_url": "http://127.0.0.1:3900/v1",
+  "stt_model": "whisper-1",
+  "tts_model": "tts-1",
+  "voice": "alloy",
+  "tts_format": "wav",
+  "arabic_phrase": "مرحبا بكم، هذه رسالة تجريبية للصوت العربي في مركز الاتصال.",
+  "gates": {
+    "provider_health": {
+      "ok": true,
+      "status_code": 200
+    },
+    "tts_voice_available": {
+      "ok": true,
+      "requested": "alloy",
+      "available": [
+        "alloy",
+        "ash",
+        "ballad",
+        "cedar",
+        "coral",
+        "echo",
+        "fable",
+        "marin",
+        "nova",
+        "onyx"
+      ]
+    },
+    "tts_synthesis": {
+      "ok": true,
+      "latency_seconds": 1.79,
+      "audio": {
+        "path": "/run/media/hatem/2A3AE01E311C617F/projects/cloned_repos/Arabic Enterprise Contactcenter AI platform/ops/voice-evidence/artifacts/live_tts_arabic.wav",
+        "bytes": 239034,
+        "sha256": "f04fcbcf04f5a0759de5377ba09f6fe3696504db2720190d8054d3d38f53d845",
+        "sample_rate": 24000,
+        "channels": 1,
+        "seconds": 4.979
+      }
+    },
+    "stt_transcription": {
+      "ok": true,
+      "latency_seconds": 11.81,
+      "transcript": "حبا بكم هذه رسالة تجريبية للصوت العربي في مركز الاتصال",
+      "word_overlap_with_source": 0.538
+    },
+    "app_stt_adapter": {
+      "ok": true,
+      "latency_seconds": 7.87,
+      "transcript": "",
+      "note": "1 s of silence; empty result is expected and accepted"
+    },
+    "app_tts_adapter": {
+      "ok": true,
+      "latency_seconds": 1.53,
+      "audio_bytes": 239182
+    }
+  },
+  "passed": true
+}
