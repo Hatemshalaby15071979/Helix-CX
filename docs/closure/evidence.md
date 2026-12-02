@@ -171,8 +171,8 @@ Baseline HEAD: `d123772`. Working tree contained only the documentation work bel
   real stack and status, keeps the endpoint/RBAC reference, and points licence and
   docs at the files that exist. `backend/pyproject.toml` declares
   `readme = "README.md"`, so this file is also the package metadata source.
-- Added `docs/README.md` as an index of all 57 documents, grouped by purpose, with
-  an explicit warning that phase reports are historical evidence and that only
+- Added `docs/README.md` as an index of the documentation set, grouped by purpose,
+  with an explicit warning that phase reports are historical evidence and that only
   `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` plus this closure log state current status.
 - Corrected `backend/REPO_STRUCTURE.md`: status line no longer says
   "Production-ready"; root/backend README paths and the docs index are linked; the
