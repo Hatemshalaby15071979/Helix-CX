@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import uuid
 from unittest.mock import patch
 
@@ -11,7 +13,7 @@ import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool
 
 from app.api.knowledge import get_embedder
 from app.core.config import settings
@@ -26,11 +28,15 @@ PASSWORD = "correct-horse-battery-staple"
 
 @pytest_asyncio.fixture
 async def env():
-    engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    # A SQLite connection belongs to the event loop that opened it. This
+    # fixture seeds rows in pytest's event loop while the TestClient serves
+    # requests from a separate portal loop, so a shared in-memory connection
+    # (StaticPool) would cross loops and raise "attached to a different loop"
+    # on commit. A file-backed database with NullPool gives each loop its own
+    # connection; committed rows are visible across them.
+    db_fd, db_path = tempfile.mkstemp(suffix=".db")
+    os.close(db_fd)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{db_path}", poolclass=NullPool)
     from app.db import Base
 
     async with engine.begin() as conn:
@@ -43,6 +49,16 @@ async def env():
 
     app.dependency_overrides[get_session] = override
     app.dependency_overrides[get_embedder] = lambda: DeterministicEmbedder()
+    # The websocket handler uses ``voice_api.AsyncSessionLocal`` directly (not
+    # the get_session dependency). Patch it for the whole fixture lifetime, not
+    # per test: a per-test monkeypatch reverts before the ``client`` fixture
+    # tears down, so a websocket handler still unwinding would fall back to the
+    # global engine after its loop is gone. Keeping the SQLite factory active
+    # until this fixture's teardown closes that race.
+    import app.api.voice as voice_api
+
+    original_async_session_local = voice_api.AsyncSessionLocal
+    voice_api.AsyncSessionLocal = maker
     async with maker() as s:
         roles = {}
         for name in ("manager", "supervisor"):
@@ -85,8 +101,13 @@ async def env():
         }
     with patch.object(settings, "VOICE_ENABLED", True):
         yield data
+    voice_api.AsyncSessionLocal = original_async_session_local
     app.dependency_overrides.clear()
     await engine.dispose()
+    try:
+        os.unlink(db_path)
+    except FileNotFoundError:
+        pass
 
 
 def _token(user, role="manager"):
@@ -205,7 +226,6 @@ def test_websocket_audio_and_cancel_events(client, env, monkeypatch):
     import app.api.voice as voice_api
 
     sid = _create_session_id(env)
-    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
     monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
     monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
 
@@ -229,7 +249,6 @@ def test_oversized_audio_rejected(client, env, monkeypatch):
     import app.api.voice as voice_api
 
     sid = _create_session_id(env)
-    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
     monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
     monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
     from app.core.config import settings as s
@@ -249,7 +268,6 @@ def test_cross_tenant_websocket_rejected(client, env, monkeypatch):
     import app.api.voice as voice_api
 
     sid = _create_session_id(env)
-    monkeypatch.setattr(voice_api, "AsyncSessionLocal", env["maker"])
     monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
     monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _FakeTTS())
     from starlette.testclient import WebSocketDenialResponse

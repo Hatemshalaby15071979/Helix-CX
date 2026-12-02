@@ -2,21 +2,22 @@
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
+# A connection is bound to the event loop that created it, so a pool may only
+# hand it back to that same loop. Production runs one long-lived loop and keeps
+# the pool; everywhere else (tests, short-lived workers) a fresh loop would
+# receive a connection bound to a dead loop and raise asyncpg "Future attached
+# to a different loop". NullPool closes each connection on return, so no
+# connection can cross loops. This is the actual fix, not a suppression.
+_engine_kwargs: dict[str, object] = {"echo": settings.DEBUG, "pool_pre_ping": True}
+if not settings.is_production:
+    _engine_kwargs["poolclass"] = NullPool
+
 # Create async engine
-engine: AsyncEngine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DEBUG,
-    pool_pre_ping=True,
-    # R1-E: bound connections are not safe across asyncio event loops. In
-    # long-lived apps one loop persists, but test harnesses (and some worker
-    # setups) create/close loops; NullPool avoids handing a connection bound
-    # to a torn-down loop to the next user. Production apps on a single loop
-    # pay a reconnect per request; we keep pooling for production and rely on
-    # close_db() at shutdown.
-)
+engine: AsyncEngine = create_async_engine(settings.DATABASE_URL, **_engine_kwargs)
 
 # Create session maker
 AsyncSessionLocal = sessionmaker(
