@@ -297,3 +297,12 @@
   Grafana dashboards; `IMPLEMENTATION_STATUS.md` and `BUILD_LEDGER.md` are
   marked as historical Phase 1–3G.1 snapshots.
 - **Status:** engineering acceptance green; production NO-GO unchanged.
+
+### 2026-12-02 - Hosted CI green (S0e)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Result:** run `46792439069` on `8db03d0` → **success**: Pytest 989 passed,
+  11 skipped, 0 failed; ruff, single-head migration check, Docker build, SBOM,
+  dependency audit and stub-provider production boot all pass.
+- **Meaning:** engineering acceptance is green and reproducible from CI; the
+  production NO-GO and external gates are unchanged.

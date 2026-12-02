@@ -250,3 +250,32 @@ ruff check and format clean.
 - Cancelled runs on `cbbd37a` and `2465dbe` were superseded by later pushes via
   the workflow's `cancel-in-progress` rule. They are cancellations, not failures.
 - No production gate moved.
+
+## S0e — Hosted CI green on the fix commit (2026-12-02)
+
+Run `46792439069` on commit `8db03d0` completed **success**:
+
+- `Pytest`: **989 passed, 11 skipped, 0 failed** (311.47s).
+- `Ruff check` and `Ruff format check`: pass.
+- `Alembic upgrade head on fresh service database` and `Assert exactly one
+  Alembic head`: pass.
+- `Docker build`, `Export frozen runtime requirements`, `Generate CycloneDX
+  SBOM`, `Enforce dependency-audit allowlist`, `Upload SBOM and audit
+  artifacts`: pass.
+- `Stub-provider production boot`: pass (4m14s), including the smoke API health
+  assertion.
+
+This is the date-stamped, reproducible reference for the "engineering
+acceptance green" statement in the root README. Run start 2026-12-02T02:05:54Z,
+end 2026-12-02T02:17:18Z.
+
+The 11 skips are the real-provider cases that cannot run without live
+Ollama/STT/TTS endpoints; they are reported, not silently passed.
+
+### Scope of the claim
+
+- This records CI for `8db03d0`. The commit that adds this paragraph is
+  documentation-only and changes no code or test.
+- It does **not** move any production gate. The external gates in
+  `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` remain open and the approval register
+  remains empty.
