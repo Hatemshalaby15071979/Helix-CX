@@ -1,5 +1,10 @@
 # Build Ledger
 
+> **Historical build record (entries 001–016, through Phase 3G.1).** Later
+> phases are recorded in [`agents.md`](agents.md); the current release status is
+> in [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
+> Date-stamped gate results are in [`docs/closure/evidence.md`](docs/closure/evidence.md).
+
 ## Entry 001: Phase 1 Test Suite SQLite Compatibility
 **Date**: 2026-11-28
 **Status**: COMPLETED

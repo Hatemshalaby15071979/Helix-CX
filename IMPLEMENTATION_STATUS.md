@@ -1,5 +1,12 @@
 # Implementation Status
 
+> **Historical snapshot (last updated 2026-11-29).** This file covers Phases 1
+> through 3G.1 only and is kept for traceability; it is not the current status.
+> Current release status is in
+> [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
+> and the dated gate results are in [`docs/closure/evidence.md`](docs/closure/evidence.md).
+> See also [`docs/README.md`](docs/README.md) for the full document index.
+
 ## Phase 1: Test Suite SQLite Compatibility - COMPLETED
 
 ### Summary
