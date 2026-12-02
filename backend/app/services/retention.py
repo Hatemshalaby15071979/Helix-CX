@@ -5,8 +5,8 @@ inside a per-tenant RLS context established with the documented HMAC token
 mechanism; no BYPASSRLS and no direct cross-tenant query is used. Tenant ids
 come from ``app.retention_tenant_ids()`` (SECURITY DEFINER, owned by postgres).
 
-Run with ``python -m app.services.retention`` from an owner-provisioned daily
-job. The advisory lock makes concurrent workers a no-op rather than a race.
+Run once with ``python -m app.services.retention`` from an owner-provisioned job,
+or ``--loop`` (R1-D) to run repeatedly with jitter; clean SIGTERM exit; advisory lock. The advisory lock makes concurrent workers a no-op rather than a race.
 """
 
 from __future__ import annotations
@@ -15,11 +15,14 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
+import random
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -470,12 +473,93 @@ async def run_retention(
 
 
 async def _cli() -> None:
+    # R1-D: `--loop` runs the purge repeatedly with jitter; one-shot default.
+    loop = _loop_requested()
+    interval = _loop_interval_seconds()
+
+    if not loop:
+        await _run_once_and_exit()
+        return
+
+    stop = asyncio.Event()
+    _install_signal_handlers(stop, asyncio.get_running_loop())
+    print(f"[retention] loop mode: interval={interval}s jitter=+/-10%", flush=True)
+    try:
+        while not stop.is_set():
+            await _run_once_and_exit(exit_on_partial=False)
+            # Jittered sleep; a signal during sleep wakes immediately.
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=_jittered(interval))
+            except TimeoutError:
+                pass
+    finally:
+        print("[retention] SIGTERM received; exiting loop cleanly", flush=True)
+
+
+async def _run_once_and_exit(*, exit_on_partial: bool = True) -> None:
     report = await run_retention(emit=print)
-    print(json.dumps(report.as_dict(), default=str))
+    print(json.dumps(report.as_dict(), default=str), flush=True)
+    _write_heartbeat(report)
     # A scheduler must be able to notice a run that deleted less than it
     # should have: partial runs exit non-zero instead of relying on log parsing.
-    if report.status == RetentionRunStatus.PARTIAL:
+    if exit_on_partial and report.status == RetentionRunStatus.PARTIAL:
         raise SystemExit(1)
+
+
+def _loop_requested() -> bool:
+    import sys
+
+    argv = sys.argv[1:]
+    env_loop = os.environ.get("RETENTION_LOOP", "").strip().lower() in {"1", "true", "yes"}
+    return env_loop or any(a in {"--loop", "-l"} for a in argv)
+
+
+def _loop_interval_seconds() -> int:
+    raw = os.environ.get("RETENTION_LOOP_INTERVAL_SECONDS", "3600").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 3600
+    return max(1, value)
+
+
+def _jittered(interval: int) -> float:
+    # +/-10% jitter to avoid thundering herd across workers.
+    spread = interval * 0.10
+    return max(1.0, interval + random.uniform(-spread, spread))
+
+
+def _install_signal_handlers(stop: asyncio.Event, loop: asyncio.AbstractEventLoop) -> None:
+    import signal
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except (NotImplementedError, RuntimeError):
+            # Platforms without add_signal_handler: fall back to signal module.
+            signal.signal(sig, lambda *_a, **_k: loop.call_soon_threadsafe(stop.set))
+
+
+def _write_heartbeat(report: RetentionReport) -> None:
+    """Liveness signal for the retention loop; file under CWD unless configured."""
+    import time
+
+    path = os.environ.get("RETENTION_HEARTBEAT_FILE", "").strip()
+    if not path:
+        return
+    try:
+        Path(path).write_text(
+            json.dumps(
+                {
+                    "last_successful_run": time.time(),
+                    "status": str(report.status),
+                    "retention_days": report.retention_days,
+                }
+            ),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":  # pragma: no cover - exercised via the CLI in CI

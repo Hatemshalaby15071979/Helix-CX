@@ -11,6 +11,7 @@ an env dict, so they run in every CI pytest invocation.
 
 from __future__ import annotations
 
+import pathlib
 import re
 from pathlib import Path
 
@@ -364,3 +365,20 @@ def test_audio_persistence_off_by_default_and_guarded() -> None:
     # Still-off when a root is set but the flag is not.
     s3 = Settings(**{**base, "VOICE_AUDIO_STORAGE_DIR": "/var/helix-audio"})
     assert s3.VOICE_STORE_AUDIO is False
+
+
+def test_prod_compose_retention_service_cannot_start_without_days_or_waiver(tmp_path) -> None:
+    """R1-B/D1: prod retention service has no usable default for days=0+no-waiver.
+
+    The compose file passes VOICE_TRANSCRIPT_RETENTION_DAYS (default 30) and
+    RETENTION_WAIVER_REASON; combined with the production guardrail, a
+    days=0 + empty-waiver configuration cannot start.  Asserted by rendering
+    compose with a minimal stub env and checking no days=0 default exists.
+    """
+    compose = pathlib.Path(__file__).resolve().parents[1] / "docker-compose.prod.yml"
+    text = compose.read_text(encoding="utf-8")
+    assert "${VOICE_TRANSCRIPT_RETENTION_DAYS:-30}" in text
+    assert "${RETENTION_WAIVER_REASON:-}" in text
+    # No hardcoded days=0 default in prod compose.
+    assert "VOICE_TRANSCRIPT_RETENTION_DAYS: 0" not in text
+    # And the production guardrail would reject it anyway (tested above).

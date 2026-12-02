@@ -491,3 +491,123 @@ async def test_cli_exit_code_signals_partial_runs(monkeypatch, status, expected_
     else:
         exit_code = 0
     assert exit_code == expected_exit
+
+
+# --- R1-D loop mode ---------------------------------------------------------
+
+
+def test_loop_requested_detection(monkeypatch):
+    from app.services import retention as r
+
+    monkeypatch.delenv("RETENTION_LOOP", raising=False)
+    monkeypatch.setattr("sys.argv", ["python -m app.services.retention"])
+    assert r._loop_requested() is False
+    monkeypatch.setattr("sys.argv", ["python -m app.services.retention", "--loop"])
+    assert r._loop_requested() is True
+    monkeypatch.setattr("sys.argv", ["python -m app.services.retention", "-l"])
+    assert r._loop_requested() is True
+    monkeypatch.setattr("sys.argv", ["python -m app.services.retention"])
+    monkeypatch.setenv("RETENTION_LOOP", "1")
+    assert r._loop_requested() is True
+
+
+def test_loop_interval_default_and_floor(monkeypatch):
+    from app.services import retention as r
+
+    monkeypatch.delenv("RETENTION_LOOP_INTERVAL_SECONDS", raising=False)
+    assert r._loop_interval_seconds() == 3600  # 1h default
+    monkeypatch.setenv("RETENTION_LOOP_INTERVAL_SECONDS", "10")
+    assert r._loop_interval_seconds() == 10
+    monkeypatch.setenv("RETENTION_LOOP_INTERVAL_SECONDS", "not-a-number")
+    assert r._loop_interval_seconds() == 3600
+    monkeypatch.setenv("RETENTION_LOOP_INTERVAL_SECONDS", "-5")
+    assert r._loop_interval_seconds() == 1  # floor
+
+
+def test_jitter_stays_within_ten_percent():
+    from app.services import retention as r
+
+    for _ in range(200):
+        value = r._jittered(100)
+        assert 90.0 <= value <= 110.0
+
+
+@pytest.mark.asyncio
+async def test_sigterm_exits_loop_cleanly(retention_factory, monkeypatch):
+    """SIGTERM during the loop stops cleanly and returns."""
+    import asyncio
+
+    from app.services import retention as r
+
+    monkeypatch.setattr(r, "_loop_requested", lambda: True)
+    monkeypatch.setenv("RETENTION_LOOP_INTERVAL_SECONDS", "3600")
+
+    runs = {"n": 0}
+
+    async def fake_once(*, exit_on_partial: bool = True):
+        runs["n"] += 1
+        return None
+
+    monkeypatch.setattr(r, "_run_once_and_exit", fake_once)
+
+    original_install = r._install_signal_handlers
+
+    def install_and_stop(stop, loop):
+        original_install(stop, loop)
+        loop.call_later(0.01, stop.set)  # SIGTERM-like
+
+    monkeypatch.setattr(r, "_install_signal_handlers", install_and_stop)
+
+    # _cli has no explicit args; drive it.
+    monkeypatch.setattr("sys.argv", ["python -m app.services.retention", "--loop"])
+    await asyncio.wait_for(r._cli(), timeout=5.0)
+    assert runs["n"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_loop_reentry_when_lock_held_elsewhere(retention_factory, monkeypatch):
+    """R1-D: in loop mode, a tick that finds the advisory lock held elsewhere
+    is a clean no-op (skipped), and the loop re-enters on the next tick."""
+    import asyncio
+
+    from app.core.config import settings
+    from app.services import retention as r
+
+    monkeypatch.setattr(settings, "RETENTION_WAIVER_REASON", "")
+    monkeypatch.setenv("RETENTION_LOOP_INTERVAL_SECONDS", "1")
+
+    results = []
+
+    real_run_retention = r.run_retention
+
+    async def spy_run_retention(*args, **kwargs):
+        rep = await real_run_retention(*args, **kwargs)
+        results.append(rep.status)
+        return rep
+
+    monkeypatch.setattr(r, "run_retention", spy_run_retention)
+
+    # Hold the advisory lock on a *separate* connection (retention uses psycopg
+    # on its own connection), then run a loop tick.
+    import psycopg
+
+    from app.services.retention import _psycopg_dsn
+
+    dsn = _psycopg_dsn(settings.DATABASE_URL)
+    assert dsn, "test requires PostgreSQL"
+    holder = await psycopg.AsyncConnection.connect(dsn, autocommit=True)
+    try:
+        await holder.execute("SELECT pg_try_advisory_lock(%s)", (r.LOCK_KEY,))
+        # One tick should be skipped because another connection holds the lock.
+        async with asyncio.timeout(15):
+            await r._run_once_and_exit(exit_on_partial=False)
+        await holder.execute("SELECT pg_advisory_unlock(%s)", (r.LOCK_KEY,))
+    finally:
+        await holder.close()
+
+    # Re-enter after release: a second tick can acquire the lock.
+    async with asyncio.timeout(15):
+        await r._run_once_and_exit(exit_on_partial=False)
+
+    statuses = [str(s) for s in results]
+    assert "skipped" in statuses, f"expected a skipped tick when lock held, got {statuses}"

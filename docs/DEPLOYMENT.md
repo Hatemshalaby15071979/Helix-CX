@@ -154,3 +154,32 @@ key can mint a valid tenant token and bypass RLS tenant isolation.
 6. The test-only hatch `HELIX_ALLOW_DEV_TENANT_SECRET=1` exists solely for
    throwaway test databases and is rejected when `ENVIRONMENT=production`. It
    is not set in `docker-compose.prod.yml` or the production image.
+
+
+## Retention service (G7 + R1-D loop mode)
+
+The voice-retention purge can run as a one-shot job **or** a continuous service.
+
+```bash
+# one-shot (scheduler/cron):
+python -m app.services.retention
+# continuous loop (R1-D): 1h default interval +/-10% jitter, clean SIGTERM, advisory lock:
+python -m app.services.retention --loop
+```
+
+- Interval: `RETENTION_LOOP_INTERVAL_SECONDS` (default `3600`, 1h). Jitter +/-10%.
+- Liveness heartbeat: set `RETENTION_HEARTBEAT_FILE`; the service writes
+  `{last_successful_run, status, retention_days}` after each run. The
+  `retention` compose service healthcheck fails if the last successful run is
+  older than **2x interval**. The service is a `restart: unless-stopped`
+  member of `docker-compose.prod.yml` and `docker-compose.smoke.yml`.
+- Retention days: `VOICE_TRANSCRIPT_RETENTION_DAYS` must be **>=1**, or **0**
+  with a non-empty `RETENTION_WAIVER_REASON` (logged at startup; production
+  guardrail). Misconfiguration refuses to start.
+- Audio: `VOICE_STORE_AUDIO=false` by default. Production may enable it only
+  with `VOICE_STORE_AUDIO=true` + an absolute `VOICE_AUDIO_STORAGE_DIR`
+  (alias `VOICE_AUDIO_STORAGE_ROOT`); **privacy sign-off required** before
+  storing recordings of real people.
+- SIGTERM / SIGINT trigger a clean stop after the current run; no half-written
+  deletes are left unaccounted. The advisory lock makes a second instance a
+  no-op.
