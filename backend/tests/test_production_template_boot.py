@@ -55,6 +55,7 @@ REQUIRED_IN_TEMPLATES = {
     "VOICE_DATA_REGION",
     "VOICE_PROVIDER_RETENTION_POLICY",
     "VOICE_TRANSCRIPT_RETENTION_DAYS",
+    "CHAT_RETENTION_DAYS",
     "VOICE_AUDIO_STORAGE_DIR",
     "RETENTION_WAIVER_REASON",
     # startup probes
@@ -150,6 +151,7 @@ def test_production_settings_load_from_template_values(monkeypatch: pytest.Monke
     assert settings.METRICS_AUTH_TOKEN == DEPLOYER_SUPPLIED["METRICS_AUTH_TOKEN"]
     assert settings.OTEL_ENABLED is False
     assert settings.VOICE_TRANSCRIPT_RETENTION_DAYS == 30
+    assert settings.CHAT_RETENTION_DAYS == 90
     assert settings.VOICE_AUDIO_STORAGE_DIR == ""
     assert settings.active_waivers() == {"OTEL_ENABLED": DEPLOYER_SUPPLIED["OTEL_WAIVER_REASON"]}
 
@@ -336,6 +338,19 @@ def test_prod_template_retention_needs_days_or_waiver() -> None:
     # negative -> rejected by field bound.
     with pytest.raises(ValidationError):
         Settings(**{**base, "VOICE_TRANSCRIPT_RETENTION_DAYS": -1})
+
+
+def test_chat_retention_days_default_and_bounds() -> None:
+    """G16: CHAT_RETENTION_DAYS defaults to 90 and is bounded 1..365 in every env."""
+    assert Settings(**VALID_PROD).CHAT_RETENTION_DAYS == 90
+    # Inclusive bounds are accepted.
+    assert Settings(**{**VALID_PROD, "CHAT_RETENTION_DAYS": 1}).CHAT_RETENTION_DAYS == 1
+    assert Settings(**{**VALID_PROD, "CHAT_RETENTION_DAYS": 365}).CHAT_RETENTION_DAYS == 365
+    # 0 (the voice-retention "disabled" sentinel) is not valid for chat; neither
+    # are negative values or values above the one-year ceiling.
+    for bad in (0, -1, 366):
+        with pytest.raises(ValidationError, match="CHAT_RETENTION_DAYS"):
+            Settings(**{**VALID_PROD, "CHAT_RETENTION_DAYS": bad})
 
 
 def test_audio_persistence_off_by_default_and_guarded() -> None:

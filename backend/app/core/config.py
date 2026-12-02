@@ -21,6 +21,9 @@ PLACEHOLDER_SECRETS = frozenset(
 )
 MIN_SECRET_LENGTH = 32
 
+# G16: maximum allowed retention window in days for chat/voice data
+MAX_RETENTION_DAYS = 365
+
 # Public, development-only tenant HMAC key. It is deliberately derivable so it
 # can be rejected by production guardrails, migrations and preflight checks.
 DEV_TENANT_CONTEXT_HMAC_SECRET_HEX = hashlib.sha256(b"helix-cx-dev-tenant-context-key").hexdigest()
@@ -335,6 +338,12 @@ class Settings(BaseSettings):
         le=365,
         description="Days of voice transcript/audio data to keep; 0 disables automatic purge",
     )
+    CHAT_RETENTION_DAYS: int = Field(
+        default=90,
+        ge=1,
+        le=MAX_RETENTION_DAYS,
+        description="Days of non-voice chat messages and conversations to keep before purge",
+    )
     RETENTION_WAIVER_REASON: str = Field(
         default="",
         description="Non-empty reason required in production when retention days is 0",
@@ -581,6 +590,13 @@ class Settings(BaseSettings):
             raise ValueError(
                 "RETENTION_WAIVER_REASON must be empty when VOICE_TRANSCRIPT_RETENTION_DAYS > 0"
             )
+
+        # G16: non-voice chat messages and conversations are NOT purged by the
+        # voice-retention job (only channel=='voice' OR is_transcribed). This
+        # bounded CHAT_RETENTION_DAYS setting is the prerequisite for a separate
+        # chat purge under the same per-tenant RLS; the purge is not implemented yet.
+        if self.CHAT_RETENTION_DAYS < 1 or self.CHAT_RETENTION_DAYS > MAX_RETENTION_DAYS:
+            raise ValueError("CHAT_RETENTION_DAYS must be >= 1 and <= MAX_RETENTION_DAYS")
 
         if self.VOICE_STORE_AUDIO:
             root = self.voice_audio_root()

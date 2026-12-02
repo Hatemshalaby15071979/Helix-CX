@@ -52,6 +52,7 @@ x-api-env: &api-env
   # R1-B: retention days>=1, or 0 with a non-empty waiver (logged at startup).
   VOICE_STORE_AUDIO: "false"
   VOICE_TRANSCRIPT_RETENTION_DAYS: "30"
+  CHAT_RETENTION_DAYS: "90"
   RETENTION_WAIVER_REASON: ""
 
 services:
