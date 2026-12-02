@@ -3,7 +3,7 @@
 This index points at every document under `docs/`. The product overview and
 current status are in the root [`README.md`](../README.md).
 
-Two rules matter when reading these files:
+Three rules matter when reading these files:
 
 - **Phase reports are dated evidence, not a live dashboard.** A completion
   report describes the state at the commit and date it names. Do not read an
@@ -12,6 +12,8 @@ Two rules matter when reading these files:
   status.** Those are `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` and
   `closure/evidence.md`. The decision there is currently **NO-GO for
   production**, pending external gates.
+- **Migration heads named in older reports are historical.** The current head
+  is whatever `alembic heads` prints; this repository requires exactly one.
 
 ## Start here
 

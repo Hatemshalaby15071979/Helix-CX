@@ -73,7 +73,7 @@ All routes below are under `/api/v1`.
 | Customers | `GET/POST /customers` |
 | Knowledge | `GET/POST /knowledge` |
 | Conversations | `/conversations` and message routes |
-| Tools | `GET /tools`, `POST /tools/{tool_id}/execute` |
+| Tools | `GET /tools`, `POST /tools/{tool_name}/execute` |
 | Approvals | `GET/POST /approvals` |
 | Agents | `/agents` planning and execution routes |
 | Voice | `/voice` session and ticket routes, disabled by default |

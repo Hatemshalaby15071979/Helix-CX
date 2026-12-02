@@ -71,12 +71,11 @@ Status first, because it matters more than the feature list.
   scanning, browser and accessibility automation, and real-PostgreSQL RLS
   attack tests. The dated, reproducible record is
   [`docs/closure/evidence.md`](docs/closure/evidence.md); CI is the live status.
-- **Production deployment is NO-GO.** Four mandatory gates remain external to
-  engineering: live STT/TTS execution, a human screen-reader sign-off,
-  provisioned production infrastructure (TLS, proxy, secrets, monitoring), and
-  production-equivalent backup/restore plus explicit owner authorization. The
-  approval register is intentionally empty — no name, signature or date has
-  been invented. See
+- **Production deployment is NO-GO.** The mandatory external gates remain open:
+  live STT/TTS execution, a human screen-reader sign-off, provisioned production
+  infrastructure (TLS, proxy, secrets, monitoring), production-equivalent
+  backup/restore, and explicit owner authorization. The approval register is
+  intentionally empty — no name, signature or date has been invented. See
   [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
 - **No independent external security audit** has been performed. The security
   work here is engineering evidence, not an assurance certificate.
