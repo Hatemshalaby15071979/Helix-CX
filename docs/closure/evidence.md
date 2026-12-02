@@ -652,3 +652,85 @@ owner-owned item.
 
 **NOT VERIFIED in production.** G16/G18 verified locally on PostgreSQL 16 +
 pgvector and by CI. R1-G.
+
+### R2: G8 Argon2id password hashing (2026-12-02)
+
+Findings re-verified: `app/core/security.py` used a single passlib bcrypt
+context; `users.password_hash` is `String(255)` (model + initial migration);
+the 72-byte cap was applied to every password. An Argon2id hash is 97 chars,
+so **no schema change and no Alembic revision** are needed (Rule 9).
+
+Commits: `75709ca` (bounds/deps/templates), `9c57949` (hashing + auth + tests).
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Argon2id at OWASP minimum, configurable | `pytest tests/test_argon2_passwords.py` | `test_new_hash_is_argon2id_with_owasp_params`, prefix `$argon2id$`, `m=19456,t=2,p=1`, len 97 | PASS |
+| Parameters cannot be weakened | `pytest tests/test_production_template_boot.py::test_argon2_params_bounded_at_owasp_minimum` | defaults `(19456, 2, 1, True)`; 19455/1/0 rejected by `ValidationError` | PASS |
+| Verify-both by prefix, no passlib | `pytest tests/test_argon2_passwords.py::test_legacy_bcrypt_verifies_directly_without_passlib` | `$2b$` and `$2y$` rows verify via direct `bcrypt`; no `passlib` in app or lock | PASS |
+| Legacy login upgrades transparently | `pytest tests/test_argon2_passwords.py::test_legacy_login_upgrades_hash` | stored `$2b$` → `$argon2id$` on success | PASS |
+| Rehash can be disabled | `pytest tests/test_argon2_passwords.py::test_rehash_disabled_keeps_legacy_hash` | hash unchanged with `PASSWORD_REHASH_ON_LOGIN=false` | PASS |
+| Parameter change triggers rehash | `pytest tests/test_argon2_passwords.py::test_parameter_change_triggers_rehash` + `...::test_parameter_change_rehashes_on_login` | `needs_rehash()` true at `t=3`; new hash written on login | PASS |
+| Wrong password fails without rehash | `pytest tests/test_argon2_passwords.py::test_wrong_password_never_rehashes` | `AuthenticationError`; legacy hash unchanged | PASS |
+| Unknown-user dummy is Argon2id | `pytest tests/test_argon2_passwords.py::test_unknown_user_verifies_argon2_dummy` | one verify call with the `$argon2id$` dummy hash | PASS |
+| Long-password edge cases | `pytest tests/test_argon2_passwords.py::test_long_password_edge_cases` | 200-char password verifies; 73 bytes rejected on legacy path only | PASS |
+| Lockfile reproducible | `uv lock --check` | `Resolved 128 packages in 1ms` | PASS |
+| New dependencies audited | `uv export --frozen --no-dev --no-emit-project` + `uvx --from pip-audit==2.10.1 pip-audit -r ...` | `vulnerabilities: 0`, `No known vulnerabilities found` | PASS |
+| Templates describe the settings | `pytest tests/test_production_template_boot.py tests/test_production_config.py` | `66 passed, 1 skipped` | PASS |
+| Auth regressions | `pytest tests/test_argon2_passwords.py tests/test_api.py::TestPasswordHashing tests/test_login_throttling.py` | `69 passed` | PASS |
+| Auth HTTP surfaces | `pytest tests/test_api.py tests/test_web.py tests/test_token_lifecycle.py tests/test_frontend.py tests/test_journey.py tests/test_audit_redaction.py` | `102 passed` | PASS |
+
+Benchmark on this machine (Python 3.11, argon2-cffi 23.1.0, 12 samples,
+`m=19456 KiB, t=2, p=1`): hash median **19.0 ms** (min 18.6, max 23.7);
+verify mean **19.0 ms**. Recorded values are the shipped defaults; all three
+parameters are runtime-configurable via env and bounded in `Settings`.
+
+Rollback plan (operator-facing): keep verify-both for at least one release.
+`record_event`-style audit is unaffected. `PASSWORD_REHASH_ON_LOGIN=false`
+stops *new* upgrades but cannot convert an existing Argon2id row back to
+bcrypt. Code rolled back before that window, and still containing only
+bcrypt verification, **cannot verify users who already logged in and were
+upgraded** — those users would be locked out. Therefore: deploy this
+verify-both release → run at least one full release with it → only then may
+a future release drop Argon2 support. No forced password reset is needed.
+
+New finding: the CI run on `e0d84e9` (`46928849342`) was **cancelled**, not
+failed, because `ci.yml` uses `concurrency: cancel-in-progress: true` and the
+R2 push arrived while it was running. The workflow has no
+`workflow_dispatch`, so that exact SHA cannot be re-run; the CI run on
+`9c57949` covers the entire tree (all R1-G commits plus R2). R2 CI status is
+appended separately when the run completes.
+
+NOT VERIFIED: production login latency under real load; parameter values
+other than the OWASP-minimum defaults on this hardware.
+
+#### R2 CI evidence (appended after the run completed)
+
+Pushed commit `9c579496c43b88f0a58e4637a3219519beac2cab`;
+`git rev-parse HEAD origin/main` → both
+`9c579496c43b88f0a58e4637a3219519beac2cab`.
+
+`gh run view 46930071705 --json status,conclusion,headSha,jobs`:
+`status=completed, conclusion=success, headSha=9c57949...`; jobs
+`Lock, lint, migrate, test, build, audit: success`,
+`Stub-provider production boot: success`.
+
+Pytest step: `========== 1046 passed, 11 skipped, 464 warnings in 254.39s
+(0:04:14) ==========` — 19 more passing tests than the R1-G fix run
+(1027), **0 errors**, and `MAX_TEST_SKIPS=11` did not go up (skip count is
+exactly 11). R2 satisfied.
+
+#### New finding (local-only, not a CI failure): voice fixture teardown hang
+
+Supplementary local full-suite run on the reused PostgreSQL 16 container
+stalled at `tests/test_voice_api.py` after 5 of 7 tests; the same file alone
+also stalled at the 6th test (`test_oversized_audio_rejected`), while that
+test **alone passes** (`1 passed in 1.46s`). A faulthandler dump shows the
+main thread in `TestClient.__exit__` → `start_blocking_portal` →
+`thread.join()`, and the portal thread in `asyncio.Runner._cancel_all_tasks`:
+the same class of leftover shielded close task found during R1-G diagnosis,
+now timing-dependent on this machine. CI on `9c57949` ran the same file as
+`tests/test_voice_api.py .......` (7/7) and the full suite as 1046 passed /
+11 skipped / 0 errors, so no test was skipped, xfailed or ignored to hide it.
+Recorded as a local-only flake; production uses asyncpg on one long-lived
+loop and never uses TestClient portals. Local full suite on a reused DB is
+**NOT VERIFIED** for this stage; CI is the clean-room evidence.
