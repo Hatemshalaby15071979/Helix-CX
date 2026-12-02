@@ -491,7 +491,10 @@ class TestRetentionTenantIdsSecurity:
     async def test_retention_tenant_ids_unrelated_role_cannot_execute(self, pg_engine):
         """Create a probe role and prove it cannot reach the function."""
         probe = f"retention_probe_{uuid.uuid4().hex[:8]}"
+        # ``pg_session`` and ``pg_engine`` share the pool; ensure we are not
+        # left on a connection where SET ROLE was applied.
         async with pg_engine.begin() as conn:
+            await conn.execute(text("RESET ROLE"))
             await conn.execute(text(f'CREATE ROLE "{probe}" NOSUPERUSER NOLOGIN'))
         try:
             # Permission must be denied.  We assert the DB raises; we do not
@@ -506,6 +509,7 @@ class TestRetentionTenantIdsSecurity:
             assert blocked, "unrelated role executed retention_tenant_ids()"
         finally:
             async with pg_engine.begin() as conn:
+                await conn.execute(text("RESET ROLE"))
                 await conn.execute(text(f'DROP ROLE IF EXISTS "{probe}"'))
 
     async def test_retention_tenant_ids_execute_only_granted_roles(self, pg_session: AsyncSession):
