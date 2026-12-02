@@ -132,6 +132,16 @@ accept it and is rejected in production.
   `evaluation/phase7_performance_baseline.json` on every run (it left the tree dirty and
   replaced recorded evidence); refreshing it now requires `UPDATE_PERF_BASELINE=1`.
 
+### CI configuration finding (G1)
+
+The GitHub run on `6f2208c` (2026-12-01) was red: `10 failed, 898 passed, 11 skipped,
+65 errors`, with `password authentication failed for user "postgres"`. The pytest job
+never set `DATABASE_URL`, so `Settings.DATABASE_URL` fell back to the development
+default `postgres:postgres@localhost:5432/aiccp` while the service password is `pg`;
+the RLS, voice and app-boot tests failed on authentication, not on assertions. The job
+env now sets `DATABASE_URL` to the service credentials. The local CI-equivalent run
+already used that value and is green (above).
+
 ### Not claimed / open
 
 - GitHub CI has not run: nothing has been pushed. `origin` was still empty at the last

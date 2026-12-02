@@ -51,6 +51,10 @@ jobs:
       TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
       TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
       TEST_HMAC_RUNTIME_URL: postgresql://helix_runtime_test:helix_runtime_test@localhost:5432/aiccp
+      # The app Settings default is postgres:postgres (a development value).
+      # Tests that exercise the app/RLS path read settings.DATABASE_URL, so
+      # point it at the service credentials explicitly (G1).
+      DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
       CI: "true"
       # TEST-DOUBLE hex for the migration head guard (G15): deliberately
       # patterned, never a deployable key. Production supplies its own via the

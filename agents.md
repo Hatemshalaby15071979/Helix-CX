@@ -253,3 +253,14 @@
   **989 passed, 11 skipped, 0 failed**; ruff check/format clean. Evidence:
   `docs/closure/evidence.md` (2026-12-02 entry). Nothing pushed; push decision
   still open.
+
+### 2026-12-02 - CI environment follow-up (G1)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Scope:** Explain and fix the red GitHub run on `6f2208c`, then push the
+  verified closure work.
+- **Finding:** the pytest job did not set `DATABASE_URL`; `Settings` used the
+  development default `postgres:postgres` while the service password is `pg`
+  (`10 failed, 898 passed, 11 skipped, 65 errors`). Not a product defect.
+- **Fix:** `DATABASE_URL` added to the CI job env; local CI-equivalent suite
+  (same value) 989 passed / 11 skipped / 0 failed. Pushed `cff90f4`.
