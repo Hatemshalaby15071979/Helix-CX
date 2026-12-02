@@ -449,3 +449,79 @@ class TestRLSPoliciesExist:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestRetentionTenantIdsSecurity:
+    """R1-A: app.retention_tenant_ids() hardening (security check, not manual SET ROLE)."""
+
+    async def test_retention_tenant_ids_is_pinned_definer(self, pg_session: AsyncSession):
+        row = (
+            await pg_session.execute(
+                text("""
+                    SELECT prosecdef,
+                           pg_get_functiondef(oid) AS def,
+                           proacl::text AS acl,
+                           (SELECT proowner::regrole::text FROM pg_proc WHERE oid = p.oid) AS owner
+                    FROM pg_proc p
+                    WHERE proname = 'retention_tenant_ids' AND pronamespace = 'app'::regnamespace
+                """)
+            )
+        ).fetchone()
+        assert row is not None, "app.retention_tenant_ids() not found"
+        assert row.prosecdef is True, "must be SECURITY DEFINER"
+        assert "SET search_path TO 'public', 'pg_temp'" in getattr(row, "def"), (
+            "search_path must be pinned; got: {}".format(getattr(row, "def"))
+        )
+        assert "'pg_temp'" in getattr(row, "def"), "pg_temp must not be writable-search-path"
+        assert "SELECT id FROM public.tenants" in getattr(row, "def"), "must return only tenant ids"
+        assert row.acl is not None and "{postgres=X" in row.acl
+        assert "=X/postgres" in row.acl
+
+    async def test_retention_tenant_ids_revoked_from_public(self, pg_session: AsyncSession):
+        can_public = (
+            await pg_session.execute(
+                text(
+                    "SELECT has_function_privilege("
+                    "'public', 'app.retention_tenant_ids()', 'execute')"
+                )
+            )
+        ).scalar_one()
+        assert can_public is False, "PUBLIC must not be able to execute retention_tenant_ids()"
+
+    async def test_retention_tenant_ids_unrelated_role_cannot_execute(self, pg_engine):
+        """Create a probe role and prove it cannot reach the function."""
+        probe = f"retention_probe_{uuid.uuid4().hex[:8]}"
+        async with pg_engine.begin() as conn:
+            await conn.execute(text(f'CREATE ROLE "{probe}" NOSUPERUSER NOLOGIN'))
+        try:
+            # Permission must be denied.  We assert the DB raises; we do not
+            # inspect inside the aborted transaction, which would itself raise.
+            blocked = False
+            try:
+                async with pg_engine.begin() as conn:
+                    await conn.execute(text(f'SET ROLE "{probe}"'))
+                    await conn.execute(text("SELECT count(*) FROM app.retention_tenant_ids()"))
+            except DBAPIError:
+                blocked = True
+            assert blocked, "unrelated role executed retention_tenant_ids()"
+        finally:
+            async with pg_engine.begin() as conn:
+                await conn.execute(text(f'DROP ROLE IF EXISTS "{probe}"'))
+
+    async def test_retention_tenant_ids_execute_only_granted_roles(self, pg_session: AsyncSession):
+        rows = (
+            await pg_session.execute(
+                text("""
+                    SELECT grantee FROM information_schema.routine_privileges
+                    WHERE routine_schema='app' AND routine_name='retention_tenant_ids'
+                      AND privilege_type='EXECUTE'
+                    ORDER BY grantee
+                """)
+            )
+        ).fetchall()
+        grantees = {r.grantee for r in rows}
+        assert grantees <= {"postgres", "helix_runtime", "helix_runtime_test"}, (
+            f"unexpected EXECUTE grantees: {grantees}"
+        )
+        assert "public" not in {g.lower() for g in grantees}
+        assert "helix_runtime" in grantees, "runtime role must have EXECUTE"
