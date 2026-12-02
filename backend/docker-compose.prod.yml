@@ -118,7 +118,9 @@ services:
       # Retention: 0 disables the purge and needs a non-empty waiver reason in
       # production. The retention job must mount the same audio storage root.
       VOICE_TRANSCRIPT_RETENTION_DAYS: ${VOICE_TRANSCRIPT_RETENTION_DAYS:-30}
+      VOICE_STORE_AUDIO: ${VOICE_STORE_AUDIO:-false}
       VOICE_AUDIO_STORAGE_DIR: ${VOICE_AUDIO_STORAGE_DIR:-}
+      VOICE_AUDIO_STORAGE_ROOT: ${VOICE_AUDIO_STORAGE_ROOT:-}
       RETENTION_WAIVER_REASON: ${RETENTION_WAIVER_REASON:-}
       # Request size
       MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-11534336}

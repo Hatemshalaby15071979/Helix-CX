@@ -335,3 +335,32 @@ def test_prod_template_retention_needs_days_or_waiver() -> None:
     # negative -> rejected by field bound.
     with pytest.raises(ValidationError):
         Settings(**{**base, "VOICE_TRANSCRIPT_RETENTION_DAYS": -1})
+
+
+def test_audio_persistence_off_by_default_and_guarded() -> None:
+    """R1-C: VOICE_STORE_AUDIO off by default; production enables only with abs root."""
+    base = {**VALID_PROD, "ENVIRONMENT": "production"}
+    # Default off.
+    s = Settings(**{**base})
+    assert s.VOICE_STORE_AUDIO is False
+    assert s.VOICE_AUDIO_STORAGE_DIR == ""
+    assert s.VOICE_AUDIO_STORAGE_ROOT == ""
+    assert s.voice_audio_root() == ""
+    # Enabling without an absolute root -> rejected in production.
+    with pytest.raises(ValidationError, match="VOICE_STORE_AUDIO"):
+        Settings(**{**base, "VOICE_STORE_AUDIO": True, "VOICE_AUDIO_STORAGE_DIR": ""})
+    with pytest.raises(ValidationError, match="VOICE_STORE_AUDIO"):
+        Settings(**{**base, "VOICE_STORE_AUDIO": True, "VOICE_AUDIO_STORAGE_DIR": "relative/path"})
+    # Enabling with an absolute root -> allowed (dir).
+    ok = Settings(
+        **{**base, "VOICE_STORE_AUDIO": True, "VOICE_AUDIO_STORAGE_DIR": "/var/helix-audio"}
+    )
+    assert ok.VOICE_STORE_AUDIO is True and ok.voice_audio_root() == "/var/helix-audio"
+    # Enabling with the D1 alias VOICE_AUDIO_STORAGE_ROOT -> allowed.
+    ok2 = Settings(
+        **{**base, "VOICE_STORE_AUDIO": True, "VOICE_AUDIO_STORAGE_ROOT": "/var/helix-audio"}
+    )
+    assert ok2.VOICE_STORE_AUDIO is True and ok2.voice_audio_root() == "/var/helix-audio"
+    # Still-off when a root is set but the flag is not.
+    s3 = Settings(**{**base, "VOICE_AUDIO_STORAGE_DIR": "/var/helix-audio"})
+    assert s3.VOICE_STORE_AUDIO is False

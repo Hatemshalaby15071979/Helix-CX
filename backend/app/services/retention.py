@@ -448,7 +448,7 @@ async def run_retention(
             f"retention days must be >=1, got {days}; or 0 with a non-empty RETENTION_WAIVER_REASON"
         )
 
-    root = audio_root if audio_root is not None else (settings.VOICE_AUDIO_STORAGE_DIR or None)
+    root = audio_root if audio_root is not None else (settings.voice_audio_root() or None)
 
     async def _execute() -> RetentionReport:
         return await _run(

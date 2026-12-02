@@ -320,6 +320,15 @@ class Settings(BaseSettings):
         default="",
         description="Absolute root for stored raw audio; required when VOICE_STORE_AUDIO=true",
     )
+    # R1-C alias: D1 names VOICE_AUDIO_STORAGE_ROOT; both map to the same
+    # absolute root. VOICE_AUDIO_STORAGE_DIR remains canonical.
+    VOICE_AUDIO_STORAGE_ROOT: str = Field(
+        default="",
+        description=(
+            "Alias for VOICE_AUDIO_STORAGE_DIR (D1); "
+            "production requires an absolute path when storing audio"
+        ),
+    )
     VOICE_TRANSCRIPT_RETENTION_DAYS: int = Field(
         default=30,
         ge=0,
@@ -380,6 +389,10 @@ class Settings(BaseSettings):
         if lowered not in allowed:
             raise ValueError(f"VOICE_TTS_FORMAT must be one of {sorted(allowed)}")
         return lowered
+
+    def voice_audio_root(self) -> str:
+        """Effective absolute audio root; D1 name falls back to canonical."""
+        return self.VOICE_AUDIO_STORAGE_DIR.strip() or self.VOICE_AUDIO_STORAGE_ROOT.strip()
 
     @model_validator(mode="after")
     def _production_guardrails(self) -> "Settings":
@@ -569,10 +582,13 @@ class Settings(BaseSettings):
                 "RETENTION_WAIVER_REASON must be empty when VOICE_TRANSCRIPT_RETENTION_DAYS > 0"
             )
 
-        if self.VOICE_STORE_AUDIO and not os.path.isabs(self.VOICE_AUDIO_STORAGE_DIR.strip()):
-            raise ValueError(
-                "VOICE_STORE_AUDIO=true requires an absolute VOICE_AUDIO_STORAGE_DIR in production"
-            )
+        if self.VOICE_STORE_AUDIO:
+            root = self.voice_audio_root()
+            if not os.path.isabs(root):
+                raise ValueError(
+                    "VOICE_STORE_AUDIO=true requires an absolute VOICE_AUDIO_STORAGE_DIR "
+                    "(or VOICE_AUDIO_STORAGE_ROOT) in production"
+                )
 
         # E1 / G15-style guardrail: an OpenAI-compatible voice provider is a
         # remote endpoint that carries a bearer credential.  In production a

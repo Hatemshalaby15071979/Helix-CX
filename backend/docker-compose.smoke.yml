@@ -50,6 +50,7 @@ x-api-env: &api-env
   OTEL_ENABLED: "false"
   OTEL_WAIVER_REASON: stub-provider smoke stack has no OTLP collector
   # R1-B: retention days>=1, or 0 with a non-empty waiver (logged at startup).
+  VOICE_STORE_AUDIO: "false"
   VOICE_TRANSCRIPT_RETENTION_DAYS: "30"
   RETENTION_WAIVER_REASON: ""
 

@@ -20,10 +20,11 @@ from app.models import AudioArtifactState, VoiceAudioArtifact
 
 def storage_root(root: str | Path | None = None) -> Path:
     """Resolve and validate the configured storage root."""
-    value = str(root if root is not None else settings.VOICE_AUDIO_STORAGE_DIR).strip()
+    value = str(root if root is not None else settings.voice_audio_root()).strip()
     if not value or not Path(value).is_absolute():
         raise ValueError(
-            "VOICE_AUDIO_STORAGE_DIR must be an absolute path when audio storage is on"
+            "VOICE_AUDIO_STORAGE_DIR (or VOICE_AUDIO_STORAGE_ROOT) must be an "
+            "absolute path when audio storage is on"
         )
     return Path(value).resolve()
 
