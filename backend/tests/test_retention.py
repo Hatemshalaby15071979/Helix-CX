@@ -22,8 +22,13 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import settings
 from app.db import Base
 from app.models import (
+    Approval,
     AudioArtifactState,
+    AuditEvent,
+    Conversation,
+    DispatchStatus,
     Message,
+    ResumeDispatch,
     RetentionRun,
     RetentionRunStatus,
     RetentionRunTenant,
@@ -33,6 +38,7 @@ from app.models import (
     VoiceSession,
     VoiceSessionStatus,
 )
+from app.models.approval import ApprovalStatus
 from app.services import retention as retention_module
 from app.services.retention import run_retention
 from app.voice.audio_store import artifact_path, store_audio_frame
@@ -707,3 +713,393 @@ async def _run_cross_tenant_assertion(retention_factory, *, run_role=None):
     assert session_b in ids_b, (
         f"tenant B's row must still exist after tenant A's purge; B sees {ids_b}"
     )
+
+
+async def _add_audit_event(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    description: str = "pre-existing audit row",
+    details: dict | None = None,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = AuditEvent(
+            tenant_id=tenant_id,
+            actor_type="system",
+            action="test.audit",
+            resource_type="retention_test",
+            description=description,
+            details=details or {},
+            category="system",
+        )
+        session.add(row)
+        await session.flush()
+        event_id = row.id
+        await session.commit()
+        return event_id
+
+
+@pytest.mark.asyncio
+async def test_purge_preserves_audit_events_and_does_not_leak_transcript(retention_factory):
+    """G18 guard: retention must not delete audit history nor copy transcript
+    content into audit_events. Audit redaction/horizon (G18) remains open; this
+    proves the purge does not make it worse.
+    """
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    marker = "TRANSCRIPT-LEAK-MARKER-9f3c"
+    async with retention_factory() as session:
+        session.add(
+            Message(
+                conversation_id=conv,
+                sender_type="user",
+                content=marker,
+                channel="voice",
+                is_transcribed=True,
+                timestamp=OLD,
+            )
+        )
+        await session.commit()
+    event_id = await _add_audit_event(
+        retention_factory,
+        tenant_id=tenant_id,
+        description="audit before retention",
+        details={"note": "must survive the purge"},
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        audio_root="/tmp/helix-retention-audit",
+        acquire_lock=False,
+    )
+    assert report.status == RetentionRunStatus.COMPLETED
+
+    async with retention_factory() as session:
+        events = (await session.execute(select(AuditEvent))).scalars().all()
+        # Audit history is not purged by retention.
+        assert event_id in {event.id for event in events}
+        # No transcript content leaked into any audit row's text/JSON fields.
+        for event in events:
+            haystack = f"{event.description or ''} {event.details or {}}"
+            assert marker not in haystack
+
+
+# ---------------------------------------------------------------------------
+# G16: non-voice chat messages and conversations
+# ---------------------------------------------------------------------------
+
+
+async def _add_chat_conversation(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    when: datetime,
+    channel: str = "chat",
+) -> uuid.UUID:
+    async with factory() as session:
+        row = Conversation(
+            tenant_id=tenant_id,
+            channel=channel,
+            status="ended",
+            started_at=when,
+            ended_at=when,
+            created_at=when,
+            updated_at=when,
+        )
+        session.add(row)
+        await session.flush()
+        conversation_id = row.id
+        await session.commit()
+        return conversation_id
+
+
+async def _add_chat_message(
+    factory,
+    *,
+    conversation_id: uuid.UUID,
+    content: str,
+    timestamp: datetime,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = Message(
+            conversation_id=conversation_id,
+            sender_type="customer",
+            content=content,
+            channel="chat",
+            is_transcribed=False,
+            timestamp=timestamp,
+        )
+        session.add(row)
+        await session.flush()
+        message_id = row.id
+        await session.commit()
+        return message_id
+
+
+async def _add_approval(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    requester_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    status: str = ApprovalStatus.PENDING,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = Approval(
+            tenant_id=tenant_id,
+            conversation_id=conversation_id,
+            requester_id=requester_id,
+            action_type="tool_use",
+            action_description="test approval",
+            status=status,
+        )
+        session.add(row)
+        await session.flush()
+        approval_id = row.id
+        await session.commit()
+        return approval_id
+
+
+async def _add_dispatch(
+    factory,
+    *,
+    tenant_id: uuid.UUID,
+    approval_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    status: str = DispatchStatus.PENDING,
+) -> uuid.UUID:
+    async with factory() as session:
+        row = ResumeDispatch(
+            tenant_id=tenant_id,
+            approval_id=approval_id,
+            conversation_id=conversation_id,
+            turn_index=0,
+            execution_thread=f"agent-{tenant_id}-{conversation_id}-t0",
+            idempotency_key=f"resume:{approval_id}:0",
+            status=status,
+            attempts=0,
+        )
+        session.add(row)
+        await session.flush()
+        dispatch_id = row.id
+        await session.commit()
+        return dispatch_id
+
+
+@pytest.mark.asyncio
+async def test_chat_purges_old_keeps_recent(retention_factory):
+    """G16: old non-voice messages and fully expired conversations go; recent
+    content stays. The tenant audit carries counts only, never message text."""
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    old_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
+    recent_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=RECENT)
+    old_message = await _add_chat_message(
+        retention_factory,
+        conversation_id=old_conv,
+        content="OLD-CHAT-MARKER-7a1",
+        timestamp=OLD,
+    )
+    recent_message = await _add_chat_message(
+        retention_factory,
+        conversation_id=recent_conv,
+        content="recent chat",
+        timestamp=RECENT,
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        chat_retention_days=DAYS,
+        acquire_lock=False,
+    )
+
+    assert report.status == RetentionRunStatus.COMPLETED
+    assert report.chat_messages_deleted == 1
+    assert report.conversations_deleted == 1
+    async with retention_factory() as session:
+        conversation_ids = set((await session.execute(select(Conversation.id))).scalars().all())
+        message_ids = set((await session.execute(select(Message.id))).scalars().all())
+        event = (
+            await session.execute(
+                select(AuditEvent).where(AuditEvent.action == "retention.chat_purge")
+            )
+        ).scalar_one()
+    assert old_conv not in conversation_ids
+    assert recent_conv in conversation_ids
+    assert old_message not in message_ids
+    assert recent_message in message_ids
+    assert event.details["messages_deleted"] == 1
+    assert event.details["conversations_deleted"] == 1
+    assert "OLD-CHAT-MARKER-7a1" not in str(event.details)
+
+
+@pytest.mark.asyncio
+async def test_chat_open_approval_and_pending_outbox_protect_conversation(retention_factory):
+    """G16: a conversation with an open approval or a non-terminal outbox row
+    is never deleted, even when all of its content is old."""
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    approval_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
+    outbox_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
+    approval_message = await _add_chat_message(
+        retention_factory, conversation_id=approval_conv, content="pending approval", timestamp=OLD
+    )
+    outbox_message = await _add_chat_message(
+        retention_factory, conversation_id=outbox_conv, content="pending outbox", timestamp=OLD
+    )
+    await _add_approval(
+        retention_factory,
+        tenant_id=tenant_id,
+        requester_id=actor_id,
+        conversation_id=approval_conv,
+        status=ApprovalStatus.PENDING,
+    )
+    # A terminal approval plus a still-pending dispatch: the outbox protects it.
+    terminal_approval = await _add_approval(
+        retention_factory,
+        tenant_id=tenant_id,
+        requester_id=actor_id,
+        conversation_id=outbox_conv,
+        status=ApprovalStatus.APPROVED,
+    )
+    await _add_dispatch(
+        retention_factory,
+        tenant_id=tenant_id,
+        approval_id=terminal_approval,
+        conversation_id=outbox_conv,
+        status=DispatchStatus.PENDING,
+    )
+
+    report = await run_retention(
+        session_factory=retention_factory,
+        now=NOW,
+        retention_days=DAYS,
+        chat_retention_days=DAYS,
+        acquire_lock=False,
+    )
+
+    assert report.conversations_deleted == 0
+    async with retention_factory() as session:
+        conversation_ids = set((await session.execute(select(Conversation.id))).scalars().all())
+        message_ids = set((await session.execute(select(Message.id))).scalars().all())
+    assert {approval_conv, outbox_conv} <= conversation_ids
+    assert {approval_message, outbox_message} <= message_ids
+
+
+@pytest.mark.asyncio
+async def test_chat_second_run_is_noop(retention_factory):
+    """G16: a second run over the same window deletes nothing and does not
+    duplicate the tenant audit row."""
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conversation_id = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
+    await _add_chat_message(
+        retention_factory, conversation_id=conversation_id, content="old", timestamp=OLD
+    )
+    kwargs = {
+        "session_factory": retention_factory,
+        "now": NOW,
+        "retention_days": DAYS,
+        "chat_retention_days": DAYS,
+        "acquire_lock": False,
+    }
+    first = await run_retention(**kwargs)
+    second = await run_retention(**kwargs)
+
+    assert first.chat_messages_deleted == 1
+    assert first.conversations_deleted == 1
+    assert second.chat_messages_deleted == 0
+    assert second.conversations_deleted == 0
+    assert second.run_id == first.run_id
+    async with retention_factory() as session:
+        events = (
+            (
+                await session.execute(
+                    select(AuditEvent).where(AuditEvent.action == "retention.chat_purge")
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert len(events) == 1
+
+
+@pytest.mark.asyncio
+async def test_chat_tenant_a_cannot_delete_tenant_b_rows():
+    """G16: a purge under tenant A's RLS context never reaches tenant B.
+
+    ``messages`` has no RLS of its own (tenant is enforced through
+    ``conversations``), so this proves the conversation subquery is what keeps
+    the delete tenant-scoped. Requires real PostgreSQL RLS."""
+    pg_url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
+    if "sqlite" in pg_url or not pg_url.startswith("postgresql"):
+        pytest.skip("G16 chat cross-tenant test requires real PostgreSQL")
+    engine = create_async_engine(pg_url, pool_pre_ping=True)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    retention_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("GRANT SELECT, INSERT, DELETE, UPDATE ON conversations TO helix_runtime_test")
+            )
+            await conn.execute(
+                text("GRANT SELECT, INSERT, DELETE, UPDATE ON messages TO helix_runtime_test")
+            )
+        tenant_a, actor_a = await _seed_base(retention_factory)
+        conv_a = await _add_chat_conversation(retention_factory, tenant_id=tenant_a, when=OLD)
+        await _add_chat_message(
+            retention_factory, conversation_id=conv_a, content="tenant-a", timestamp=OLD
+        )
+        async with retention_factory() as s:
+            tenant_b = uuid.uuid4()
+            await s.execute(
+                text(
+                    "INSERT INTO tenants "
+                    "(id, name, domain, is_active, settings, created_at, updated_at) "
+                    "VALUES (:id, 'chat-retention-tenant-b', :dom, true, "
+                    "'{}'::jsonb, now(), now())"
+                ),
+                {"id": str(tenant_b), "dom": f"chat-retention-b-{tenant_b}.example"},
+            )
+            await s.commit()
+        conv_b = await _add_chat_conversation(retention_factory, tenant_id=tenant_b, when=OLD)
+        msg_b = await _add_chat_message(
+            retention_factory, conversation_id=conv_b, content="tenant-b", timestamp=OLD
+        )
+
+        from app.db.tenant_context import set_tenant_context
+
+        async with retention_factory() as session:
+            await session.execute(text("SET ROLE helix_runtime_test"))
+            await set_tenant_context(session, str(tenant_a))
+            # Same shape as the chat purge: messages are scoped by the visible
+            # conversations, so RLS on conversations bounds the delete.
+            await session.execute(
+                text("DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations)")
+            )
+            await session.execute(text("DELETE FROM conversations"))
+            await session.commit()
+
+        async with retention_factory() as session:
+            await session.execute(text("RESET ROLE"))
+            await session.execute(text("SET ROLE helix_runtime_test"))
+            await set_tenant_context(session, str(tenant_b))
+            conversation_ids_b = set(
+                (await session.execute(select(Conversation.id))).scalars().all()
+            )
+            message_ids_b = set((await session.execute(select(Message.id))).scalars().all())
+        assert conv_b in conversation_ids_b, (
+            f"tenant B's conversation must survive tenant A's purge; B sees {conversation_ids_b}"
+        )
+        assert msg_b in message_ids_b
+    finally:
+        await engine.dispose()

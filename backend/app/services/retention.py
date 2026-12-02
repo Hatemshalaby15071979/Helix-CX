@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from sqlalchemy import and_, bindparam, delete, exists, func, or_, select, text
+from sqlalchemy import and_, bindparam, delete, exists, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -35,16 +35,26 @@ from app.core.config import settings
 from app.db import AsyncSessionLocal
 from app.db.tenant_context import reset_tenant_context, set_tenant_context
 from app.models import (
+    Approval,
     AudioArtifactState,
+    AuditEvent,
+    Conversation,
+    DispatchStatus,
+    Interaction,
     Message,
+    ResumeDispatch,
     RetentionRun,
     RetentionRunStatus,
     RetentionRunTenant,
+    SupportCase,
     Tenant,
     VoiceAudioArtifact,
+    VoiceConnectionTicket,
     VoiceSession,
     VoiceSessionStatus,
 )
+from app.models.approval import ApprovalStatus
+from app.services.audit import record_event
 from app.voice.audio_store import unlink_artifact
 
 logger = logging.getLogger(__name__)
@@ -75,6 +85,18 @@ class _Counts:
 
 
 @dataclass
+class _ChatCounts:
+    """Chat purge totals. Persisted counters are merged into ``_Counts``;
+    conversation deletions are reported/audited but have no run-table column.
+    """
+
+    messages_deleted: int = 0
+    conversations_deleted: int = 0
+    checkpoints_deleted: int = 0
+    failures: int = 0
+
+
+@dataclass
 class RetentionReport:
     status: str
     retention_days: int
@@ -86,6 +108,8 @@ class RetentionReport:
     checkpoints_deleted: int = 0
     audio_files_deleted: int = 0
     failures: int = 0
+    chat_messages_deleted: int = 0
+    conversations_deleted: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -237,6 +261,242 @@ async def _eligible_artifacts(
     return list(rows.scalars().all())
 
 
+async def _protected_conversation_ids(
+    session: AsyncSession, tenant_id: uuid.UUID
+) -> set[uuid.UUID]:
+    """Conversations an in-flight approval or outbox row still depends on.
+
+    Deleting one would orphan a resume that has already been committed, so the
+    chat purge leaves both the conversation and its messages untouched. The
+    queries are tenant-scoped and run under the caller's RLS context.
+    """
+    protected: set[uuid.UUID] = set()
+    approval_rows = await session.execute(
+        select(Approval.conversation_id).where(
+            Approval.tenant_id == tenant_id,
+            Approval.conversation_id.is_not(None),
+            Approval.status == ApprovalStatus.PENDING,
+        )
+    )
+    protected.update(row for row in approval_rows.scalars().all() if row is not None)
+    dispatch_rows = await session.execute(
+        select(ResumeDispatch.conversation_id).where(
+            ResumeDispatch.tenant_id == tenant_id,
+            ResumeDispatch.status.notin_(DispatchStatus.TERMINAL),
+        )
+    )
+    protected.update(row for row in dispatch_rows.scalars().all() if row is not None)
+    return protected
+
+
+async def _chat_message_batch(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    cutoff: datetime,
+    protected: set[uuid.UUID],
+    batch_size: int,
+) -> list[uuid.UUID]:
+    """Old non-voice messages in non-voice conversations, one batch at a time."""
+    conversation_ids = select(Conversation.id).where(
+        Conversation.tenant_id == tenant_id,
+        Conversation.channel != "voice",
+    )
+    if protected:
+        conversation_ids = conversation_ids.where(Conversation.id.not_in(protected))
+    stmt = (
+        select(Message.id)
+        .where(
+            Message.conversation_id.in_(conversation_ids),
+            Message.timestamp < cutoff,
+            Message.channel != "voice",
+            Message.is_transcribed.is_(False),
+        )
+        .limit(batch_size)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def _delete_chat_messages(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    cutoff: datetime,
+    protected: set[uuid.UUID],
+    batch_size: int,
+) -> int:
+    deleted = 0
+    while True:
+        ids = await _chat_message_batch(
+            session,
+            tenant_id=tenant_id,
+            cutoff=cutoff,
+            protected=protected,
+            batch_size=batch_size,
+        )
+        if not ids:
+            return deleted
+        # Tool-call records are audit material: keep them, drop the link to the
+        # purged message so the FK does not block deletion.
+        await session.execute(
+            update(Interaction).where(Interaction.message_id.in_(ids)).values(message_id=None)
+        )
+        deleted += await _delete_ids(session, Message, ids)
+        await session.commit()
+
+
+async def _eligible_chat_conversations(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    cutoff: datetime,
+    protected: set[uuid.UUID],
+    batch_size: int,
+) -> list[uuid.UUID]:
+    """Non-voice conversations with no content newer than the cutoff.
+
+    A conversation with a recent message is kept whole; only conversations
+    whose entire content has expired are removed.
+    """
+    recent_message = exists(
+        select(Message.id).where(
+            Message.conversation_id == Conversation.id,
+            Message.timestamp >= cutoff,
+        )
+    )
+    voice_session = exists(
+        select(VoiceSession.id).where(VoiceSession.conversation_id == Conversation.id)
+    )
+    voice_ticket = exists(
+        select(VoiceConnectionTicket.id).where(
+            VoiceConnectionTicket.conversation_id == Conversation.id
+        )
+    )
+    stmt = (
+        select(Conversation.id)
+        .where(
+            Conversation.tenant_id == tenant_id,
+            Conversation.channel != "voice",
+            func.coalesce(Conversation.ended_at, Conversation.updated_at, Conversation.created_at)
+            < cutoff,
+            ~recent_message,
+            ~voice_session,
+            ~voice_ticket,
+        )
+        .limit(batch_size)
+    )
+    if protected:
+        stmt = stmt.where(Conversation.id.not_in(protected))
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def _delete_chat_conversations(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    conversation_ids: list[uuid.UUID],
+    batch_size: int,
+) -> tuple[int, int]:
+    """Delete conversations, their messages and their agent checkpoints.
+
+    Rows that outlive a conversation for audit or business reasons keep their
+    row and lose only the conversation link (``conversation_id`` set NULL), so
+    audit history, approvals, support cases and tool records survive. Returns
+    ``(conversations_deleted, checkpoints_deleted)``.
+    """
+    if not conversation_ids:
+        return 0, 0
+    await session.execute(
+        update(AuditEvent)
+        .where(AuditEvent.conversation_id.in_(conversation_ids))
+        .values(conversation_id=None)
+    )
+    await session.execute(
+        update(Interaction)
+        .where(Interaction.conversation_id.in_(conversation_ids))
+        .values(conversation_id=None, message_id=None)
+    )
+    await session.execute(
+        update(Approval)
+        .where(Approval.conversation_id.in_(conversation_ids))
+        .values(conversation_id=None)
+    )
+    await session.execute(
+        update(SupportCase)
+        .where(SupportCase.conversation_id.in_(conversation_ids))
+        .values(conversation_id=None)
+    )
+    # Null any remaining tool-call links to this conversation's messages before
+    # the messages go away (the age-based pass may not have seen every row).
+    await session.execute(
+        update(Interaction)
+        .where(
+            Interaction.message_id.in_(
+                select(Message.id).where(Message.conversation_id.in_(conversation_ids))
+            )
+        )
+        .values(message_id=None)
+    )
+    await session.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
+    checkpoints = 0
+    if await _has_checkpoint_tables(session):
+        for conversation_id in conversation_ids:
+            prefix = f"agent-{tenant_id}-{conversation_id}-t%"
+            for table in CHECKPOINT_TABLES:
+                result = await session.execute(
+                    text(f"DELETE FROM {table} WHERE thread_id LIKE :prefix"),
+                    {"prefix": prefix},
+                )
+                checkpoints += int(result.rowcount or 0)
+    deleted = 0
+    for start in range(0, len(conversation_ids), batch_size):
+        chunk = conversation_ids[start : start + batch_size]
+        deleted += await _delete_ids(session, Conversation, chunk)
+    return deleted, checkpoints
+
+
+async def _purge_chat_tenant(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    cutoff: datetime,
+    batch_size: int,
+) -> _ChatCounts:
+    """Purge non-voice chat content under one tenant's RLS context."""
+    counts = _ChatCounts()
+    await set_tenant_context(session, str(tenant_id))
+    protected = await _protected_conversation_ids(session, tenant_id)
+    counts.messages_deleted = await _delete_chat_messages(
+        session,
+        tenant_id=tenant_id,
+        cutoff=cutoff,
+        protected=protected,
+        batch_size=batch_size,
+    )
+    while True:
+        conversation_ids = await _eligible_chat_conversations(
+            session,
+            tenant_id=tenant_id,
+            cutoff=cutoff,
+            protected=protected,
+            batch_size=batch_size,
+        )
+        if not conversation_ids:
+            break
+        deleted, checkpoints = await _delete_chat_conversations(
+            session,
+            tenant_id=tenant_id,
+            conversation_ids=conversation_ids,
+            batch_size=batch_size,
+        )
+        counts.conversations_deleted += deleted
+        counts.checkpoints_deleted += checkpoints
+        await session.commit()
+        if deleted == 0:
+            break
+    return counts
+
+
 async def _purge_tenant(
     session: AsyncSession,
     *,
@@ -370,6 +630,7 @@ async def _run(
     session_factory: Callable[..., AsyncSession],
     now: datetime,
     days: int,
+    chat_days: int,
     audio_root: str | None,
     worker_id: str,
     emit: Callable[[str], None],
@@ -377,7 +638,9 @@ async def _run(
 ) -> RetentionReport:
     window_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     cutoff = now - timedelta(days=days)
+    chat_cutoff = now - timedelta(days=chat_days)
     totals = _Counts()
+    chat_totals = _ChatCounts()
     async with session_factory() as session:
         run = await _upsert_run(
             session,
@@ -395,9 +658,50 @@ async def _run(
                 batch_size=batch_size,
                 audio_root=audio_root,
             )
+            # G16: chat purge runs under the same advisory lock and tenant
+            # context. A failure is counted and audited, never fatal to the
+            # rest of the tenants.
+            try:
+                chat = await _purge_chat_tenant(
+                    session,
+                    tenant_id=tenant_id,
+                    cutoff=chat_cutoff,
+                    batch_size=batch_size,
+                )
+            except Exception:  # noqa: BLE001 - counted, audited, never fatal
+                logger.exception("chat retention failed for tenant %s", tenant_id)
+                await session.rollback()
+                chat = _ChatCounts(failures=1)
+            counts.messages_deleted += chat.messages_deleted
+            counts.checkpoints_deleted += chat.checkpoints_deleted
+            counts.failures += chat.failures
+            chat_totals.messages_deleted += chat.messages_deleted
+            chat_totals.conversations_deleted += chat.conversations_deleted
+            chat_totals.checkpoints_deleted += chat.checkpoints_deleted
+            chat_totals.failures += chat.failures
             for name in COUNTERS:
                 setattr(totals, name, getattr(totals, name) + getattr(counts, name))
             await set_tenant_context(session, str(tenant_id))
+            # Tenant audit only when the chat purge did something or failed.
+            if chat.messages_deleted or chat.conversations_deleted or chat.failures:
+                await record_event(
+                    session,
+                    tenant_id=tenant_id,
+                    actor_id=None,
+                    action="retention.chat_purge",
+                    resource_type="conversation",
+                    description="Chat retention purge completed",
+                    details={
+                        "window_days": chat_days,
+                        "cutoff": chat_cutoff.isoformat(),
+                        "messages_deleted": chat.messages_deleted,
+                        "conversations_deleted": chat.conversations_deleted,
+                        "checkpoints_deleted": chat.checkpoints_deleted,
+                        "failures": chat.failures,
+                    },
+                    category="system",
+                    actor_type="system",
+                )
             session.add(
                 RetentionRunTenant(
                     run_id=run.id,
@@ -417,6 +721,13 @@ async def _run(
             setattr(run, name, getattr(totals, name))
         await session.commit()
         emit(f"[retention] run {run.id} {run.status}: {totals.as_dict()}")
+        emit(
+            "[retention] chat purge: "
+            f"messages={chat_totals.messages_deleted} "
+            f"conversations={chat_totals.conversations_deleted} "
+            f"checkpoints={chat_totals.checkpoints_deleted} "
+            f"failures={chat_totals.failures}"
+        )
 
     return RetentionReport(
         status=run.status,
@@ -424,6 +735,8 @@ async def _run(
         run_id=run.id,
         tenants=len(tenant_ids),
         cutoff=cutoff,
+        chat_messages_deleted=chat_totals.messages_deleted,
+        conversations_deleted=chat_totals.conversations_deleted,
         **totals.as_dict(),
     )
 
@@ -434,13 +747,17 @@ async def run_retention(
     now: datetime | None = None,
     batch_size: int = BATCH_SIZE,
     retention_days: int | None = None,
+    chat_retention_days: int | None = None,
     audio_root: str | None = None,
     worker_id: str | None = None,
     emit: Callable[[str], None] = logger.info,
     acquire_lock: bool = True,
 ) -> RetentionReport:
-    """Purge expired voice data; return a report even when skipped/disabled."""
+    """Purge expired voice and chat data; return a report even when skipped."""
     days = settings.VOICE_TRANSCRIPT_RETENTION_DAYS if retention_days is None else retention_days
+    chat_days = settings.CHAT_RETENTION_DAYS if chat_retention_days is None else chat_retention_days
+    if chat_days < 1:
+        raise ValueError(f"chat retention days must be >=1, got {chat_days}")
     if days == 0:
         waiver = settings.RETENTION_WAIVER_REASON.strip()
         if not waiver:
@@ -449,7 +766,7 @@ async def run_retention(
                 "RETENTION_WAIVER_REASON (reason is logged at startup)"
             )
         emit(f"[retention] VOICE_TRANSCRIPT_RETENTION_DAYS=0 with waiver: {waiver}")
-        emit("[retention] automatic purge disabled")
+        emit("[retention] automatic purge disabled (voice and chat)")
         return RetentionReport(status="disabled", retention_days=0)
     if days < 1:
         raise ValueError(
@@ -463,6 +780,7 @@ async def run_retention(
             session_factory=session_factory,
             now=now or datetime.now(UTC),
             days=days,
+            chat_days=chat_days,
             audio_root=root,
             worker_id=worker_id or f"helix-{uuid.uuid4().hex[:8]}",
             emit=emit,
