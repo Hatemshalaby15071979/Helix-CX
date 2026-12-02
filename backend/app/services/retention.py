@@ -6,7 +6,8 @@ mechanism; no BYPASSRLS and no direct cross-tenant query is used. Tenant ids
 come from ``app.retention_tenant_ids()`` (SECURITY DEFINER, owned by postgres).
 
 Run once with ``python -m app.services.retention`` from an owner-provisioned job,
-or ``--loop`` (R1-D) to run repeatedly with jitter; clean SIGTERM exit; advisory lock. The advisory lock makes concurrent workers a no-op rather than a race.
+or ``--loop`` (R1-D) to run repeatedly with jitter; clean SIGTERM exit; advisory
+lock. The advisory lock makes concurrent workers a no-op rather than a race.
 """
 
 from __future__ import annotations
