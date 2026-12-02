@@ -474,3 +474,13 @@ Retention now requires **retention days >= 1, or 0 with a non-empty RETENTION_WA
 - Tests: `tests/test_retention.py::test_zero_days_with_waiver_disables_purge`, `::test_zero_days_without_waiver_raises` (14 passed); `tests/test_production_template_boot.py::test_prod_template_retention_needs_days_or_waiver` (23 passed).
 - Updated: `backend/docker-compose.prod.yml` (`RETENTION_WAIVER_REASON`, `VOICE_TRANSCRIPT_RETENTION_DAYS`, `VOICE_AUDIO_STORAGE_DIR` already present), smoke stack `VOICE_TRANSCRIPT_RETENTION_DAYS=30` + empty waiver, both `.env.example`.
 - Commit `97730f7`. R1-B. NOT VERIFIED against a live production deployment.
+
+### R1-C audio persistence OFF by default + owner privacy decision (2026-12-02)
+
+**Owner privacy decision (recorded, not acted on):** `VOICE_STORE_AUDIO` **defaults to `false`** in `app/core/config.py`, `backend/.env.example`, `docker-compose.yml`, `docker-compose.prod.yml`, and the smoke stack. Storing raw recordings of real people is an explicit opt-in.
+
+**Enable conditions (production, enforced):** `VOICE_STORE_AUDIO=true` requires an **absolute** `VOICE_AUDIO_STORAGE_DIR` (or the D1 alias `VOICE_AUDIO_STORAGE_ROOT`; canonical field `VOICE_AUDIO_STORAGE_DIR`, effective root `settings.voice_audio_root()`, `voice_audio_root() or None` for retention, `storage_root()` for audio_store, both `NOSUPERUSER` RLS-respecting paths). Non-absolute / empty root in production → `ValidationError("VOICE_STORE_AUDIO=true requires an absolute …")`; `storage_root()` re-validates. `VOICE_AUDIO_STORAGE_ROOT` added as an alias; `docker-compose.prod.yml` passes `VOICE_STORE_AUDIO:-false`, `VOICE_AUDIO_STORAGE_DIR`, `VOICE_AUDIO_STORAGE_ROOT`; prod `.env.example` + retention service reference the same root; smoke `VOICE_STORE_AUDIO=false`.
+
+**Tests:** `tests/test_production_template_boot.py::test_audio_persistence_off_by_default_and_guarded` (default-off; enable-without-abs rejected; enable-with-abs `dir` allowed; enable-with `ROOT` alias allowed; root-set-but-flag-off stays off) + `test_voice_security` + `test_retention` audio artifact tests (38/18 passed).
+
+**PRIVACY SIGN-OFF REQUIRED before enabling in production.** Storing audio recordings is an owner privacy decision (PHASE_13 E1/E3); not enabled by default; not verified in production. Commit `ad546dd`. R1-C. NOT VERIFIED.
