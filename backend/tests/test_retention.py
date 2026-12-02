@@ -8,13 +8,14 @@ SQLite-safe branches or by patching the boundary helpers.
 
 from __future__ import annotations
 
+import os
 import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import event, select
+from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -611,3 +612,98 @@ async def test_loop_reentry_when_lock_held_elsewhere(retention_factory, monkeypa
 
     statuses = [str(s) for s in results]
     assert "skipped" in statuses, f"expected a skipped tick when lock held, got {statuses}"
+
+
+@pytest.mark.asyncio
+async def test_tenant_a_cannot_delete_tenant_b_rows():
+    """R1-E / G7: a purge under tenant A's RLS context never deletes tenant
+    B's rows. Requires real PostgreSQL RLS; not run on SQLite."""
+
+    # Build a real-PG engine for this test only.
+    pg_url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
+    if "sqlite" in pg_url or not pg_url.startswith("postgresql"):
+        pytest.skip("R1-E RLS cross-tenant test requires real PostgreSQL")
+    engine = create_async_engine(pg_url, pool_pre_ping=True)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    retention_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    try:
+        # Run under a NON-SUPERUSER runtime role so RLS is actually enforced
+        # (postgres is superuser + BYPASSRLS). The test table owner is
+        # `postgres`; `helix_runtime_test` has NOBYPASSRLS.
+        async with engine.begin() as conn:
+            # Need table privileges for the probe role in a throwaway DB; grant
+            # (as superuser/postgres, before dropping role).
+            await conn.execute(
+                text("GRANT SELECT, INSERT, DELETE, UPDATE ON voice_sessions TO helix_runtime_test")
+            )
+            await conn.execute(text("GRANT SELECT, INSERT ON tenants TO helix_runtime_test"))
+            await conn.execute(text("GRANT SELECT, INSERT ON conversations TO helix_runtime_test"))
+        await _run_cross_tenant_assertion(retention_factory, run_role="helix_runtime_test")
+    finally:
+        await engine.dispose()
+
+
+async def _reset_role(session):
+    try:
+        await session.execute(text("RESET ROLE"))
+    except Exception:
+        pass
+
+
+async def _run_cross_tenant_assertion(retention_factory, *, run_role=None):
+    from sqlalchemy import select, text
+
+    tenant_a, actor_a = await _seed_base(retention_factory)
+    conv_a = await _add_conversation(retention_factory, tenant_a)
+    await _add_session(
+        retention_factory,
+        tenant_id=tenant_a,
+        actor_id=actor_a,
+        conversation_id=conv_a,
+        completed_at=OLD,
+    )
+    async with retention_factory() as s:
+        tenant_b = uuid.uuid4()
+        await s.execute(
+            text(
+                "INSERT INTO tenants "
+                "(id, name, domain, is_active, settings, created_at, updated_at) "
+                "VALUES (:id, 'retention-tenant-b', :dom, true, "
+                "'{}'::jsonb, now(), now())"
+            ),
+            {"id": str(tenant_b), "dom": f"retention-tenant-b-{tenant_b}.example"},
+        )
+        await s.commit()
+    conv_b = await _add_conversation(retention_factory, tenant_b)
+    session_b = await _add_session(
+        retention_factory,
+        tenant_id=tenant_b,
+        actor_id=actor_a,
+        conversation_id=conv_b,
+        completed_at=OLD,
+    )
+
+    # Run a purge under TENANT A's context only (not retention_tenant_ids()).
+    from app.db.tenant_context import set_tenant_context
+
+    async with retention_factory() as session:
+        await _reset_role(session)
+        if run_role:
+            await session.execute(text(f"SET ROLE {run_role}"))
+        await set_tenant_context(session, str(tenant_a))
+        # Delete everything visible under tenant A's RLS context. If RLS is
+        # effective, tenant B's rows are invisible and untouched.
+        await session.execute(text("DELETE FROM voice_sessions"))
+        await session.commit()
+
+    # Tenant B's row survived A's purge: in B's own RLS context it is present.
+    async with retention_factory() as session:
+        await _reset_role(session)
+        if run_role:
+            await session.execute(text(f"SET ROLE {run_role}"))
+        await set_tenant_context(session, str(tenant_b))
+        ids_b = set((await session.execute(select(VoiceSession.id))).scalars().all())
+    assert session_b in ids_b, (
+        f"tenant B's row must still exist after tenant A's purge; B sees {ids_b}"
+    )

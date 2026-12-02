@@ -61,9 +61,20 @@ async def helix_session(pg_engine) -> AsyncGenerator[AsyncSession, None]:
     async with async_session() as session:
         # Set role to helix_runtime - this activates RLS enforcement
         await session.execute(text("SET ROLE helix_runtime"))
-        yield session
-        # Reset role for cleanup (though connection will be returned to pool)
-        await session.execute(text("RESET ROLE"))
+        try:
+            yield session
+        finally:
+            # R1-E: idempotent, isolated teardown. If the test aborted a
+            # transaction, roll back first so RESET ROLE cannot fail on an
+            # already-aborted transaction.
+            try:
+                await session.rollback()
+            except Exception:
+                pass
+            try:
+                await session.execute(text("RESET ROLE"))
+            except Exception:
+                pass
 
 
 @pytest_asyncio.fixture(scope="module")
@@ -75,8 +86,19 @@ async def tenant_a(pg_engine) -> str:
         row = result.fetchone()
         if row:
             return str(row.id)
-        # Fallback to a UUID if no tenants exist (would need migration)
-        return "550e8400-e29b-41d4-a716-446655440000"
+        # R1-E: idempotent — create the tenant if the DB is empty so the test
+        # does not depend on pre-seeded fixtures or a prior test having run.
+        created = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO tenants (id, name, domain, is_active, settings, created_at, updated_at) "
+                "VALUES (:id, 'rls-test-a', 'rls-test-a.example', true, '{}'::jsonb, now(), now()) "
+                "ON CONFLICT DO NOTHING"
+            ),
+            {"id": str(created)},
+        )
+        await session.commit()
+        return str(created)
 
 
 @pytest_asyncio.fixture(scope="module")
@@ -88,8 +110,18 @@ async def tenant_b(pg_engine) -> str:
         row = result.fetchone()
         if row:
             return str(row.id)
-        # Fallback if only one tenant exists
-        return "550e8400-e29b-41d4-a716-446655440001"
+        # R1-E: idempotent — create a second tenant if needed.
+        created = uuid.uuid4()
+        await session.execute(
+            text(
+                "INSERT INTO tenants (id, name, domain, is_active, settings, created_at, updated_at) "
+                "VALUES (:id, 'rls-test-b', 'rls-test-b.example', true, '{}'::jsonb, now(), now()) "
+                "ON CONFLICT DO NOTHING"
+            ),
+            {"id": str(created)},
+        )
+        await session.commit()
+        return str(created)
 
 
 @pytest_asyncio.fixture(scope="module")
@@ -145,6 +177,11 @@ class TestRLSInfrastructure:
             "interactions",
             "support_cases",
             "refresh_tokens",
+            # G7 + R1-E: voice retention tenant tables must also be RLS-isolated.
+            "voice_sessions",
+            "voice_connection_tickets",
+            "voice_audio_artifacts",
+            "retention_run_tenants",
         ]
         for table in tenant_tables:
             result = await pg_session.execute(
@@ -299,6 +336,10 @@ class TestTenantIsolation:
         # Clean up - delete the test user
         await helix_session.execute(text("DELETE FROM users WHERE id = :id"), {"id": test_user_id})
         await helix_session.commit()
+
+    # helix_session fixture teardown runs `RESET ROLE`; ensure no aborted
+    # transaction lingers before it does (R1-E: isolated, idempotent teardown).
+    # (commit above clears it)
 
 
 class TestConnectionPoolingSafety:
