@@ -76,13 +76,13 @@ credentials.json
 .DS_Store
 Thumbs.db
 
-# ---- Model / audio artifacts (never commit) ----
-models/
-# Application ORM models are source, not generated artifacts.
-!backend/app/models/
-audio/
-recordings/
-samples/
+# ---- Model / audio runtime volumes (never commit) ----
+# Anchored to the repository root so nested SOURCE dirs such as
+# backend/app/models/ are never ignored by these volume patterns.
+/models/
+/audio/
+/recordings/
+/samples/
 ops/voice-evidence/*.wav
 ops/voice-evidence/*.mp3
 
