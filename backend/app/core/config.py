@@ -573,6 +573,36 @@ class Settings(BaseSettings):
             raise ValueError(
                 "VOICE_STORE_AUDIO=true requires an absolute VOICE_AUDIO_STORAGE_DIR in production"
             )
+
+        # E1 / G15-style guardrail: an OpenAI-compatible voice provider is a
+        # remote endpoint that carries a bearer credential.  In production a
+        # configured OpenAI provider must therefore carry a non-placeholder
+        # VOICE_PROVIDER_API_KEY; an empty key means the operator intends the
+        # endpoint to terminate auth itself (mTLS / gateway), and that intent
+        # is rejected here so it cannot ship silently.  The http-family
+        # adapters already require the operator-supplied URL/model and are
+        # gated the same way through CREDENTIAL_FIELDS placeholder scanning.
+        for provider, key_field in (
+            ("STT", "VOICE_PROVIDER_API_KEY"),
+            ("TTS", "VOICE_PROVIDER_API_KEY"),
+        ):
+            if (
+                self.VOICE_ENABLED
+                and getattr(self, f"VOICE_{provider}_PROVIDER").lower() == "openai"
+            ):
+                key = getattr(self, key_field, "").strip()
+                if not key:
+                    raise ValueError(
+                        f"VOICE_{provider}_PROVIDER=openai in production requires "
+                        "a non-empty VOICE_PROVIDER_API_KEY; if the endpoint terminates "
+                        "authentication itself (mTLS / gateway), record that in "
+                        "VOICE_PROVIDER_RETENTION_POLICY and set a token"
+                    )
+                if any(marker in key.lower() for marker in PLACEHOLDER_MARKERS):
+                    raise ValueError(
+                        f"VOICE_{provider}_PROVIDER=openai VOICE_PROVIDER_API_KEY still "
+                        "contains a placeholder value; set a real key before production"
+                    )
         return self
 
 

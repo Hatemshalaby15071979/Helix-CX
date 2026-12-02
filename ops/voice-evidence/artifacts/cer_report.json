@@ -1,0 +1,251 @@
+{
+  "generated_at": "2026-12-02T09:03:37.208046+00:00",
+  "provider": "openai-compatible @ http://127.0.0.1:3900/v1 (VoiceStudio local, no dialect selector)",
+  "stt_model": "whisper-1",
+  "tts_model": "tts-1",
+  "voice": "alloy",
+  "language": "ar",
+  "normalisation_rules": [
+    "Unicode NFC",
+    "lower-casing",
+    "remove Arabic harakat U+064B-U+065F",
+    "remove Arabic punctuation U+060C U+061B U+061F U+06D5 U+06DD",
+    "remove Arabic-Indic digits U+0660-U+0669",
+    "remove all whitespace",
+    "remove ASCII punctuation and symbols"
+  ],
+  "dialect_note": "Provider has no dialect selector; all voices map to the active engine.  Dialect of the generated speech is NOT VERIFIED.  Phrases are MSA.",
+  "n_phrases": 20,
+  "n_scored": 19,
+  "cer": {
+    "mean": 0.0097,
+    "p50": 0.0,
+    "p95": 0.0625,
+    "min": 0.0,
+    "max": 0.09090909090909091,
+    "per_phrase": [
+      0.0,
+      null,
+      0.0,
+      0.0,
+      0.0909,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0312,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0625
+    ]
+  },
+  "latency_s": {
+    "tts": {
+      "p50": 1.0892672660002063,
+      "p95": 2.497898719999739,
+      "mean": 4.266
+    },
+    "stt": {
+      "p50": 9.877572626000074,
+      "p95": 10.566693139000108,
+      "mean": 9.933
+    },
+    "round_trip": {
+      "p50": null
+    }
+  },
+  "real_time_factor": {
+    "value": 1.783,
+    "note": "TTS processing time / generated audio duration. STT RTF is not reported separately because the STT input is the same TTS output; combine the two when assessing end-to-end latency."
+  },
+  "thresholds": "OWNER TO DECIDE",
+  "per_phrase": [
+    {
+      "index": 1,
+      "source": "مرحبا بكم في مركز الاتصال",
+      "transcript": "مرحبا بكم في مركز الاتصال",
+      "cer": 0.0,
+      "tts_latency_s": 1.178,
+      "stt_latency_s": 9.35,
+      "audio_seconds": 2.149
+    },
+    {
+      "index": 2,
+      "source": "كيف يمكنني مساعدتكم اليوم",
+      "transcript": "",
+      "cer": null,
+      "tts_latency_s": 0.786,
+      "stt_latency_s": 0.0,
+      "audio_seconds": 0.0
+    },
+    {
+      "index": 3,
+      "source": "نأسف على التأخير في الرد",
+      "transcript": "نأسف على التأخير في الرد",
+      "cer": 0.0,
+      "tts_latency_s": 67.01,
+      "stt_latency_s": 9.692,
+      "audio_seconds": 1.966
+    },
+    {
+      "index": 4,
+      "source": "يرجى الانتظار حتى يتم تحويل مكالمتكم",
+      "transcript": "يرجى الانتظار حتى يتم تحويل مكالمتكم",
+      "cer": 0.0,
+      "tts_latency_s": 1.163,
+      "stt_latency_s": 9.878,
+      "audio_seconds": 2.903
+    },
+    {
+      "index": 5,
+      "source": "سيتصل بكم أحد ممثلي الخدمة",
+      "transcript": "يتصل بكم أحد ممثل الخدمة",
+      "cer": 0.09090909090909091,
+      "tts_latency_s": 2.498,
+      "stt_latency_s": 9.171,
+      "audio_seconds": 2.328
+    },
+    {
+      "index": 6,
+      "source": "نعتذر عن الإزعاج وسنعالج مشكلتكم فوراً",
+      "transcript": "نعتذر عن الإزعاج وسنعالج مشكلتكم فوراً",
+      "cer": 0.0,
+      "tts_latency_s": 1.168,
+      "stt_latency_s": 10.027,
+      "audio_seconds": 3.282
+    },
+    {
+      "index": 7,
+      "source": "شكراً لتواصلكم معنا وسنعود إليك قريباً",
+      "transcript": "شكرا لتواصلكم معنا وسنعود إليك قريبا",
+      "cer": 0.0,
+      "tts_latency_s": 1.417,
+      "stt_latency_s": 10.567,
+      "audio_seconds": 3.226
+    },
+    {
+      "index": 8,
+      "source": "هل يمكنكم تكرار رقم الحساب",
+      "transcript": "هل يمكنكم تكرار رقم الحساب؟",
+      "cer": 0.0,
+      "tts_latency_s": 0.964,
+      "stt_latency_s": 9.259,
+      "audio_seconds": 2.412
+    },
+    {
+      "index": 9,
+      "source": "تم استلام طلبكم ونعمل على تنفيذ",
+      "transcript": "تم استلام طلبكم ونعمل على تنفيذ",
+      "cer": 0.0,
+      "tts_latency_s": 1.025,
+      "stt_latency_s": 9.835,
+      "audio_seconds": 2.765
+    },
+    {
+      "index": 10,
+      "source": "سيتم تحويل مكالمتكم إلى القسم المختص",
+      "transcript": "سيتم تحويل مكالمتكم إلى القسم المختص",
+      "cer": 0.0,
+      "tts_latency_s": 1.092,
+      "stt_latency_s": 10.365,
+      "audio_seconds": 3.15
+    },
+    {
+      "index": 11,
+      "source": "يرجى التأكيد على المعلومات المذكورة",
+      "transcript": "يرجى التأكيد على المعلومات المذكورة",
+      "cer": 0.0,
+      "tts_latency_s": 1.089,
+      "stt_latency_s": 9.791,
+      "audio_seconds": 3.017
+    },
+    {
+      "index": 12,
+      "source": "نقوم الآن بالتحقق من هويتك",
+      "transcript": "نقوم الآن بالتحقق من هويتك",
+      "cer": 0.0,
+      "tts_latency_s": 0.905,
+      "stt_latency_s": 9.519,
+      "audio_seconds": 2.315
+    },
+    {
+      "index": 13,
+      "source": "سيتسنى لك المتابعة عبر الرسائل النصية",
+      "transcript": "سيتسن لك المتابعة عبر الرسائل النصية",
+      "cer": 0.03125,
+      "tts_latency_s": 1.173,
+      "stt_latency_s": 10.405,
+      "audio_seconds": 3.323
+    },
+    {
+      "index": 14,
+      "source": "نعتذر عن أي إرباك ونأمل تفهم",
+      "transcript": "نعتذر عن أي إرباك ونأمل تفهم",
+      "cer": 0.0,
+      "tts_latency_s": 1.078,
+      "stt_latency_s": 10.072,
+      "audio_seconds": 2.216
+    },
+    {
+      "index": 15,
+      "source": "سيتم إشعارك فور اكتمال المعاملة",
+      "transcript": "سيتم إشعارك فور اكتمال المعاملة",
+      "cer": 0.0,
+      "tts_latency_s": 1.021,
+      "stt_latency_s": 10.444,
+      "audio_seconds": 2.648
+    },
+    {
+      "index": 16,
+      "source": "نرحب بكم في خدمتنا الجديدة",
+      "transcript": "نرحب بكم في خدمتنا الجديدة",
+      "cer": 0.0,
+      "tts_latency_s": 1.153,
+      "stt_latency_s": 9.568,
+      "audio_seconds": 1.973
+    },
+    {
+      "index": 17,
+      "source": "يسعدنا أن نكون في خدمتكم دائماً",
+      "transcript": "يسعدنا أن نكون في خدمتكم دائماً",
+      "cer": 0.0,
+      "tts_latency_s": 1.064,
+      "stt_latency_s": 9.694,
+      "audio_seconds": 2.396
+    },
+    {
+      "index": 18,
+      "source": "نأمل أن تكون تجربتك ممتازة",
+      "transcript": "نأمل أن تكون تجربتك ممتازة",
+      "cer": 0.0,
+      "tts_latency_s": 0.957,
+      "stt_latency_s": 10.191,
+      "audio_seconds": 2.175
+    },
+    {
+      "index": 19,
+      "source": "سنقوم بتحديث بيانات حسابك الآن",
+      "transcript": "سنقوم بتحديث بيانات حسابك الآن",
+      "cer": 0.0,
+      "tts_latency_s": 0.935,
+      "stt_latency_s": 10.201,
+      "audio_seconds": 2.665
+    },
+    {
+      "index": 20,
+      "source": "شكراً لاختيارك خدماتنا وسعيدون بخدمتك",
+      "transcript": "شكراً لاختيارك خدمتنا وسعيدونا بخدمتك.",
+      "cer": 0.0625,
+      "tts_latency_s": 1.125,
+      "stt_latency_s": 10.699,
+      "audio_seconds": 3.334
+    }
+  ]
+}

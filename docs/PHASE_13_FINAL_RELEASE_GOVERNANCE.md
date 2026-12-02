@@ -72,8 +72,8 @@ production disaster recovery. The container build proves reproducibility, not de
 
 | Gate | Current status | Owner category | Required input | Closure evidence | Approver |
 |---|---|---|---|---|---|
-| Real STT | PARTIAL | Provider / infrastructure | OpenAI-compatible STT endpoint + Arabic model | Live execution demonstrated 2026-12-02 (S1); signed operator report pending | Provider/engineering owner (§G) |
-| Real TTS | PARTIAL | Provider / infrastructure | OpenAI-compatible TTS endpoint + Arabic voice | Live execution demonstrated 2026-12-02 (S1); signed operator report pending | Provider/engineering owner (§G) |
+| Real STT | NOT CLOSED — technical evidence only | Provider / infrastructure | OpenAI-compatible STT endpoint + Arabic model | E1: technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider | Provider/engineering owner (§G) |
+| Real TTS | NOT CLOSED — technical evidence only | Provider / infrastructure | OpenAI-compatible TTS endpoint + Arabic voice | E1: technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider | Provider/engineering owner (§G) |
 | Human screen-reader | PARTIAL — NOT RUN | Accessibility reviewer | Trained tester + SR/browser + interactive session | Signed 18-workflow checklist + defect/retest log | Accessibility reviewer (§G) |
 | Production infrastructure | PENDING | Infrastructure / operator | Provisioned DB/Redis/secrets/TLS/proxy | Infrastructure validation record | Infrastructure owner (§G) |
 | Backup/restore (production) | PENDING (isolated rehearsal PASS) | Infrastructure / operator | Production-equivalent isolated target + approved RPO/RTO | Production-equivalent restore report | Infrastructure owner (§G) |
@@ -90,8 +90,9 @@ production disaster recovery. The container build proves reproducibility, not de
 `DisabledSTTProvider`/`DisabledTTSProvider` with `health() = ProviderHealth(healthy=False,
 detail='disabled')`. Generic `HTTPSTTProvider`/`HTTPTTSProvider` adapters exist and fail closed.
 No live endpoints, credentials, Arabic speech models, Python STT modules, or installed Piper voice
-exist in the repository. Live execution has now been demonstrated against a local
-OpenAI-compatible provider — see the S1 entry in `docs/closure/evidence.md` (2026-12-02).
+exist in the repository. E1: technical evidence was collected against VoiceStudio
+(local) on 2026-12-02; owner sign-off is PENDING and the evidence is not valid for
+any other provider — see the S1 entry in `docs/closure/evidence.md`.
 
 **Adapter options (do not invent variables):**
 
@@ -173,8 +174,8 @@ The exact adapter contracts are:
 12. **Evidence to mark PASS:** signed live-provider execution report with latency, transcript
     accuracy on synthetic Arabic fixtures, audio integrity checks, timeout/failure/recovery
     results, and redaction verification.  Stub results never count as PASS.  The S1 entry
-    demonstrates the engineering path; the operator-signed report against the production
-    provider of record remains outstanding.
+    is technical evidence only: E1: technical evidence collected against VoiceStudio
+    (local); owner sign-off PENDING; not valid for any other provider.
 
 ### E2. Human accessibility — accessibility reviewer
 

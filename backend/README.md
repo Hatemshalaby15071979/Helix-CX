@@ -10,10 +10,11 @@ environment; **production deployment is NO-GO** pending the external gates in
 Voice is disabled by default.  The OpenAI-compatible adapters
 (`VOICE_STT_PROVIDER=openai` / `VOICE_TTS_PROVIDER=openai`) are available for
 any `/audio/speech` + `/audio/transcriptions` endpoint, including a locally
-running VoiceStudio; see [`../ops/voice-evidence/live_acceptance.py`](../ops/voice-evidence/live_acceptance.py)
-for the live-acceptance script and the S1 entry in
-[`../docs/closure/evidence.md`](../docs/closure/evidence.md) for the dated
-result.
+running VoiceStudio.  E1: technical evidence collected against VoiceStudio
+(local); owner sign-off PENDING; not valid for any other provider.  See
+[`../ops/voice-evidence/live_acceptance.py`](../ops/voice-evidence/live_acceptance.py)
+for the acceptance script and the S1 entry in
+[`../docs/closure/evidence.md`](../docs/closure/evidence.md).
 
 ## Stack
 

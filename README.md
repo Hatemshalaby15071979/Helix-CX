@@ -58,11 +58,12 @@ bolted on.
   are **disabled by default**.  The OpenAI-compatible adapters
   (`VOICE_STT_PROVIDER=openai` / `VOICE_TTS_PROVIDER=openai`) support any
   endpoint that speaks `/audio/speech` and `/audio/transcriptions` —
-  including a locally running VoiceStudio — and are demonstrated in
-  [`ops/voice-evidence/live_acceptance.py`](ops/voice-evidence/live_acceptance.py).
-  Live execution has been proven against a local provider (2026-12-02, S1
-  entry in [`docs/closure/evidence.md`](docs/closure/evidence.md)); the
-  operator sign-off against the chosen production provider remains open.
+  including a locally running VoiceStudio.  E1: technical evidence collected
+  against VoiceStudio (local); owner sign-off PENDING; not valid for any other
+  provider.  See
+  [`ops/voice-evidence/live_acceptance.py`](ops/voice-evidence/live_acceptance.py)
+  and the S1 entry in
+  [`docs/closure/evidence.md`](docs/closure/evidence.md).
 - **Isolates tenants in the database.** PostgreSQL row-level security plus an
   HMAC-signed tenant context, enforced by a runtime role that is
   `NOSUPERUSER` / `NOBYPASSRLS` — not only application-side filters.
@@ -80,7 +81,8 @@ Status first, because it matters more than the feature list.
   [`docs/closure/evidence.md`](docs/closure/evidence.md); CI is the live status.
 - **Production deployment is NO-GO.** The mandatory external gates remain open:
   live STT/TTS execution against the operator-chosen production provider
-  (the engineering path is demonstrated locally — see the S1 entry in
+  (E1: technical evidence collected against VoiceStudio, local; owner
+  sign-off PENDING; not valid for any other provider — see the S1 entry in
   [`docs/closure/evidence.md`](docs/closure/evidence.md)), a human
   screen-reader sign-off, provisioned production
   infrastructure (TLS, proxy, secrets, monitoring), production-equivalent
