@@ -67,6 +67,11 @@ services:
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      # Argon2id hashing (G8); bounds enforced by Settings (m>=19456 KiB, t>=2, p>=1).
+      ARGON2_MEMORY_COST_KIB: ${ARGON2_MEMORY_COST_KIB:-19456}
+      ARGON2_TIME_COST: ${ARGON2_TIME_COST:-2}
+      ARGON2_PARALLELISM: ${ARGON2_PARALLELISM:-1}
+      PASSWORD_REHASH_ON_LOGIN: ${PASSWORD_REHASH_ON_LOGIN:-true}
       # Redis — required; fail-closed; not localhost
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL - internal redis host, not localhost in production}
       THROTTLE_REDIS_FAILURE_POLICY: fail_closed

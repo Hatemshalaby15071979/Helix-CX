@@ -133,6 +133,33 @@ class Settings(BaseSettings):
         default=7, description="Refresh token expiration in days"
     )
 
+    # G8: Argon2id password hashing. The lower bounds are the OWASP minimums
+    # (m=19456 KiB, t=2, p=1); the ceilings prevent a misconfiguration from
+    # exhausting memory or CPU. Bounds apply in every environment, not just
+    # production, so tests cannot silently use a weaker hash.
+    ARGON2_MEMORY_COST_KIB: int = Field(
+        default=19456,
+        ge=19456,
+        le=1048576,
+        description="Argon2id memory cost in KiB (OWASP minimum: 19456)",
+    )
+    ARGON2_TIME_COST: int = Field(
+        default=2,
+        ge=2,
+        le=10,
+        description="Argon2id iteration count (OWASP minimum: 2)",
+    )
+    ARGON2_PARALLELISM: int = Field(
+        default=1,
+        ge=1,
+        le=16,
+        description="Argon2id parallelism (OWASP minimum: 1)",
+    )
+    PASSWORD_REHASH_ON_LOGIN: bool = Field(
+        default=True,
+        description="Transparently upgrade legacy bcrypt/old-parameter hashes on login",
+    )
+
     # Brute-force protection
     MAX_FAILED_LOGINS: int = Field(
         default=5, description="Failed attempts before an account is locked"

@@ -38,6 +38,11 @@ REQUIRED_IN_TEMPLATES = {
     "THROTTLE_ACCOUNT_KEY_SECRET",
     "TENANT_CONTEXT_HMAC_SECRET",
     "THROTTLE_REDIS_FAILURE_POLICY",
+    # G8 argon2id tuning
+    "ARGON2_MEMORY_COST_KIB",
+    "ARGON2_TIME_COST",
+    "ARGON2_PARALLELISM",
+    "PASSWORD_REHASH_ON_LOGIN",
     # G6 production guardrails
     "API_RATE_LIMIT_ENABLED",
     "API_RATE_LIMIT_FAILURE_POLICY",
@@ -351,6 +356,24 @@ def test_chat_retention_days_default_and_bounds() -> None:
     for bad in (0, -1, 366):
         with pytest.raises(ValidationError, match="CHAT_RETENTION_DAYS"):
             Settings(**{**VALID_PROD, "CHAT_RETENTION_DAYS": bad})
+
+
+def test_argon2_params_bounded_at_owasp_minimum() -> None:
+    """G8: Argon2id parameters cannot be configured below OWASP minimums."""
+    defaults = Settings(**VALID_PROD)
+    assert (
+        defaults.ARGON2_MEMORY_COST_KIB,
+        defaults.ARGON2_TIME_COST,
+        defaults.ARGON2_PARALLELISM,
+        defaults.PASSWORD_REHASH_ON_LOGIN,
+    ) == (19456, 2, 1, True)
+    for field, bad in (
+        ("ARGON2_MEMORY_COST_KIB", 19455),
+        ("ARGON2_TIME_COST", 1),
+        ("ARGON2_PARALLELISM", 0),
+    ):
+        with pytest.raises(ValidationError, match=field):
+            Settings(**{**VALID_PROD, field: bad})
 
 
 def test_audio_persistence_off_by_default_and_guarded() -> None:
