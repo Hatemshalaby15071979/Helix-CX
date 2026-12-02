@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +19,17 @@ from app.main import app
 
 PG_URL = os.environ.get("TEST_POSTGRES_DATABASE_URL", "")
 REDIS_URL = os.environ.get("REDIS_URL_TEST", "")
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _expected_alembic_head() -> str:
+    """Single scripted head; keeps this check in step with new migrations."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    heads = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini"))).get_heads()
+    assert len(heads) == 1, heads
+    return heads[0]
 
 
 @pytest.mark.asyncio
@@ -30,7 +42,7 @@ async def test_pg_migrations_rls_and_verifier():
     conn = await asyncpg.connect(dsn, timeout=5)
     try:
         head = await conn.fetchval("SELECT version_num FROM alembic_version")
-        assert head == "b2c3d4e5f6a7", head
+        assert head == _expected_alembic_head(), head
         for table in (
             "checkpoints",
             "resume_dispatches",

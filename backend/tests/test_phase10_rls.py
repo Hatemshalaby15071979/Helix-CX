@@ -4,10 +4,22 @@ from __future__ import annotations
 
 import os
 import uuid
+from pathlib import Path
 
 import pytest
 
 PG_URL = os.environ.get("TEST_POSTGRES_DATABASE_URL", "")
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _expected_alembic_head() -> str:
+    """Single scripted head; keeps this check in step with new migrations."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    heads = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini"))).get_heads()
+    assert len(heads) == 1, heads
+    return heads[0]
 
 
 @pytest.mark.asyncio
@@ -131,7 +143,8 @@ async def test_migration_head_and_policy_present():
         PG_URL.replace("postgresql+asyncpg://", "postgresql://", 1), timeout=5
     )
     try:
-        assert await conn.fetchval("SELECT version_num FROM alembic_version") == "b2c3d4e5f6a7"
+        version = await conn.fetchval("SELECT version_num FROM alembic_version")
+        assert version == _expected_alembic_head(), version
         policy = await conn.fetchval(
             "SELECT policyname FROM pg_policies WHERE tablename='resume_dispatches'"
         )
