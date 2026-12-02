@@ -434,8 +434,20 @@ async def run_retention(
     """Purge expired voice data; return a report even when skipped/disabled."""
     days = settings.VOICE_TRANSCRIPT_RETENTION_DAYS if retention_days is None else retention_days
     if days == 0:
-        emit("[retention] VOICE_TRANSCRIPT_RETENTION_DAYS=0: automatic purge disabled")
+        waiver = settings.RETENTION_WAIVER_REASON.strip()
+        if not waiver:
+            raise ValueError(
+                "retention days must be >=1, or 0 with a non-empty "
+                "RETENTION_WAIVER_REASON (reason is logged at startup)"
+            )
+        emit(f"[retention] VOICE_TRANSCRIPT_RETENTION_DAYS=0 with waiver: {waiver}")
+        emit("[retention] automatic purge disabled")
         return RetentionReport(status="disabled", retention_days=0)
+    if days < 1:
+        raise ValueError(
+            f"retention days must be >=1, got {days}; or 0 with a non-empty "
+            "RETENTION_WAIVER_REASON"
+        )
 
     root = audio_root if audio_root is not None else (settings.VOICE_AUDIO_STORAGE_DIR or None)
 

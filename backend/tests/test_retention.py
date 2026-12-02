@@ -281,7 +281,9 @@ async def test_second_run_is_noop_and_reuses_window(retention_factory):
 
 
 @pytest.mark.asyncio
-async def test_zero_days_disables_purge(retention_factory):
+async def test_zero_days_with_waiver_disables_purge(retention_factory, monkeypatch):
+
+    monkeypatch.setattr(settings, "RETENTION_WAIVER_REASON", "operator-approved waiver (test)")
     tenant_id, actor_id = await _seed_base(retention_factory)
     conv = await _add_conversation(retention_factory, tenant_id)
     session_id = await _add_session(
@@ -303,6 +305,28 @@ async def test_zero_days_disables_purge(retention_factory):
     assert report.retention_days == 0
     async with retention_factory() as session:
         assert session_id in (await session.execute(select(VoiceSession.id))).scalars().all()
+
+
+@pytest.mark.asyncio
+async def test_zero_days_without_waiver_raises(retention_factory, monkeypatch):
+
+    monkeypatch.setattr(settings, "RETENTION_WAIVER_REASON", "")
+    tenant_id, actor_id = await _seed_base(retention_factory)
+    conv = await _add_conversation(retention_factory, tenant_id)
+    await _add_session(
+        retention_factory,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        conversation_id=conv,
+        completed_at=OLD,
+    )
+    with pytest.raises(ValueError, match="retention days must be"):
+        await run_retention(
+            session_factory=retention_factory,
+            now=NOW,
+            retention_days=0,
+            acquire_lock=False,
+        )
 
 
 @pytest.mark.asyncio

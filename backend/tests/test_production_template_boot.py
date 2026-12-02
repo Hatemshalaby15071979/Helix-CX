@@ -311,3 +311,27 @@ def test_audio_storage_requires_absolute_path_when_enabled() -> None:
         }
     )
     assert settings.VOICE_AUDIO_STORAGE_DIR == "/var/lib/helix/audio"
+
+
+def test_prod_template_retention_needs_days_or_waiver() -> None:
+    """R1-B: production template-boot cannot start with retention days=0 and no waiver."""
+    base = {**VALID_PROD}
+    # days=0 with no waiver -> rejected.
+    with pytest.raises(ValidationError, match="RETENTION_WAIVER_REASON"):
+        Settings(**{**base, "VOICE_TRANSCRIPT_RETENTION_DAYS": 0, "RETENTION_WAIVER_REASON": ""})
+    # days=0 with non-empty waiver -> allowed (and logged at startup).
+    s = Settings(
+        **{
+            **base,
+            "VOICE_TRANSCRIPT_RETENTION_DAYS": 0,
+            "RETENTION_WAIVER_REASON": "operator waiver",
+        }
+    )
+    assert s.active_waivers()["VOICE_TRANSCRIPT_RETENTION_DAYS"] == "operator waiver"
+    # days>=1 -> allowed, waiver must be empty.
+    s2 = Settings(**{**base, "VOICE_TRANSCRIPT_RETENTION_DAYS": 1, "RETENTION_WAIVER_REASON": ""})
+    assert s2.VOICE_TRANSCRIPT_RETENTION_DAYS == 1
+    assert "VOICE_TRANSCRIPT_RETENTION_DAYS" not in s2.active_waivers()
+    # negative -> rejected by field bound.
+    with pytest.raises(ValidationError):
+        Settings(**{**base, "VOICE_TRANSCRIPT_RETENTION_DAYS": -1})
