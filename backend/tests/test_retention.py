@@ -441,3 +441,29 @@ async def test_advisory_lock_skip(retention_factory, monkeypatch):
 def test_artifact_path_cannot_escape_root(tmp_path):
     with pytest.raises(ValueError):
         artifact_path(str(tmp_path), "../escape.pcm")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "expected_exit"),
+    [
+        (RetentionRunStatus.COMPLETED, 0),
+        (RetentionRunStatus.PARTIAL, 1),
+        ("skipped", 0),
+        ("disabled", 0),
+    ],
+)
+async def test_cli_exit_code_signals_partial_runs(monkeypatch, status, expected_exit):
+    """A partial purge must fail the scheduler's run, not just log about it."""
+
+    async def _fake_run(**_kwargs):
+        return retention_module.RetentionReport(status=status, retention_days=DAYS, failures=1)
+
+    monkeypatch.setattr(retention_module, "run_retention", _fake_run)
+    try:
+        await retention_module._cli()
+    except SystemExit as exc:
+        exit_code = exc.code
+    else:
+        exit_code = 0
+    assert exit_code == expected_exit

@@ -461,6 +461,10 @@ async def run_retention(
 async def _cli() -> None:
     report = await run_retention(emit=print)
     print(json.dumps(report.as_dict(), default=str))
+    # A scheduler must be able to notice a run that deleted less than it
+    # should have: partial runs exit non-zero instead of relying on log parsing.
+    if report.status == RetentionRunStatus.PARTIAL:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":  # pragma: no cover - exercised via the CLI in CI
