@@ -281,6 +281,10 @@ async def _purge_tenant(
 
         if thread_ids and await _has_checkpoint_tables(session):
             for table in CHECKPOINT_TABLES:
+                # LangGraph checkpoint tables hold no explicit tenant_id;
+                # isolation relies on tenant-scoped thread_ids
+                # (`agent-{tenant_id}-{conversation_id}-t{turn}`) + RLS on
+                # `checkpoints.thread_id`. See docs/closure/transcript_inventory.md.
                 stmt = text(f"DELETE FROM {table} WHERE thread_id IN :tids").bindparams(
                     bindparam("tids", expanding=True)
                 )
