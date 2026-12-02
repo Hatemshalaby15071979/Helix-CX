@@ -354,3 +354,109 @@ cd .. && backend/.venv/bin/python ops/voice-evidence/live_acceptance.py
 
 The live script is idempotent and writes a fresh JSON report on every run.
 The WAV artefact is regenerated and is not committed (see `.gitignore`).
+
+## S1 tightening — E1 technical evidence only (2026-12-02)
+
+Stage-review decision: the VoiceStudio live run is **technical evidence only**,
+not a stage completion.  This entry records the tightened evidence.  The S1
+label was misused: the plan's S1 is "ignore/source boundaries and secret
+scan" (line 112 above); the live-voice work was planned as **S5**, and the
+E1 gate is the authoritative label.  All "proven" / "PARTIAL" language has
+been replaced with the required wording.
+
+### 4a — CER, not word overlap
+
+`ops/voice-evidence/cer_measurement.py` runs 20 MSA phrases through the live
+TTS→WAV→STT round-trip and reports character-error rate with the
+normalisation rules written out (NFC, lower-case, harakat + Arabic/ASCII
+punctuation + whitespace removed).  Numbers only — no thresholds set by the
+tool.
+
+- `n_scored` = 19 of 20 (phrase 2's TTS returned 0 bytes — a provider stall,
+  not a content error).
+- CER: mean **0.0097**, p50 **0.0**, p95 **0.0625**, max **0.0909**.
+- TTS latency: p50 **1.09 s**, p95 **2.50 s**; STT latency: p50 **9.88 s**,
+  p95 **10.57 s**.
+- TTS real-time factor: **1.78** (processing time / generated audio duration).
+- Dialect: **NOT VERIFIED** — the provider has no dialect selector; all
+  voices map to the active engine.  Phrases are MSA only.
+- Thresholds: **OWNER TO DECIDE** (not set by this tool).
+
+Report: `ops/voice-evidence/artifacts/cer_report.json` (dated
+2026-12-02).
+
+### 4b — Locality
+
+Captured the VoiceStudio backend process tree (pid 46874) and its established
+sockets during a live TTS synthesis:
+
+- All audio work stayed on `127.0.0.1:3900` → `127.0.0.1:<port>`
+  (loopback only).
+- One **stale CLOSE-WAIT** socket to `3.175.196.57:443` (CloudFront, the
+  Supermetry analytics endpoint) was present on the backend.  It was in
+  `CLOSE-WAIT` state (half-closed, no active data path) and was **not** part
+  of the TTS/STT call path — no new non-loopback socket appeared during the
+  synthesis.
+- `~/.config/VoiceStudio/cloud-switches.json` shows
+  `{"accountEnabled": true, "syncEnabled": false}`, so an analytics beacon
+  *can* fire on lifecycle events (startup/crash), though it carries no
+  user content.
+
+**Locality is NOT VERIFIED.**  The stale analytics socket and the enabled
+account mean the provider cannot be claimed to have made no outbound
+connection.  `VOICE_DATA_REGION` is therefore **unclaimed** and the
+retention policy is operator-declared, not proven.
+
+### 4c — Failure behavior through the real adapters
+
+`backend/tests/test_voice_openai_failure_modes.py` (10 tests, all passing)
+drives the real `OpenAISTTProvider` / `OpenAITTSProvider` through the four
+conditions:
+
+| Condition | STT | TTS |
+|---|---|---|
+| Provider down (`httpx.ConnectError`) | `VoiceProviderError("stt request failed: ConnectError")` — no host/credential in message | same |
+| Slow (`httpx.ConnectTimeout` / `ReadTimeout`) | `VoiceProviderError("stt request failed: ConnectTimeout")` | `VoiceProviderError("tts request failed: ReadTimeout")` |
+| HTTP 5xx | `VoiceProviderError("…HTTPStatusError")`; provider body not leaked | same |
+| Breaker open (`CircuitOpenError`) | call rejected **before** the provider is reached (`reached["flag"]` stays `False`) | same |
+
+The application's breaker (`app/resilience/circuit_breaker.py`) governs the
+external call; when it is open the provider never sees the request.  The
+half-open probe path is also covered.
+
+### 4d — VOICE_PROVIDER_API_KEY guardrail
+
+- `app/core/config.py` production guardrail: when `VOICE_ENABLED` and
+  either `VOICE_*_PROVIDER=openai`, `VOICE_PROVIDER_API_KEY` must be
+  non-empty and not a placeholder.  Rejected otherwise.
+- Template-boot test:
+  `backend/tests/test_production_template_boot.py::test_openai_voice_provider_requires_api_key_in_production`
+  (rejection + placeholder + valid-key + disabled-provider cases).
+- No key value appears in any log or error body: the key is only used to
+  build the bearer header in `_auth_headers()`; `VoiceProviderError`
+  messages carry only the exception type name, not the key.
+- `.env.example` carries the empty `VOICE_PROVIDER_API_KEY=` line (no
+  secret).  Gitleaks over the worktree: **no leaks found**.
+
+### 4e — Wording
+
+In `README.md`, `backend/README.md` and
+`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md` the live-voice lines now read
+exactly:
+
+> E1: technical evidence collected against VoiceStudio (local); owner
+> sign-off PENDING; not valid for any other provider.
+
+All "proven" and "PARTIAL" language has been removed.  The Phase 13 gate
+register rows for Real STT / Real TTS are `NOT CLOSED — technical evidence
+only`.
+
+### Not claimed
+
+- Production gate E1 remains **open**.  The operator-signed report against
+  the chosen production provider, TLS, egress allow-list and
+  `VOICE_DATA_REGION` proof are all outstanding.
+- Locality is **NOT VERIFIED** (stale analytics socket present).
+- Dialect is **NOT VERIFIED** (no dialect selector on the provider).
+- No new skip-by-default tests were added; `MAX_TEST_SKIPS` is unchanged at
+  11.

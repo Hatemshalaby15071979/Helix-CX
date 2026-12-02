@@ -324,3 +324,30 @@
 - **Status:** The engineering path for live STT/TTS is now demonstrated.
   The Phase 13 gate remains open on the operator-sign-off side (signed
   report against the chosen production provider, TLS, egress allow-list).
+
+### 2026-12-02 - E1 technical-evidence tightening (stage review)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Decision:** VoiceStudio live work is technical evidence only, not a stage
+  completion.  The "S1" label was misused (plan's S1 = ignore/source
+  boundaries; live-voice was planned as S5; E1 is the authoritative label).
+- **4a:** `ops/voice-evidence/cer_measurement.py` — 20-phrase MSA CER:
+  mean 0.0097, p50 0.0, p95 0.0625; TTS p50 1.09 s / p95 2.50 s; STT p50 9.88 s
+  / p95 10.57 s; TTS RTF 1.78.  Dialect NOT VERIFIED; thresholds OWNER TO
+  DECIDE.
+- **4b:** Locality **NOT VERIFIED** — stale CLOSE-WAIT socket to the
+  Supermetry analytics endpoint (CloudFront) present on the VoiceStudio
+  backend; `VOICE_DATA_REGION` unclaimed.
+- **4c:** `backend/tests/test_voice_openai_failure_modes.py` (10 tests) —
+  down / slow / HTTP-error / breaker-open all sanitise the provider body;
+  the breaker rejects before the provider is reached.
+- **4d:** `VOICE_PROVIDER_API_KEY` added to the production guardrails
+  (required + placeholder-rejected when an OpenAI voice provider is
+  configured); template-boot test; no key value in logs or error bodies;
+  gitleaks clean.
+- **4e:** Wording in README / backend/README / Phase 13 set to exactly
+  "E1: technical evidence collected against VoiceStudio (local); owner
+  sign-off PENDING; not valid for any other provider."  "proven" /
+  "PARTIAL" removed.
+- **Status:** E1 remains open (operator sign-off pending).  No production
+  gate closed.
