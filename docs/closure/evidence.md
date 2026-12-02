@@ -464,3 +464,13 @@ only`.
 
 **app.retention_tenant_ids() hardening (verified live + CI test).**
 Live `pg_get_functiondef`: `SECURITY DEFINER`, `SET search_path TO 'public','pg_temp'`, `SELECT id FROM public.tenants`, owner `postgres`. Grants: `postgres=X`, `helix_runtime=X`, `helix_runtime_test=X`; **PUBLIC cannot execute** (`has_function_privilege('public',...)=f`, raw `proacl` no PUBLIC, original revision `c7d8e9f0a1b2` `REVOKE ALL … FROM PUBLIC` + `GRANT EXECUTE … TO helix_runtime`). No PUBLIC leak. New CI test `tests/test_rls_integration.py::TestRetentionTenantIdsSecurity` (4 tests, run in CI vs live PG, not skippable): pinned+definer+returns-only-ids; PUBLIC revoked; unrelated probe role blocked; grantees ⊆ {postgres,helix_runtime,helix_runtime_test}. `pytest tests/test_rls_integration.py -k RetentionTenantIds` → 4 passed. **Note:** EXECUTE is also granted to `helix_runtime_test` (test harness), beyond the literal "only the runtime role"; kept intentionally. No schema change; no new revision. Commit `f029c0a`. R1-A.
+
+
+### R1-B guardrail (2026-12-02)
+
+Retention now requires **retention days >= 1, or 0 with a non-empty RETENTION_WAIVER_REASON logged at startup**:
+- `app/core/config.py` production guardrail rejects `VOICE_TRANSCRIPT_RETENTION_DAYS=0` without a waiver and `RETENTION_WAIVER_REASON` non-empty when days>0 (pre-existing); `VOICE_TRANSCRIPT_RETENTION_DAYS` field `ge=0,le=365`.
+- `app/services/retention.py` `run_retention` raises `ValueError("retention days must be...")` on `days==0` without waiver and on `days<1`; logs the waiver; `status="disabled"` retained.
+- Tests: `tests/test_retention.py::test_zero_days_with_waiver_disables_purge`, `::test_zero_days_without_waiver_raises` (14 passed); `tests/test_production_template_boot.py::test_prod_template_retention_needs_days_or_waiver` (23 passed).
+- Updated: `backend/docker-compose.prod.yml` (`RETENTION_WAIVER_REASON`, `VOICE_TRANSCRIPT_RETENTION_DAYS`, `VOICE_AUDIO_STORAGE_DIR` already present), smoke stack `VOICE_TRANSCRIPT_RETENTION_DAYS=30` + empty waiver, both `.env.example`.
+- Commit `97730f7`. R1-B. NOT VERIFIED against a live production deployment.
