@@ -55,7 +55,14 @@ bolted on.
   over.
 - **Can speak, when you connect a provider.** A voice WebSocket path with
   short-lived single-use tickets, barge-in and retention controls. STT and TTS
-  are **disabled by default**; no live speech provider is claimed.
+  are **disabled by default**.  The OpenAI-compatible adapters
+  (`VOICE_STT_PROVIDER=openai` / `VOICE_TTS_PROVIDER=openai`) support any
+  endpoint that speaks `/audio/speech` and `/audio/transcriptions` —
+  including a locally running VoiceStudio — and are demonstrated in
+  [`ops/voice-evidence/live_acceptance.py`](ops/voice-evidence/live_acceptance.py).
+  Live execution has been proven against a local provider (2026-12-02, S1
+  entry in [`docs/closure/evidence.md`](docs/closure/evidence.md)); the
+  operator sign-off against the chosen production provider remains open.
 - **Isolates tenants in the database.** PostgreSQL row-level security plus an
   HMAC-signed tenant context, enforced by a runtime role that is
   `NOSUPERUSER` / `NOBYPASSRLS` — not only application-side filters.
@@ -72,7 +79,10 @@ Status first, because it matters more than the feature list.
   attack tests. The dated, reproducible record is
   [`docs/closure/evidence.md`](docs/closure/evidence.md); CI is the live status.
 - **Production deployment is NO-GO.** The mandatory external gates remain open:
-  live STT/TTS execution, a human screen-reader sign-off, provisioned production
+  live STT/TTS execution against the operator-chosen production provider
+  (the engineering path is demonstrated locally — see the S1 entry in
+  [`docs/closure/evidence.md`](docs/closure/evidence.md)), a human
+  screen-reader sign-off, provisioned production
   infrastructure (TLS, proxy, secrets, monitoring), production-equivalent
   backup/restore, and explicit owner authorization. The approval register is
   intentionally empty — no name, signature or date has been invented. See

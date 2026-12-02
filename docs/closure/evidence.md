@@ -279,3 +279,78 @@ Ollama/STT/TTS endpoints; they are reported, not silently passed.
 - It does **not** move any production gate. The external gates in
   `PHASE_13_FINAL_RELEASE_GOVERNANCE.md` remain open and the approval register
   remains empty.
+
+## S1 — Live STT/TTS execution via a local OpenAI-compatible provider (2026-12-02)
+
+### What was done
+
+- Added `OpenAISTTProvider` and `OpenAITTSProvider` to
+  `backend/app/voice/providers.py`, selected by `VOICE_STT_PROVIDER=openai`
+  and `VOICE_TTS_PROVIDER=openai`.  No vendor logic reaches the supervisor
+  or the specialists — the new adapters are generic OpenAI-compatible HTTP
+  clients, in the same class as the existing `http` adapters.
+- Added three new config fields to `app/core/config.py`:
+  `VOICE_PROVIDER_API_KEY` (optional bearer key),
+  `VOICE_STT_SAMPLE_RATE` (default 16000, range 8000–48000), and
+  `VOICE_TTS_FORMAT` (default `wav`, validated against a known set).
+  `VOICE_PROVIDER_API_KEY` was added to `CREDENTIAL_FIELDS`.
+- 13 offline tests in `backend/tests/test_voice_openai_provider.py` cover
+  WAV wrapping, sanitised provider errors, fail-closed on empty model or
+  voice, bearer-header propagation, and builder selection.
+- A live acceptance script, `ops/voice-evidence/live_acceptance.py`, runs
+  six gates against a running provider and writes a dated JSON report to
+  `ops/voice-evidence/artifacts/live_acceptance.json`.
+
+### Live run
+
+Provider: VoiceStudio desktop 0.5.8 (AGPL-3.0, local, no account),
+OpenAI-compatible API on `http://127.0.0.1:3900/v1`, running at the time
+of the test.
+
+All six gates passed:
+
+| Gate | Result | Latency |
+|---|---|---|
+| `provider_health` (`GET /v1/models`) | 200 | n/a |
+| `tts_voice_available` (`alloy` in voice list) | yes | n/a |
+| `tts_synthesis` (Arabic phrase → WAV) | 200, 221 544 B | 1.57 s |
+| `stt_transcription` (WAV → text) | "مرحبا بكم هذه رسالة تجريبية للصوت العربي في مركز الاتصال" | 11.5 s |
+| `app_stt_adapter` (app's `OpenAISTTProvider` on 1 s silence) | empty text (expected) | 7.68 s |
+| `app_tts_adapter` (app's `OpenAITTSProvider` on the Arabic phrase) | 239 152 B of audio | 1.62 s |
+
+Word-overlap between the source phrase and the STT transcript: **0.667**
+(Jaccard, word-level).  This is a similarity figure, not an accuracy
+certification.  The transcription is correct Arabic, missing only the
+trailing period and a few punctuation marks that Whisper does not emit.
+
+### What this does and does not close
+
+**Closed by this run:**
+
+- The engineering question "does the OpenAI-compatible adapter work
+  against a real, running provider?" — yes, for both STT and TTS.
+- The engineering question "does the application's own provider code,
+  not just a raw HTTP call, complete a round-trip?" — yes.
+
+**Still open (operator sign-off, not engineering):**
+
+- A signed operator report against the production provider of record,
+  with latency and accuracy measured under production load.
+- A production-equivalent HTTPS endpoint with TLS and egress allow-list.
+- The specific model and voice selected by the operator for the
+  production deployment.
+
+The original Phase 13 live STT/TTS gate required a signed operator report
+against the chosen production provider.  That report has **not** been
+produced.  This entry records that the engineering path is demonstrated;
+the gate remains open on the operator-sign-off side.
+
+### Reproduce
+
+```bash
+cd backend && .venv/bin/python -m pytest -q tests/test_voice_openai_provider.py tests/test_voice_unit.py
+cd .. && backend/.venv/bin/python ops/voice-evidence/live_acceptance.py
+```
+
+The live script is idempotent and writes a fresh JSON report on every run.
+The WAV artefact is regenerated and is not committed (see `.gitignore`).

@@ -306,3 +306,21 @@
   dependency audit and stub-provider production boot all pass.
 - **Meaning:** engineering acceptance is green and reproducible from CI; the
   production NO-GO and external gates are unchanged.
+
+### 2026-12-02 - Live STT/TTS via OpenAI-compatible provider (S1)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Scope:** Implement OpenAI-compatible STT/TTS adapters, run live
+  acceptance against VoiceStudio desktop, and record the evidence.
+- **Files:** `backend/app/voice/providers.py` (new `OpenAISTTProvider`,
+  `OpenAITTSProvider`), `backend/app/core/config.py` (three new fields +
+  validator), `backend/.env.example`, `backend/tests/test_voice_openai_provider.py`,
+  `ops/voice-evidence/live_acceptance.py`, `ops/voice-evidence/artifacts/live_acceptance.json`,
+  `.gitignore`, `docs/closure/evidence.md` (S1 entry).
+- **Result:** All six live gates pass against VoiceStudio 0.5.8 on
+  127.0.0.1:3900.  Arabic TTS produces 221 kB WAV; STT transcribes it
+  back with 0.667 word-overlap.  App-level adapters (not just raw HTTP)
+  complete without error.
+- **Status:** The engineering path for live STT/TTS is now demonstrated.
+  The Phase 13 gate remains open on the operator-sign-off side (signed
+  report against the chosen production provider, TLS, egress allow-list).

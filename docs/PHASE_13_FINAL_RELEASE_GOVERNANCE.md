@@ -72,8 +72,8 @@ production disaster recovery. The container build proves reproducibility, not de
 
 | Gate | Current status | Owner category | Required input | Closure evidence | Approver |
 |---|---|---|---|---|---|
-| Real STT | BLOCKED | Provider / infrastructure | HTTP STT endpoint + credentials + Arabic model | Live provider execution report through the application | Provider/engineering owner (§G) |
-| Real TTS | BLOCKED | Provider / infrastructure | HTTP TTS endpoint + credentials + Arabic voice | Live provider execution report through the application | Provider/engineering owner (§G) |
+| Real STT | PARTIAL | Provider / infrastructure | OpenAI-compatible STT endpoint + Arabic model | Live execution demonstrated 2026-12-02 (S1); signed operator report pending | Provider/engineering owner (§G) |
+| Real TTS | PARTIAL | Provider / infrastructure | OpenAI-compatible TTS endpoint + Arabic voice | Live execution demonstrated 2026-12-02 (S1); signed operator report pending | Provider/engineering owner (§G) |
 | Human screen-reader | PARTIAL — NOT RUN | Accessibility reviewer | Trained tester + SR/browser + interactive session | Signed 18-workflow checklist + defect/retest log | Accessibility reviewer (§G) |
 | Production infrastructure | PENDING | Infrastructure / operator | Provisioned DB/Redis/secrets/TLS/proxy | Infrastructure validation record | Infrastructure owner (§G) |
 | Backup/restore (production) | PENDING (isolated rehearsal PASS) | Infrastructure / operator | Production-equivalent isolated target + approved RPO/RTO | Production-equivalent restore report | Infrastructure owner (§G) |
@@ -90,49 +90,91 @@ production disaster recovery. The container build proves reproducibility, not de
 `DisabledSTTProvider`/`DisabledTTSProvider` with `health() = ProviderHealth(healthy=False,
 detail='disabled')`. Generic `HTTPSTTProvider`/`HTTPTTSProvider` adapters exist and fail closed.
 No live endpoints, credentials, Arabic speech models, Python STT modules, or installed Piper voice
-exist. No live speech execution has occurred.
+exist in the repository. Live execution has now been demonstrated against a local
+OpenAI-compatible provider — see the S1 entry in `docs/closure/evidence.md` (2026-12-02).
 
-**Exact adapter contract (do not invent variables):**
+**Adapter options (do not invent variables):**
 
-1. **Required STT endpoint:** base URL set in `VOICE_STT_URL`; adapter POSTs JSON to
-   `{VOICE_STT_URL}/transcribe` with `{"model": <VOICE_STT_MODEL>, "audio": "<hex of raw audio bytes>"}`
-   and expects `{"text": str, "language"?: str, "confidence"?: float}`. `POST` timeout 15 s.
-2. **Required TTS endpoint:** base URL in `VOICE_TTS_URL`; adapter POSTs JSON to
-   `{VOICE_TTS_URL}/synthesize` with `{"text", "language", "voice" (or VOICE_TTS_VOICE),
-   "model" (VOICE_TTS_MODEL), "generation_id"}` and expects `{"audio_b64": "<base64 audio>"}`.
-   `POST` timeout 30 s; decoded bytes are streamed to the WebSocket client as binary chunks.
-3. **Health-check expectation:** `GET {VOICE_STT_URL}/health` and
-   `{VOICE_TTS_URL}/health` must return HTTP 200; adapter timeout 5 s; non-200 or HTTP error →
-   `healthy=False` with a sanitized code detail.
-4. **Authentication mechanism:** the generic adapters send **no** Authorization header. The
-   operator must supply an endpoint/proxy that terminates authentication (network policy, mTLS,
-   or an authenticating gateway) so credentials never enter application config. Do not add new
-   config variables to the application for this purpose without a reviewed integration change.
-5. **Configuration fields (all verified in `app.core.config.Settings`):** `VOICE_ENABLED`,
-   `VOICE_STT_PROVIDER=http`, `VOICE_TTS_PROVIDER=http`, `VOICE_STT_URL`, `VOICE_TTS_URL`,
-   `VOICE_STT_MODEL`, `VOICE_TTS_MODEL`, `VOICE_TTS_VOICE`, `VOICE_DATA_REGION`,
-   `VOICE_PROVIDER_RETENTION_POLICY`, `VOICE_STORE_AUDIO`, `VOICE_MAX_AUDIO_BYTES`,
-   `VOICE_MAX_UTTERANCE_SECONDS`, `VOICE_SILENCE_THRESHOLD_MS`, `VOICE_NO_SPEECH_TIMEOUT_SECONDS`,
-   `VOICE_IDLE_TIMEOUT_SECONDS`, `VOICE_SESSION_TIMEOUT_SECONDS`, `VOICE_TICKET_TTL_SECONDS`,
-   `VOICE_TRANSCRIPT_RETENTION_DAYS`.
-6. **Arabic model/language requirements:** provider must accept Arabic-language audio and emit
-   Arabic text; TTS must accept `language="ar"` with a configured Arabic voice. This is a provider
-   selection decision — no vendor is introduced by this document.
-7. **Audio formats:** the WebSocket sends binary frames as `AudioFrame(data=bytes,
+Two provider families are supported by `build_stt_provider()` / `build_tts_provider()`:
+
+- `http` — generic JSON contract (`{url}/transcribe`, `{url}/synthesize`,
+  `{url}/health`).  The original adapter, unchanged.
+- `openai` — OpenAI-compatible contract (`{url}/audio/transcriptions`,
+  `{url}/audio/speech`, `{url}/models`).  Added 2026-12-02; supports
+  VoiceStudio, faster-whisper servers, OpenAI and any compatible endpoint.
+
+The exact adapter contracts are:
+
+1. **STT, `http` family:** `POST {VOICE_STT_URL}/transcribe` with JSON
+   `{"model": <VOICE_STT_MODEL>, "audio": "<hex of raw audio bytes>"}` and expects
+   `{"text": str, "language"?: str, "confidence"?: float}`.  Timeout 15 s.
+2. **STT, `openai` family:** `POST {VOICE_STT_URL}/audio/transcriptions` with
+   a multipart form (`file` = raw PCM16 frames wrapped in WAV at
+   `VOICE_STT_SAMPLE_RATE`, `model` = `VOICE_STT_MODEL`,
+   `response_format` = `"json"`) and expects `{"text": str, "language"?: str}`.
+   Timeout 120 s.
+3. **TTS, `http` family:** `POST {VOICE_TTS_URL}/synthesize` with JSON
+   `{"text", "language", "voice" (or VOICE_TTS_VOICE), "model" (VOICE_TTS_MODEL),
+   "generation_id"}` and expects `{"audio_b64": "<base64 audio>"}`.  Timeout 30 s.
+4. **TTS, `openai` family:** `POST {VOICE_TTS_URL}/audio/speech` with JSON
+   `{"model": VOICE_TTS_MODEL, "input": text, "voice": (VOICE_TTS_VOICE),
+   "response_format": VOICE_TTS_FORMAT}` and streams raw audio bytes back.
+   Timeout 180 s.
+5. **Health-check expectation:** `http` family → `GET {url}/health`;
+   `openai` family → `GET {url}/models`.  Both return `healthy=False` on
+   non-200 or HTTP error, with a sanitized code detail.  Timeout 5 s.
+6. **Authentication:** the generic adapters send **no** Authorization header
+   by default.  The `openai` family adds an optional bearer header when
+   `VOICE_PROVIDER_API_KEY` is set (for providers that require one).  The
+   operator must still supply an endpoint/proxy that terminates
+   authentication (network policy, mTLS, or an authenticating gateway) so
+   credentials never enter the application's persistent config beyond the
+   optional `VOICE_PROVIDER_API_KEY` field.
+7. **Configuration fields (all verified in `app.core.config.Settings`):**
+   `VOICE_ENABLED`, `VOICE_STT_PROVIDER` (values: `disabled`, `http`,
+   `openai`), `VOICE_TTS_PROVIDER` (same values), `VOICE_STT_URL`,
+   `VOICE_TTS_URL`, `VOICE_STT_MODEL`, `VOICE_TTS_MODEL`, `VOICE_TTS_VOICE`,
+   `VOICE_PROVIDER_API_KEY`, `VOICE_STT_SAMPLE_RATE`, `VOICE_TTS_FORMAT`,
+   `VOICE_DATA_REGION`, `VOICE_PROVIDER_RETENTION_POLICY`, `VOICE_STORE_AUDIO`,
+   `VOICE_MAX_AUDIO_BYTES`, `VOICE_MAX_UTTERANCE_SECONDS`,
+   `VOICE_SILENCE_THRESHOLD_MS`, `VOICE_NO_SPEECH_TIMEOUT_SECONDS`,
+   `VOICE_IDLE_TIMEOUT_SECONDS`, `VOICE_SESSION_TIMEOUT_SECONDS`,
+   `VOICE_TICKET_TTL_SECONDS`, `VOICE_TRANSCRIPT_RETENTION_DAYS`.
+8. **Arabic model/language requirements:** provider must accept Arabic-language
+   audio and emit Arabic text; TTS must accept `language="ar"` with a
+   configured Arabic voice.  This is a provider selection decision — no
+   vendor is introduced by this document.  The S1 live run used
+   VoiceStudio's `whisper-1` alias for STT and `tts-1` alias for TTS, both
+   mapping to the active local engine; the operator must select the
+   production models.
+
+9. **Audio formats:** the WebSocket sends binary frames as `AudioFrame(data=bytes,
    sample_rate=16000, channels=1)`; per-frame size capped by `VOICE_MAX_AUDIO_BYTES`, aggregate
-   capped at 60×, rate limit 100 frames/s. The STT endpoint must accept the raw PCM payload sent
-   by the adapter. TTS returns base64-encoded audio bytes; the exact output container/codec is
-   determined by the provider and must be confirmed playback-compatible by the operator.
-8. **Network connectivity:** application → provider endpoints over HTTPS; egress allow-list;
-   no customer recordings used as test fixtures.
-9. **Acceptance test procedure:** (a) health endpoints return 200 via the adapters; (b) issue a
-   voice ticket, open `/sessions/{id}/audio`, stream synthetic Arabic audio, send `finalize`,
-   verify the transcript event; (c) send Arabic text, verify synthesized audio bytes reach the
-   client; (d) inject timeout/503/malformed responses, verify sanitized `VoiceProviderError` and
-   no secret leakage; (e) cancel/barge-in and verify stale chunks are dropped.
-10. **Evidence to mark PASS:** signed live-provider execution report with latency, transcript
+   capped at 60×, rate limit 100 frames/s. The `http` STT endpoint accepts the raw PCM payload
+   (hex-encoded) sent by the adapter; the `openai` STT endpoint accepts a WAV file (the adapter
+   wraps the PCM frames using `VOICE_STT_SAMPLE_RATE`). TTS returns audio bytes; for the `http`
+   family they are base64-encoded in the JSON body; for the `openai` family they are the raw
+   HTTP response body in the container named by `VOICE_TTS_FORMAT`.  The exact output
+   container/codec is determined by the provider and must be confirmed
+   playback-compatible by the operator.
+10. **Network connectivity:** application → provider endpoints over HTTPS in
+    production (enforced by the production guardrails in `app/core/config.py`); egress allow-list;
+    no customer recordings used as test fixtures.  Local development may use `http://127.0.0.1`
+    endpoints.
+11. **Acceptance test procedure:** (a) health endpoints return 200 via the adapters; (b) issue a
+    voice ticket, open `/sessions/{id}/audio`, stream synthetic Arabic audio, send `finalize`,
+    verify the transcript event; (c) send Arabic text, verify synthesized audio bytes reach the
+    client; (d) inject timeout/503/malformed responses, verify sanitized `VoiceProviderError` and
+    no secret leakage; (e) cancel/barge-in and verify stale chunks are dropped.
+    The S1 live run in `docs/closure/evidence.md` exercised items (a), (b) and (c) at the
+    provider level; items (d) and (e) are covered by the offline test suite
+    (`backend/tests/test_voice_openai_provider.py` and the existing
+    `test_voice_unit.py` / `test_voice_api.py` / `test_voice_security.py`).
+12. **Evidence to mark PASS:** signed live-provider execution report with latency, transcript
     accuracy on synthetic Arabic fixtures, audio integrity checks, timeout/failure/recovery
-    results, and redaction verification. Stub results never count as PASS.
+    results, and redaction verification.  Stub results never count as PASS.  The S1 entry
+    demonstrates the engineering path; the operator-signed report against the production
+    provider of record remains outstanding.
 
 ### E2. Human accessibility — accessibility reviewer
 

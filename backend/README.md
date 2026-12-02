@@ -7,7 +7,13 @@ product overview, status and security model.
 **Status:** engineering acceptance is green for everything runnable in this
 environment; **production deployment is NO-GO** pending the external gates in
 [`../docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](../docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
-Voice is disabled by default.
+Voice is disabled by default.  The OpenAI-compatible adapters
+(`VOICE_STT_PROVIDER=openai` / `VOICE_TTS_PROVIDER=openai`) are available for
+any `/audio/speech` + `/audio/transcriptions` endpoint, including a locally
+running VoiceStudio; see [`../ops/voice-evidence/live_acceptance.py`](../ops/voice-evidence/live_acceptance.py)
+for the live-acceptance script and the S1 entry in
+[`../docs/closure/evidence.md`](../docs/closure/evidence.md) for the dated
+result.
 
 ## Stack
 
