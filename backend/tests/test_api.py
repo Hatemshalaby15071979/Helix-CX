@@ -518,9 +518,11 @@ class TestPasswordHashing:
         assert verify_password(PASSWORD, digest)
         assert not verify_password("wrong", digest)
 
-    def test_overlong_password_is_refused(self):
-        with pytest.raises(ValueError):
-            get_password_hash("x" * 73)
+    def test_overlong_password_is_supported_by_argon2(self):
+        # G8: the 72-byte cap belongs to the legacy bcrypt path only.
+        digest = get_password_hash("x" * 200)
+        assert verify_password("x" * 200, digest)
+        assert not verify_password("x" * 199, digest)
 
     def test_unknown_hash_format_fails_closed(self):
         assert verify_password("anything", "not-a-hash") is False

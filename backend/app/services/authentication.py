@@ -14,7 +14,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import get_password_hash, verify_password
+from app.core.security import get_password_hash, needs_rehash, verify_password
 from app.core.security_events import (
     ACCOUNT_LOCKOUT,
     AUTH_FAILURE,
@@ -218,12 +218,16 @@ async def authenticate_user(
         raise AuthenticationError("incorrect email or password")
 
     # Successful login: reset failure counters and clear the account throttle.
-    # The IP counter is left intact on purpose.
-    await session.execute(
-        update(User)
-        .where(User.id == user.id)
-        .values(failed_login_attempts=0, locked_until=None, last_login=now)
-    )
+    # The IP counter is left intact on purpose. G8: upgrade a legacy bcrypt or
+    # old-parameter hash in the same UPDATE, only on a verified success.
+    values: dict[str, object] = {
+        "failed_login_attempts": 0,
+        "locked_until": None,
+        "last_login": now,
+    }
+    if settings.PASSWORD_REHASH_ON_LOGIN and needs_rehash(user.password_hash):
+        values["password_hash"] = get_password_hash(password)
+    await session.execute(update(User).where(User.id == user.id).values(**values))
     await session.commit()
 
     if ip:

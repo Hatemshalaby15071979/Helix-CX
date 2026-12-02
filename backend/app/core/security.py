@@ -9,19 +9,20 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
+import bcrypt
 import jwt
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import Argon2Error
 from jwt.exceptions import InvalidTokenError
-from passlib.context import CryptContext
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
 
-# bcrypt only reads the first 72 bytes of a password. Longer inputs are
-# rejected rather than silently truncated, because two different passwords
-# sharing a 72-byte prefix would otherwise verify against the same hash.
-MAX_PASSWORD_BYTES = 72
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# G8: new hashes are always Argon2id. bcrypt is recognised only to verify rows
+# written by older releases; the 72-byte cap applies to that legacy path only.
+ARGON2_PREFIX = "$argon2id$"
+BCRYPT_PREFIXES = ("$2a$", "$2b$", "$2y$")
+MAX_LEGACY_PASSWORD_BYTES = 72
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.JWT_ALGORITHM
@@ -70,24 +71,70 @@ class TokenPayload(BaseModel):
 def _validate_password_input(password: str) -> None:
     if not password:
         raise ValueError("password must not be empty")
-    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
-        raise ValueError(f"password exceeds {MAX_PASSWORD_BYTES} bytes")
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against its hash, returning False on any error."""
+def _argon2_hasher() -> PasswordHasher:
+    """Build the hasher from current settings (so parameter changes are seen)."""
+    return PasswordHasher(
+        time_cost=settings.ARGON2_TIME_COST,
+        memory_cost=settings.ARGON2_MEMORY_COST_KIB,
+        parallelism=settings.ARGON2_PARALLELISM,
+        hash_len=32,
+        salt_len=16,
+        type=Type.ID,
+    )
+
+
+def _verify_argon2(plain_password: str, hashed_password: str) -> bool:
     try:
-        return pwd_context.verify(plain_password, hashed_password)
-    except (ValueError, TypeError):
-        # Unknown hash format or oversized input: treat as a failed login
-        # rather than letting the exception reveal which case occurred.
+        return _argon2_hasher().verify(hashed_password, plain_password)
+    except (Argon2Error, ValueError, TypeError):
         return False
 
 
+def _verify_legacy_bcrypt(plain_password: str, hashed_password: str) -> bool:
+    """Verify an old bcrypt row directly, with the old 72-byte behaviour."""
+    try:
+        raw = plain_password.encode("utf-8")
+        if len(raw) > MAX_LEGACY_PASSWORD_BYTES:
+            return False
+        # passlib accepted Django's $2y$ spelling as bcrypt; bcrypt does not.
+        encoded = hashed_password.encode("ascii")
+        if encoded.startswith(b"$2y$"):
+            encoded = b"$2b$" + encoded[4:]
+        return bcrypt.checkpw(raw, encoded)
+    except (ValueError, TypeError):
+        return False
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password against an Argon2id or legacy bcrypt hash.
+
+    Any unknown format or bad input fails closed, so callers cannot learn
+    which case occurred from the result.
+    """
+    if not isinstance(plain_password, str) or not isinstance(hashed_password, str):
+        return False
+    if hashed_password.startswith(ARGON2_PREFIX):
+        return _verify_argon2(plain_password, hashed_password)
+    if hashed_password.startswith(BCRYPT_PREFIXES):
+        return _verify_legacy_bcrypt(plain_password, hashed_password)
+    return False
+
+
 def get_password_hash(password: str) -> str:
-    """Hash a password for storage."""
+    """Hash a password with Argon2id for storage (never bcrypt)."""
     _validate_password_input(password)
-    return pwd_context.hash(password)
+    return _argon2_hasher().hash(password)
+
+
+def needs_rehash(hashed_password: str) -> bool:
+    """True for a legacy bcrypt row or an Argon2id row with old parameters."""
+    if hashed_password.startswith(BCRYPT_PREFIXES):
+        return True
+    if hashed_password.startswith(ARGON2_PREFIX):
+        return _argon2_hasher().check_needs_rehash(hashed_password)
+    return False
 
 
 def _issue(
