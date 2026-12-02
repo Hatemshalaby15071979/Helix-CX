@@ -77,6 +77,17 @@ not record parameter values by default.
 See `docs/CSP_NONCE_BROWSER_TEST.md`. `unsafe-inline` removed from script-src
 and style-src; per-response nonce; `CSP_REPORT_ONLY` available.
 
+## F. Bundled monitoring assets
+
+Provided as templates, not as a running stack:
+
+- `backend/ops/monitoring/alerts-multi-agent.yml` — Prometheus alert rules.
+- `backend/ops/monitoring/grafana-multi-agent-dashboard.json` — agent/API dashboard.
+- `backend/ops/monitoring/grafana-voice-dashboard.json` — voice-session dashboard.
+
+They are inert files until an operator loads them into a Prometheus/Grafana
+instance; nothing here claims a deployed collector.
+
 ## Tests / status
 `tests/test_phase3f_observability.py` (10), `test_phase3f_rate_limit.py` (9,
 real Redis at 127.0.0.1:6380), `test_phase3f_resilience.py` (9),

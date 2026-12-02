@@ -12,7 +12,7 @@ import time
 import pytest
 from selenium.webdriver.common.by import By  # noqa: E402
 
-from tests.test_browser_e2e import driver, live_server, login  # noqa: F401, F811 - fixtures imported for pytest discovery
+from tests.test_browser_e2e import ROOT, driver, live_server, login  # noqa: F401, F811 - fixtures imported for pytest discovery
 
 pytestmark = pytest.mark.skipif(not pytest.importorskip("selenium"), reason="selenium unavailable")
 
@@ -119,11 +119,7 @@ def test_axe_recheck_after_phase8(live_server, driver):  # noqa: F811 - pytest f
     login(driver, live_server, email="admin@example.com")
     for path in ("/workspace", "/approvals", "/supervisor", "/voice", "/admin"):
         driver.get(live_server + path)
-        axe = open(
-            "/run/media/hatem/2A3AE01E311C617F/projects/cloned_repos/"
-            "Arabic Enterprise Contactcenter AI platform/backend/static/vendor/axe.min.js",
-            encoding="utf-8",
-        ).read()
+        axe = (ROOT / "static" / "vendor" / "axe.min.js").read_text(encoding="utf-8")
         driver.execute_script(axe)
         result = driver.execute_async_script(
             "var done=arguments[arguments.length-1]; "

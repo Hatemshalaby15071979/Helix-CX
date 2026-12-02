@@ -200,3 +200,53 @@ and removes it at teardown. Local re-run:
 - The new hosted CI result is not recorded here yet; it is only claimed after the
   run completes.
 - No production gate moved. README and docs do not authorize deployment.
+
+## S0d — Hosted CI verification and the last portability defect (2026-12-02)
+
+Baseline HEAD: `4120311`.
+
+### Hosted CI result
+
+Run `46791253783` (`4120311`): **988 passed, 11 skipped, 1 failed**. The browser
+fixture fix from S0c is confirmed: the 23 setup errors are gone and all browser
+E2E tests pass on the runner.
+
+The one failure was the same class of portability defect as S0c, in a second
+file:
+
+```
+FAILED tests/test_phase8_accessibility.py::test_axe_recheck_after_phase8
+FileNotFoundError: .../backend/static/vendor/axe.min.js
+```
+
+`test_axe_recheck_after_phase8` read `axe.min.js` through a hard-coded absolute
+path on a single developer machine. The file is tracked in git, so the correct
+path is repository-relative.
+
+### Fix
+
+- `backend/tests/test_phase8_accessibility.py` now imports `ROOT` from
+  `tests.test_browser_e2e` and reads
+  `(ROOT / "static" / "vendor" / "axe.min.js")`.
+- `grep -rn "/run/media/" backend/tests backend/app` now returns no code paths
+  (only the explanatory comment in `test_browser_e2e.py`).
+
+Local re-run: `pytest -q tests/test_phase8_accessibility.py` → **7 passed**;
+ruff check and format clean.
+
+### Documentation corrections in this change
+
+- `docs/OBSERVABILITY.md` gained section F, naming the bundled
+  `backend/ops/monitoring/alerts-multi-agent.yml` and the two Grafana dashboard
+  JSON files as inert templates, not a deployed stack.
+- `IMPLEMENTATION_STATUS.md` and `BUILD_LEDGER.md` now carry a dated header
+  marking them as historical Phase 1–3G.1 snapshots, pointing at the current
+  governance and closure records. Their content was not rewritten.
+
+### Not claimed
+
+- A green hosted run for this fix is not claimed until the resulting run
+  completes; this entry records the result on `4120311`, not on the fix commit.
+- Cancelled runs on `cbbd37a` and `2465dbe` were superseded by later pushes via
+  the workflow's `cancel-in-progress` rule. They are cancellations, not failures.
+- No production gate moved.

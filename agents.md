@@ -280,3 +280,20 @@
   and teardown cleanup; local browser suite 16 passed, accessibility 7 passed.
 - **Status:** README states engineering acceptance green and production NO-GO,
   with no frozen test count. Evidence appended to `docs/closure/evidence.md`.
+
+### 2026-12-02 - Hosted CI verification and the axe path fix (S0d)
+
+- **Agent:** OpenCode (DeepSeek V4.1 Flash)
+- **Scope:** Read the hosted CI result, fix the last machine-specific test path,
+  and record the verification honestly.
+- **Finding:** run `46791253783` on `4120311` was 988 passed / 11 skipped /
+  1 failed. The S0c browser-fixture fix held (23 errors gone). The single
+  failure was `test_phase8_accessibility.py` reading `axe.min.js` from a
+  hard-coded local absolute path.
+- **Fix:** read `axe.min.js` via `ROOT` from `tests.test_browser_e2e`.
+  `grep -rn "/run/media/" backend/tests backend/app` returns no code paths.
+  Local accessibility suite 7 passed; ruff clean.
+- **Docs:** `docs/OBSERVABILITY.md` now names the bundled Prometheus alerts and
+  Grafana dashboards; `IMPLEMENTATION_STATUS.md` and `BUILD_LEDGER.md` are
+  marked as historical Phase 1–3G.1 snapshots.
+- **Status:** engineering acceptance green; production NO-GO unchanged.
