@@ -229,23 +229,52 @@ def test_real_looking_values_pass() -> None:
 
 
 def test_openai_voice_provider_requires_api_key_in_production() -> None:
-    base = {**VALID_PROD, "VOICE_ENABLED": True, "VOICE_DATA_REGION": "local",
-            "VOICE_PROVIDER_RETENTION_POLICY": "local-only", "VOICE_STT_URL": "https://speech.example.com/v1",
-            "VOICE_TTS_URL": "https://speech.example.com/v1"}
+    base = {
+        **VALID_PROD,
+        "VOICE_ENABLED": True,
+        "VOICE_DATA_REGION": "local",
+        "VOICE_PROVIDER_RETENTION_POLICY": "local-only",
+        "VOICE_STT_URL": "https://speech.example.com/v1",
+        "VOICE_TTS_URL": "https://speech.example.com/v1",
+    }
     # openai + empty key -> rejected.
     with pytest.raises(ValidationError, match="VOICE_PROVIDER_API_KEY"):
-        Settings(**{**base, "VOICE_STT_PROVIDER": "openai", "VOICE_TTS_PROVIDER": "openai",
-                    "VOICE_STT_MODEL": "whisper-1", "VOICE_TTS_MODEL": "tts-1",
-                    "VOICE_TTS_VOICE": "alloy", "VOICE_PROVIDER_API_KEY": ""})
+        Settings(
+            **{
+                **base,
+                "VOICE_STT_PROVIDER": "openai",
+                "VOICE_TTS_PROVIDER": "openai",
+                "VOICE_STT_MODEL": "whisper-1",
+                "VOICE_TTS_MODEL": "tts-1",
+                "VOICE_TTS_VOICE": "alloy",
+                "VOICE_PROVIDER_API_KEY": "",
+            }
+        )
     # placeholder key -> rejected.
     with pytest.raises(ValidationError, match="VOICE_PROVIDER_API_KEY"):
-        Settings(**{**base, "VOICE_STT_PROVIDER": "openai", "VOICE_TTS_PROVIDER": "openai",
-                    "VOICE_STT_MODEL": "whisper-1", "VOICE_TTS_MODEL": "tts-1",
-                    "VOICE_TTS_VOICE": "alloy", "VOICE_PROVIDER_API_KEY": "CHANGE_ME"})
+        Settings(
+            **{
+                **base,
+                "VOICE_STT_PROVIDER": "openai",
+                "VOICE_TTS_PROVIDER": "openai",
+                "VOICE_STT_MODEL": "whisper-1",
+                "VOICE_TTS_MODEL": "tts-1",
+                "VOICE_TTS_VOICE": "alloy",
+                "VOICE_PROVIDER_API_KEY": "CHANGE_ME",
+            }
+        )
     # valid key -> passes.
-    s = Settings(**{**base, "VOICE_STT_PROVIDER": "openai", "VOICE_TTS_PROVIDER": "openai",
-                    "VOICE_STT_MODEL": "whisper-1", "VOICE_TTS_MODEL": "tts-1",
-                    "VOICE_TTS_VOICE": "alloy", "VOICE_PROVIDER_API_KEY": "sk-live-" + "x" * 32})
+    s = Settings(
+        **{
+            **base,
+            "VOICE_STT_PROVIDER": "openai",
+            "VOICE_TTS_PROVIDER": "openai",
+            "VOICE_STT_MODEL": "whisper-1",
+            "VOICE_TTS_MODEL": "tts-1",
+            "VOICE_TTS_VOICE": "alloy",
+            "VOICE_PROVIDER_API_KEY": "sk-live-" + "x" * 32,
+        }
+    )
     assert s.VOICE_PROVIDER_API_KEY.startswith("sk-live-")
 
 
