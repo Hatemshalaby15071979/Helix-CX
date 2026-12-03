@@ -1570,3 +1570,7 @@ Commit `4dd9ae4fa53c293c5bf378242c827462ab57fc0f` was pushed to `origin/main`. G
 #### R6 Compose template rendering check
 
 The first placeholder-only `docker compose -f docker-compose.prod.yml config --quiet` attempt failed because the runbook command omitted required Compose interpolation variables (`POSTGRES_USER`, then app/runtime settings). The runbook command was updated to include placeholders for every required variable. Re-run with `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `TENANT_CONTEXT_HMAC_SECRET`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `REDIS_PASSWORD`, `THROTTLE_ACCOUNT_KEY_SECRET`, `METRICS_AUTH_TOKEN`, `BACKEND_CORS_ORIGINS`, and `ENVIRONMENT=production` returned exit `0` with no output. This validates Compose rendering only; it does not provision or start production infrastructure.
+
+#### R6 pushed CI result
+
+Commit `a2e17663763b62dda6fb7ebd81eb4655e1f74c84` is on `origin/main` (`git ls-remote origin refs/heads/main` returned that SHA). CI run `47146981379` on that exact commit completed successfully. `Lock, lint, migrate, test, build, audit` passed in 6m03s, including full pytest, Ruff, fresh Alembic upgrade/single-head assertion, Docker image build, CycloneDX SBOM and dependency audit. `Stub-provider production boot` passed in 4m14s, including smoke stack start, startup completion, and API health assertion. Run: https://github.com/Hatemshalaby15071979/Helix-CX/actions/runs/47146981379
