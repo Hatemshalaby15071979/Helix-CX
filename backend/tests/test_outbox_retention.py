@@ -19,6 +19,13 @@ from app.services.retention import _purge_outbox_tenant, run_retention
 pytestmark = pytest.mark.usefixtures("test_roles")
 
 
+def test_resume_dispatch_has_no_content_payload_columns():
+    """G17: completion cannot retain transcript/tool text because no such column exists."""
+    columns = set(ResumeDispatch.__table__.columns.keys())
+    content_columns = {"payload", "message", "content", "transcript", "tool_arguments"}
+    assert columns.isdisjoint(content_columns), columns & content_columns
+
+
 @pytest_asyncio.fixture
 async def pg_maker():
     """A pooled PG engine for real concurrency tests."""

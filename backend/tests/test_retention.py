@@ -1076,9 +1076,11 @@ async def test_chat_purges_old_keeps_recent(retention_factory):
 
 
 @pytest.mark.asyncio
-async def test_chat_open_approval_and_pending_outbox_protect_conversation(retention_factory):
-    """G16: a conversation with an open approval or a non-terminal outbox row
-    is never deleted, even when all of its content is old."""
+@pytest.mark.parametrize("dispatch_status", [DispatchStatus.PENDING, DispatchStatus.CLAIMED])
+async def test_chat_open_approval_and_pending_outbox_protect_conversation(
+    retention_factory, dispatch_status
+):
+    """G16: open approvals and PENDING/CLAIMED outbox rows protect old conversations."""
     tenant_id, actor_id = await _seed_base(retention_factory)
     approval_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
     outbox_conv = await _add_chat_conversation(retention_factory, tenant_id=tenant_id, when=OLD)
@@ -1108,7 +1110,7 @@ async def test_chat_open_approval_and_pending_outbox_protect_conversation(retent
         tenant_id=tenant_id,
         approval_id=terminal_approval,
         conversation_id=outbox_conv,
-        status=DispatchStatus.PENDING,
+        status=dispatch_status,
     )
 
     report = await run_retention(
