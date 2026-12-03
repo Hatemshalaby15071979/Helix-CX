@@ -371,6 +371,12 @@ class Settings(BaseSettings):
         le=MAX_RETENTION_DAYS,
         description="Days of non-voice chat messages and conversations to keep before purge",
     )
+    OUTBOX_RETENTION_DAYS: int = Field(
+        default=30,
+        ge=1,
+        le=MAX_RETENTION_DAYS,
+        description="Days of completed/failed/cancelled resume dispatches to keep before purge",
+    )
     RETENTION_WAIVER_REASON: str = Field(
         default="",
         description="Non-empty reason required in production when retention days is 0",
@@ -624,6 +630,10 @@ class Settings(BaseSettings):
         # chat purge under the same per-tenant RLS; the purge is not implemented yet.
         if self.CHAT_RETENTION_DAYS < 1 or self.CHAT_RETENTION_DAYS > MAX_RETENTION_DAYS:
             raise ValueError("CHAT_RETENTION_DAYS must be >= 1 and <= MAX_RETENTION_DAYS")
+
+        # R3/G17: outbox retention for resume_dispatches (COMPLETED/FAILED/CANCELLED)
+        if self.OUTBOX_RETENTION_DAYS < 1 or self.OUTBOX_RETENTION_DAYS > MAX_RETENTION_DAYS:
+            raise ValueError("OUTBOX_RETENTION_DAYS must be >= 1 and <= MAX_RETENTION_DAYS")
 
         if self.VOICE_STORE_AUDIO:
             root = self.voice_audio_root()

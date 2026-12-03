@@ -68,6 +68,7 @@ COUNTERS = (
     "messages_deleted",
     "checkpoints_deleted",
     "audio_files_deleted",
+    "outbox_dispatches_deleted",
     "failures",
 )
 
@@ -78,6 +79,7 @@ class _Counts:
     messages_deleted: int = 0
     checkpoints_deleted: int = 0
     audio_files_deleted: int = 0
+    outbox_dispatches_deleted: int = 0
     failures: int = 0
 
     def as_dict(self) -> dict[str, int]:
@@ -107,6 +109,7 @@ class RetentionReport:
     messages_deleted: int = 0
     checkpoints_deleted: int = 0
     audio_files_deleted: int = 0
+    outbox_dispatches_deleted: int = 0
     failures: int = 0
     chat_messages_deleted: int = 0
     conversations_deleted: int = 0
@@ -497,6 +500,49 @@ async def _purge_chat_tenant(
     return counts
 
 
+async def _purge_outbox_tenant(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    cutoff: datetime,
+    batch_size: int,
+) -> int:
+    """Purge COMPLETED/FAILED/CANCELLED resume_dispatches older than cutoff.
+
+    Deletes in batches to avoid long transactions. Returns the number of rows deleted.
+    """
+    deleted = 0
+    while True:
+        # The tenant context is transaction-local (set_config(..., true)) and is
+        # cleared by every batch commit below, so it must be re-established on
+        # each iteration. Without it the RLS verifier returns NULL, the runtime
+        # role sees no rows, and the purge silently deletes nothing.
+        await set_tenant_context(session, str(tenant_id))
+        ids = (
+            (
+                await session.execute(
+                    select(ResumeDispatch.id)
+                    .where(
+                        # Explicit tenant predicate in addition to RLS: every other
+                        # purge path scopes by tenant in the query itself, and RLS
+                        # is bypassed on superuser/admin connections. Without this
+                        # a privileged session could purge every tenant's outbox.
+                        ResumeDispatch.tenant_id == tenant_id,
+                        ResumeDispatch.status.in_(DispatchStatus.TERMINAL),
+                        ResumeDispatch.completed_at < cutoff,
+                    )
+                    .limit(batch_size)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not ids:
+            return deleted
+        deleted += await _delete_ids(session, ResumeDispatch, list(ids))
+        await session.commit()
+
+
 async def _purge_tenant(
     session: AsyncSession,
     *,
@@ -631,6 +677,7 @@ async def _run(
     now: datetime,
     days: int,
     chat_days: int,
+    outbox_days: int,
     audio_root: str | None,
     worker_id: str,
     emit: Callable[[str], None],
@@ -639,8 +686,10 @@ async def _run(
     window_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     cutoff = now - timedelta(days=days)
     chat_cutoff = now - timedelta(days=chat_days)
+    outbox_cutoff = now - timedelta(days=outbox_days)
     totals = _Counts()
     chat_totals = _ChatCounts()
+    outbox_totals = 0
     async with session_factory() as session:
         run = await _upsert_run(
             session,
@@ -679,6 +728,21 @@ async def _run(
             chat_totals.conversations_deleted += chat.conversations_deleted
             chat_totals.checkpoints_deleted += chat.checkpoints_deleted
             chat_totals.failures += chat.failures
+            # R3/G17: outbox purge for terminal resume_dispatches
+            try:
+                outbox_deleted = await _purge_outbox_tenant(
+                    session,
+                    tenant_id=tenant_id,
+                    cutoff=outbox_cutoff,
+                    batch_size=batch_size,
+                )
+            except Exception:  # noqa: BLE001 - counted, audited, never fatal
+                logger.exception("outbox retention failed for tenant %s", tenant_id)
+                await session.rollback()
+                outbox_deleted = 0
+                counts.failures += 1
+            counts.outbox_dispatches_deleted += outbox_deleted
+            outbox_totals += outbox_deleted
             for name in COUNTERS:
                 setattr(totals, name, getattr(totals, name) + getattr(counts, name))
             await set_tenant_context(session, str(tenant_id))
@@ -698,6 +762,24 @@ async def _run(
                         "conversations_deleted": chat.conversations_deleted,
                         "checkpoints_deleted": chat.checkpoints_deleted,
                         "failures": chat.failures,
+                    },
+                    category="system",
+                    actor_type="system",
+                )
+            # Tenant audit for outbox purge.
+            if outbox_deleted or counts.failures:
+                await record_event(
+                    session,
+                    tenant_id=tenant_id,
+                    actor_id=None,
+                    action="retention.outbox_purge",
+                    resource_type="resume_dispatch",
+                    description="Outbox retention purge completed",
+                    details={
+                        "window_days": outbox_days,
+                        "cutoff": outbox_cutoff.isoformat(),
+                        "dispatches_deleted": outbox_deleted,
+                        "failures": counts.failures,
                     },
                     category="system",
                     actor_type="system",
@@ -728,6 +810,7 @@ async def _run(
             f"checkpoints={chat_totals.checkpoints_deleted} "
             f"failures={chat_totals.failures}"
         )
+        emit(f"[retention] outbox purge: dispatches_deleted={outbox_totals}")
 
     return RetentionReport(
         status=run.status,
@@ -748,16 +831,22 @@ async def run_retention(
     batch_size: int = BATCH_SIZE,
     retention_days: int | None = None,
     chat_retention_days: int | None = None,
+    outbox_retention_days: int | None = None,
     audio_root: str | None = None,
     worker_id: str | None = None,
     emit: Callable[[str], None] = logger.info,
     acquire_lock: bool = True,
 ) -> RetentionReport:
-    """Purge expired voice and chat data; return a report even when skipped."""
+    """Purge expired voice, chat, and outbox data; return a report even when skipped."""
     days = settings.VOICE_TRANSCRIPT_RETENTION_DAYS if retention_days is None else retention_days
     chat_days = settings.CHAT_RETENTION_DAYS if chat_retention_days is None else chat_retention_days
+    outbox_days = (
+        settings.OUTBOX_RETENTION_DAYS if outbox_retention_days is None else outbox_retention_days
+    )
     if chat_days < 1:
         raise ValueError(f"chat retention days must be >=1, got {chat_days}")
+    if outbox_days < 1:
+        raise ValueError(f"outbox retention days must be >=1, got {outbox_days}")
     if days == 0:
         waiver = settings.RETENTION_WAIVER_REASON.strip()
         if not waiver:
@@ -781,6 +870,7 @@ async def run_retention(
             now=now or datetime.now(UTC),
             days=days,
             chat_days=chat_days,
+            outbox_days=outbox_days,
             audio_root=root,
             worker_id=worker_id or f"helix-{uuid.uuid4().hex[:8]}",
             emit=emit,

@@ -31,6 +31,7 @@ class _RunCounts:
     checkpoints_deleted: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     audio_files_deleted: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    outbox_dispatches_deleted: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class RetentionRun(_RunCounts, Base):

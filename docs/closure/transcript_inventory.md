@@ -43,7 +43,7 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 
 | Location | Stores transcript/conversation content? | Purged by retention? | Proving test |
 |---|---|---|---|
-| `public.resume_dispatch` (outbox; `payload`, `conversation_id`, `tenant_id`, `status`, `claimed_by`, `claimed_at`, …) | **Payloads may contain transcript/conversation content** | **Not purged yet (G17, planned R3).** Non-terminal rows protect their conversation from the G16 chat purge. Terminal rows are not purged/redacted by the retention job yet. | `tests/test_retention.py::test_chat_open_approval_and_pending_outbox_protect_conversation`; `app/services/resume_dispatcher.py`; **G17** |
+| `public.resume_dispatches` (outbox; `approval_id`, `conversation_id`, `tenant_id`, `turn_index`, `execution_thread`, `idempotency_key`, `status`, `attempts`, `worker_id`, `lease_expires_at`, `last_error_code`, `completed_at`) | **No payload stored.** Identifiers + scheduling/lease state only; no transcript or tool-argument content. | **Yes (G17, R3).** `COMPLETED`/`FAILED`/`CANCELLED` rows older than `OUTBOX_RETENTION_DAYS` (default 30) are purged in batches under an explicit `tenant_id` predicate **and** per-tenant RLS; recent terminal rows and all non-terminal rows are kept. Non-terminal rows also protect their conversation from the G16 chat purge. Redaction is N/A because there is no payload column. | `tests/test_outbox_retention.py::test_purge_completed_dispatches`; `…failed_dispatches`; `…cancelled_dispatches`; `…purge_skips_non_terminal`; `…purge_respects_tenant_isolation`; `…purge_batch_processing`; `…run_retention_includes_outbox`; `tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows`; **G17** |
 
 ## Audit events
 
@@ -61,7 +61,7 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 ## Numbered gaps
 
 - **G16 — CLOSED (R1-G).** Non-voice `messages` and fully expired non-voice `conversations` are now purged under the same per-tenant RLS, advisory lock, frozen cutoff and batching, using `CHAT_RETENTION_DAYS` (default 90, `ge=1`, `le=365`). Conversations with an open approval or non-terminal outbox row, a recent message, or a voice session/ticket are kept. Audit/approval/support/interaction rows survive with `conversation_id` NULL. Proving tests listed in the chat table above.
-- **G17 — OPEN, planned R3.** `resume_dispatch` outbox payloads are not yet redacted on terminal status or purged after `OUTBOX_RETENTION_DAYS`. Non-terminal rows already protect their conversation from G16. **Recommendation unchanged:** redact `payload` on `COMPLETED`, purge terminal rows older than the window under tenant RLS, keep the atomic-claim fix from **R3/G10**.
+- **G17 — CLOSED (R3).** The outbox stores **no payload**: `resume_dispatches` holds identifiers (`approval_id`, `conversation_id`, `turn_index`, `execution_thread`, `idempotency_key`) plus scheduling/lease state, so payload redaction is **N/A**. Retention now purges terminal rows (`COMPLETED`/`FAILED`/`CANCELLED`) older than `OUTBOX_RETENTION_DAYS` (default 30) in batches. The purge runs under an explicit `ResumeDispatch.tenant_id == tenant_id` predicate in addition to the per-tenant RLS context — every other purge path scopes by tenant in the query itself, and RLS is bypassed on superuser/admin connections, so the explicit predicate is required defense-in-depth (proven: removing it makes the superuser-connection isolation test delete both tenants' rows). Non-terminal rows are never purged and already protect their conversation from G16.
 - **G18 — CLOSED for redaction (R1-G); horizon owner-owned.** `record_event` strips content-bearing keys from `audit_events.details` at any depth (tool arguments, threat excerpts, before/after state, raw errors, credentials). Audit is never purged. **OWNER DECISION:** the audit retention horizon (and any legal hold) is owner-owned and must be set before production; engineering retains indefinitely until then.
 - **G19 — owner-owned, R6/E3.** Operator log retention/redaction/access control are R6/E3 runbook requirements. No transcript is logged. **Not a code gap; stated.**
 
@@ -74,4 +74,4 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 - Retention writes run records and count-only audit rows (no transcript).
 - Audit `details` are content-redacted at the writer (G18); audit is never purged; the horizon is an owner decision.
 - No transcript text is logged.
-- **G16 and the G18 redaction are implemented; G17 is planned R3; G18 horizon and G19 are owner-owned; G10 is R3. Nothing is left unstated.**
+- **G16 and the G18 redaction are implemented; G17 is closed (R3); G18 horizon and G19 are owner-owned; G10 is R3. Nothing is left unstated.**
