@@ -1198,3 +1198,22 @@ G21 remain fixed and recorded above.
 **NOT VERIFIED:** separate-OS-process dispatcher contention, PgBouncer
 transaction-pooling behavior, and production-provider latency effects on
 lease expiry. Locality/production operation remains owner-verification work.
+
+#### R3 post-push CI addendum
+
+Pushed R3 commits `ede9e47` and `cd53a32`; the exact pushed head was
+`cd53a321c55475551da7d95e95fcc1e856d725cb`. `gh run view 47106402227`:
+
+```text
+✓ main CI · 47106402227
+JOBS
+✓ Lock, lint, migrate, test, build, audit in 6m18s
+✓ Stub-provider production boot in 4m16s
+ARTIFACTS
+sbom-audit-cd53a321c55475551da7d95e95fcc1e856d725cb
+```
+
+Both jobs passed. GitHub emitted Node.js 20 deprecation annotations for
+`actions/cache`, `actions/checkout`, `actions/upload-artifact`, and
+`astral-sh/setup-uv`; R4 will verify whether pinned Node.js 24-compatible
+action revisions are available and update their SHAs if so.
