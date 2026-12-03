@@ -258,7 +258,11 @@ async def resume_agent_run(
     # is derived from the approval row by resume_from_dispatch.
     thread_id = thread_id_for(principal.tenant_id, conversation.id, turn_index)
     from app.services.agent_resume import ResumeIdentity, resume_from_dispatch
-    from app.services.resume_dispatcher import complete_dispatch, fail_dispatch
+    from app.services.resume_dispatcher import (
+        atomic_claim_by_id,
+        complete_dispatch,
+        fail_dispatch,
+    )
 
     # On rejection there is no dispatch (it was cancelled atomically with the
     # decision); resume with a server-built identity so the graph reaches its
@@ -270,19 +274,33 @@ async def resume_agent_run(
         turn_index=turn_index,
         execution_thread=thread_id,
     )
+
+    # If we have an approved dispatch, atomically claim it to prevent the
+    # background dispatcher from also processing it (G10 duplicate resume fix).
+    claimed_dispatch = None
+    if dispatch is not None:
+        claimed_dispatch = await atomic_claim_by_id(
+            session, dispatch_id=dispatch.id, worker_id="api-inline"
+        )
+        # If claim failed, another worker already claimed it; do not process.
+        if claimed_dispatch is None:
+            return _response(thread_id, conversation.id, turn_index, None)
+
     try:
         out = await resume_from_dispatch(session, identity)
     except ApprovalError as exc:
-        if dispatch is not None:
-            await fail_dispatch(session, dispatch.id, worker_id="api-inline", error_code=exc.code)
+        if claimed_dispatch is not None:
+            await fail_dispatch(
+                session, claimed_dispatch.id, worker_id="api-inline", error_code=exc.code
+            )
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=exc.code) from exc
     except Exception:
-        # Leave an approved dispatch claimable for the background worker;
+        # Leave a claimed dispatch for the background worker to retry;
         # never expose the raw exception to the caller.
         raise
     else:
-        if dispatch is not None:
-            await complete_dispatch(session, dispatch.id, worker_id="api-inline")
+        if claimed_dispatch is not None:
+            await complete_dispatch(session, claimed_dispatch.id, worker_id="api-inline")
     return _response(thread_id, conversation.id, turn_index, out)
 
 

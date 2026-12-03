@@ -20,6 +20,7 @@ from app.db import Base
 
 class DispatchStatus:
     PENDING = "pending"
+    CLAIMED = "claimed"
     PROCESSING = "processing"
     COMPLETED = "completed"
     RETRY = "retry"
@@ -27,6 +28,7 @@ class DispatchStatus:
     CANCELLED = "cancelled"
 
     TERMINAL = frozenset({COMPLETED, FAILED, CANCELLED})
+    CLAIMABLE = frozenset({PENDING, RETRY})
 
 
 class ResumeDispatch(Base):

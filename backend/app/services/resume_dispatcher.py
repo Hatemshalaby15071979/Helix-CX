@@ -81,18 +81,18 @@ async def claim_dispatches(
 ) -> list[ResumeDispatch]:
     """Atomically claim claimable events with row locking.
 
-    Claimable = PENDING/RETRY due now, or PROCESSING whose lease expired
+    Claimable = PENDING/RETRY due now, or CLAIMED/PROCESSING whose lease expired
     (worker crash recovery). ``SKIP LOCKED`` prevents two workers claiming the
     same row. The caller must commit the session after this call.
     """
     now = now or datetime.now(UTC)
     eligible = or_(
         and_(
-            ResumeDispatch.status.in_((DispatchStatus.PENDING, DispatchStatus.RETRY)),
+            ResumeDispatch.status.in_(DispatchStatus.CLAIMABLE),
             ResumeDispatch.next_attempt_at <= now,
         ),
         and_(
-            ResumeDispatch.status == DispatchStatus.PROCESSING,
+            ResumeDispatch.status.in_((DispatchStatus.CLAIMED, DispatchStatus.PROCESSING)),
             ResumeDispatch.lease_expires_at < now,
         ),
     )
@@ -110,7 +110,7 @@ async def claim_dispatches(
         .all()
     )
     for row in rows:
-        row.status = DispatchStatus.PROCESSING
+        row.status = DispatchStatus.CLAIMED
         row.worker_id = worker_id
         row.lease_expires_at = now + timedelta(seconds=lease_seconds)
         row.attempts += 1
@@ -118,6 +118,58 @@ async def claim_dispatches(
     if rows:
         await session.flush()
     return rows
+
+
+async def atomic_claim_by_id(
+    session: AsyncSession,
+    *,
+    dispatch_id,
+    worker_id: str,
+    now: datetime | None = None,
+    lease_seconds: int = DEFAULT_LEASE_SECONDS,
+) -> ResumeDispatch | None:
+    """Atomically claim a specific dispatch by ID using UPDATE ... RETURNING.
+
+    Used by the inline API path to claim a row it just created/knows about,
+    preventing the dispatcher from also picking it up. Returns the claimed row
+    or None if already claimed/completed/cancelled.
+    """
+    now = now or datetime.now(UTC)
+    # Use raw SQL for atomic UPDATE ... RETURNING (PostgreSQL-specific)
+    from sqlalchemy import text
+
+    result = await session.execute(
+        text(
+            """
+            UPDATE resume_dispatches
+            SET status = :claimed_status,
+                worker_id = :worker_id,
+                lease_expires_at = :lease_expires_at,
+                attempts = attempts + 1,
+                updated_at = :now
+            WHERE id = :dispatch_id
+              AND status IN (:pending, :retry)
+            RETURNING id, tenant_id, approval_id, conversation_id, turn_index,
+                      execution_thread, idempotency_key, status, attempts,
+                      next_attempt_at, lease_expires_at, worker_id,
+                      last_error_code, created_at, updated_at, completed_at
+            """
+        ),
+        {
+            "claimed_status": DispatchStatus.CLAIMED,
+            "worker_id": worker_id,
+            "lease_expires_at": now + timedelta(seconds=lease_seconds),
+            "now": now,
+            "dispatch_id": str(dispatch_id),
+            "pending": DispatchStatus.PENDING,
+            "retry": DispatchStatus.RETRY,
+        },
+    )
+    row = result.mappings().first()
+    if row:
+        # Convert to ResumeDispatch object
+        return ResumeDispatch(**dict(row))
+    return None
 
 
 async def complete_dispatch(session: AsyncSession, dispatch_id, *, worker_id: str) -> None:
