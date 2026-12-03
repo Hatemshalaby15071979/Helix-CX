@@ -1217,3 +1217,105 @@ Both jobs passed. GitHub emitted Node.js 20 deprecation annotations for
 `actions/cache`, `actions/checkout`, `actions/upload-artifact`, and
 `astral-sh/setup-uv`; R4 will verify whether pinned Node.js 24-compatible
 action revisions are available and update their SHAs if so.
+
+## R4 — governance, security documentation, environment alignment, CI actions (2026-12-03)
+
+### State and prior-stage CI
+
+Before R4 edits, `git status --short` showed only the pre-existing untracked
+`docs/E3_INFRASTRUCTURE_RUNBOOK.md`; `git log --oneline origin/main..HEAD` was
+empty; `git rev-parse HEAD origin/main` returned the same `efca792c4f4415c06d4fef0b16b2e5494252cf67`.
+R3 CI run `47108264520` on that head completed successfully:
+
+```text
+✓ main CI · 47108264520
+JOBS
+✓ Lock, lint, migrate, test, build, audit in 6m29s
+✓ Stub-provider production boot in 4m26s
+```
+
+The output still included Node.js 20 deprecation annotations for the old
+pinned revisions. R4 replaces them with immutable Node 24 revisions verified
+from each official action repository's release tag and `action.yml`:
+
+```text
+actions/checkout v6.0.2       de0fac2e4500dabe0009e67214ff5f5447ce83dd  runs.using=node24
+actions/cache v6.1.0           55cc8345863c7cc4c66a329aec7e433d2d1c52a9  runs.using=node24
+actions/upload-artifact v7.0.1 043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  runs.using=node24
+astral-sh/setup-uv v10.4.2     36300bab3f61b84e19f32b6bd26b7897f3c7e951  runs.using=node24
+```
+
+Source commands: `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha` and
+`gh api repos/<owner>/<repo>/contents/action.yml?ref=<tag>`; output for all four
+showed `runs.using: node24`. These pins await the R4 hosted CI run.
+
+### Reverification and findings
+
+- G9 search: `rg -n 'G9|G-9|Gap 9' docs/closure docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md docs/PHASE_10_RELEASE_QUALIFICATION_REPORT.md docs/PHASE_12_EXTERNAL_ACCEPTANCE_REPORT.md` and repository Markdown search found no G9 definition or acceptance criteria (only the plan's instruction to re-verify it). G9 remains **NOT VERIFIED**; no criterion was invented.
+- G16–G21: current `retention.py`, model inventory, R3 evidence and relevant tests were reviewed. The G16 interaction test includes PENDING approval plus PENDING and CLAIMED outbox states and asserts the old conversations and messages remain. G20/G21 are closed with R3 fail/pass evidence. No further content-bearing storage location was found in the inspected models and purge code. Transcript inventory updated to record the review, claims and owner-owned horizons.
+- G18 audit retention horizon and G19 operator log retention/access remain owner-owned. E1 locality remains **NOT VERIFIED** pending the owner's VoiceStudio cloud/analytics change and rerun.
+- Root `LICENSE` already exists and says `MIT License`, `Copyright (c) 2026 Hatem Shalaby`; no replacement was needed.
+- The test-only `HELIX_ALLOW_DEV_TENANT_SECRET=1` appears in test/migration code only; `rg` over production/dev/smoke Compose, Dockerfile and both templates produced no matches. `tests/test_tenant_secret_guard.py::TestMigrationGuard::test_hatch_is_rejected_in_production` is part of the guard module below.
+
+### R4 focused verification
+
+Docker PG16 `r3-verify-pg` was accepting connections; Redis `r3-verify-redis` returned `PONG`. Python was CPython 3.11.16 in `/tmp/r3-backend-venv`; the focused test module used the CI-compatible test DSN/role convention and a fresh throwaway DB per guard test. First attempt with an incorrect assumed admin password failed at setup; the next attempt with the cluster's configured password got 28 template passes and 8 setup errors. A subsequent guard run with the CI fixture's expected `postgres:pg@` DSN convention passed:
+
+```text
+$ pytest tests/test_tenant_secret_guard.py -q --tb=short
+collected 9 items
+......... [100%]
+============================== 9 passed in 46.15s ==============================
+```
+
+The passing module includes the production rejection test for the hatch, migration refusal of a stored dev key, rotation, startup verifier, and preflight checks. Template checks from the earlier correctly connected invocation:
+
+```text
+$ pytest tests/test_production_template_boot.py -q --tb=short
+28 passed
+```
+
+Static checks from the R4 working tree:
+
+```text
+$ ruff check app/ tests/
+All checks passed!
+$ ruff format --check app/ tests/
+187 files already formatted
+$ git diff --check
+(no output; exit 0)
+$ docker exec r3-verify-pg pg_isready
+/var/run/postgresql:5432 - accepting connections
+$ docker exec r3-verify-redis redis-cli ping
+PONG
+```
+
+### R4 changes
+
+Added root `SECURITY.md` and a code-grounded `THREAT_MODEL.md`; appended a
+current status crosswalk to `agents.md`, `BUILD_LEDGER.md`, and
+`IMPLEMENTATION_STATUS.md` without rewriting their historical entries. The
+crosswalk points to Phase 4–13 reports, states Phase 13 remains NO-GO, and
+marks G9 NOT VERIFIED. Root and backend `.env.example` files now state their
+separate loading/use scopes, include the outbox retention setting, use
+`VOICE_AUDIO_STORAGE_ROOT` as the canonical documented name, and keep audio
+persistence off. `docs/DEPLOYMENT.md` and the transcript inventory were aligned.
+
+### R4 acceptance table (local checks; push/CI pending)
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Prior R3 commit CI | `gh run view 47108264520` | Both jobs successful (6m29s, 4m26s) | PASS |
+| G9 reverified | targeted `rg` search across plan/governance/closure | no G9 definition or criteria | NOT VERIFIED |
+| G16–G21 and transcript inventory reviewed | source/test/docs review; G16 test evidence in R3 | PENDING approval + PENDING/CLAIMED outbox cases confirmed; G20/G21 R3 proofs | PASS (engineering evidence) |
+| Rule 8 production guard | `pytest tests/test_tenant_secret_guard.py -q` | `9 passed in 46.15s`, including `test_hatch_is_rejected_in_production` | PASS |
+| Test hatch absent from production surfaces | `rg` Compose/Dockerfile/templates | no matches | PASS |
+| Template guardrails | `pytest tests/test_production_template_boot.py -q` | `28 passed` | PASS |
+| Action SHA/runtime verification | official GitHub API commit + `action.yml` queries | four immutable SHAs; each `runs.using=node24` | PASS (source verified; hosted workflow pending) |
+| Lint/format | `ruff check app/ tests/`; `ruff format --check app/ tests/` | all passed; 187 files formatted | PASS |
+| Root license | `sed -n '1,24p' LICENSE` | existing MIT text and 2026 copyright | PASS |
+
+**NOT VERIFIED:** G9 scope/acceptance; the R4 action pins in hosted CI until
+this stage is pushed; production deployment, E1 locality, E2 human review, E3
+infrastructure, E4 production restore, G18 audit retention horizon, G19 operator
+log policy, and owner deployment authorization.

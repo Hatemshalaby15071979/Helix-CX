@@ -970,3 +970,14 @@ No production-code security defect with impact was found; no Phase 3G control wa
 Single local model (`qwen3.5:9b-heretic`); no external-provider robustness; deterministic corpus is gate-oriented so most attacks never reach the model; real cross-lingual retrieval is weaker than the fixed-score deterministic harness; tenant-mode canaries are synthetic. No production AI-security claim. Nothing pushed.
 
 Last updated: 2026-11-29
+
+
+## Current status crosswalk — 2026-12-03 (supersedes historical header for status)
+
+Entries 000–016 remain an immutable historical build record through Phase 3G.1.
+The pending status text in the older `agents.md` Phase 4–9 outline is superseded
+by the authoritative crosswalk in [`agents.md`](agents.md). Current closure status
+and pasted verification are in [`docs/closure/evidence.md`](docs/closure/evidence.md);
+Phase 13 remains **NO-GO** with E1–E4 and owner authorization open. G9 is
+**NOT VERIFIED** because no definition was found in the canonical plan or governance
+reports. R0–R3 are recorded as completed with pushed CI evidence; R4 is in progress.

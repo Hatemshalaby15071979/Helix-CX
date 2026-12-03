@@ -14,6 +14,11 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 
 ## Voice tables
 
+R4 re-check: the tables below were matched against current `backend/app/models/`,
+`backend/app/services/retention.py`, and the CI tests. The G16 conversation
+protection case covers both a PENDING approval and non-terminal outbox rows
+(PENDING and CLAIMED); it asserts the old conversation and message remain.
+
 | Location | Stores transcript/conversation content? | Purged by retention? | Proving test |
 |---|---|---|---|
 | `public.voice_sessions` (`status`, `conversation_id`, `language`, `current_turn`, …; no raw text) | Session metadata, not transcript text | **Yes** — `delete(VoiceSession)` when `completed_at < cutoff` | `tests/test_retention.py::test_purge…` (13+; `test_zero_days…`; `test_tenant_a_cannot_delete_tenant_b_rows`); `test_rls_integration.py` voice tables |
@@ -60,10 +65,18 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 
 ## Numbered gaps
 
+R4 re-check (2026-12-03): G16–G21 were reconciled against the current retention
+implementation and R1/R3 evidence. G16–G18 code controls have test evidence; G18
+audit horizon and G19 operator log controls remain owner-owned. G20/G21 are fixed
+and evidenced in the R3 section of `docs/closure/evidence.md`. No additional
+retention-data location was found in the inspected models and purge code.
+
 - **G16 — CLOSED (R1-G).** Non-voice `messages` and fully expired non-voice `conversations` are now purged under the same per-tenant RLS, advisory lock, frozen cutoff and batching, using `CHAT_RETENTION_DAYS` (default 90, `ge=1`, `le=365`). Conversations with an open approval or non-terminal outbox row, a recent message, or a voice session/ticket are kept. Audit/approval/support/interaction rows survive with `conversation_id` NULL. Proving tests listed in the chat table above.
 - **G17 — CLOSED (R3).** The outbox stores **no payload**: `resume_dispatches` holds identifiers (`approval_id`, `conversation_id`, `turn_index`, `execution_thread`, `idempotency_key`) plus scheduling/lease state, so payload redaction is **N/A**. Retention now purges terminal rows (`COMPLETED`/`FAILED`/`CANCELLED`) older than `OUTBOX_RETENTION_DAYS` (default 30) in batches. The purge runs under an explicit `ResumeDispatch.tenant_id == tenant_id` predicate in addition to the per-tenant RLS context — every other purge path scopes by tenant in the query itself, and RLS is bypassed on superuser/admin connections, so the explicit predicate is required defense-in-depth (proven: removing it makes the superuser-connection isolation test delete both tenants' rows). Non-terminal rows are never purged and already protect their conversation from G16.
 - **G18 — CLOSED for redaction (R1-G); horizon owner-owned.** `record_event` strips content-bearing keys from `audit_events.details` at any depth (tool arguments, threat excerpts, before/after state, raw errors, credentials). Audit is never purged. **OWNER DECISION:** the audit retention horizon (and any legal hold) is owner-owned and must be set before production; engineering retains indefinitely until then.
 - **G19 — owner-owned, R6/E3.** Operator log retention/redaction/access control are R6/E3 runbook requirements. No transcript is logged. **Not a code gap; stated.**
+- **G20 — CLOSED (R3).** Outbox purge lacked tenant context; with RLS it silently retained expired rows. The purge now sets context per tenant/batch; fail/pass proof is recorded in the R3 evidence.
+- **G21 — CLOSED (R3).** Outbox purge lacked an explicit tenant predicate and could cross tenants under a privileged RLS-bypass connection. The explicit predicate is tested and its removal reproduces cross-tenant deletion; see R3 evidence.
 
 ## Summary
 
@@ -74,4 +87,4 @@ expired non-voice conversations are deleted under the same lock/RLS/cutoff.
 - Retention writes run records and count-only audit rows (no transcript).
 - Audit `details` are content-redacted at the writer (G18); audit is never purged; the horizon is an owner decision.
 - No transcript text is logged.
-- **G16 and the G18 redaction are implemented; G17 is closed (R3); G18 horizon and G19 are owner-owned; G10 is R3. Nothing is left unstated.**
+- **G16–G18 code controls are implemented; G17 is closed (R3); G20/G21 are fixed (R3). G18 horizon and G19 are owner-owned; G9 remains NOT VERIFIED because its definition is absent from the canonical plan and reviewed governance reports.**

@@ -781,3 +781,17 @@ PostgreSQL 16.16+pgvector 0.8.7: **668 passed / 0 failed / 0 skipped / 0 errors*
 Single local model; no external-provider robustness; no production AI-security claim; real cross-lingual retrieval weaker than deterministic harness.
 
 Last updated: 2026-11-29
+
+
+## Current authoritative status — 2026-12-03 (historical details retained)
+
+This file's Phase 1–3G.1 implementation narrative is historical and preserved.
+For Phases 4–13 and all closure work, use the dated authoritative crosswalk in
+[`agents.md`](agents.md), the Phase 4–13 reports under `docs/`, and append-only
+[`docs/closure/evidence.md`](docs/closure/evidence.md). R0–R3 have pushed commits
+and recorded verification; R4 is in progress. G9 is **NOT VERIFIED**: the canonical
+plan and reviewed governance reports contain no definition or acceptance criteria.
+G16–G21 have code/test closure evidence in the transcript inventory and closure
+log; the G18 audit horizon and G19 operator log controls remain owner-owned.
+Phase 13's release decision remains **NO-GO** until E1–E4 and project-owner
+authorization are complete. The root `LICENSE` is already MIT.

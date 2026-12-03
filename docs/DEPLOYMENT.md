@@ -16,7 +16,7 @@
 
 1. **Real OS environment variables** (recommended): `SECRET_KEY`, `THROTTLE_ACCOUNT_KEY_SECRET`, `DATABASE_URL`, `REDIS_URL`, `POSTGRES_PASSWORD`, `OLLAMA_*`, telemetry creds. Real env **overrides** `.env`. `ENVIRONMENT=production`, `DEBUG=false`, `THROTTLE_REDIS_FAILURE_POLICY=fail_closed`, non-localhost Redis, non-`*` `BACKEND_CORS_ORIGINS`.
 2. **Process-manager injection** (PM2 `env`, systemd `Environment=`, compose `environment`, K8s `secret`, etc.) — **not evidenced in this repo.**
-3. **Protected `.env`** in the **actual backend working directory** (`env_file=".env"` CWD; **root `.env` not read**; `chmod 600`; never committed; `backend/.env` gitignored). Use `backend/.env.example` as template; **real `.env` values not committed.**
+3. **Protected `.env`** in the **actual backend working directory** (`env_file=".env"` CWD; **root `.env` not read**; `chmod 600`; never committed; `backend/.env` gitignored). Use `backend/.env.example` as the backend settings template. The root `.env.example` is a deployment reference and is not loaded by the backend. Production Compose reads the invoking process environment or an explicitly supplied Compose env file. **Real `.env` values are not committed.**
 
 Generate `SECRET_KEY`/`THROTTLE_ACCOUNT_KEY_SECRET` ≥32 chars `secrets.token_urlsafe(48)`. Production `Settings` rejects placeholders/short/empty/localhost/`*`/`fail_open`. **No working password in docs.**
 
@@ -177,8 +177,8 @@ python -m app.services.retention --loop
   with a non-empty `RETENTION_WAIVER_REASON` (logged at startup; production
   guardrail). Misconfiguration refuses to start.
 - Audio: `VOICE_STORE_AUDIO=false` by default. Production may enable it only
-  with `VOICE_STORE_AUDIO=true` + an absolute `VOICE_AUDIO_STORAGE_DIR`
-  (alias `VOICE_AUDIO_STORAGE_ROOT`); **privacy sign-off required** before
+  with `VOICE_STORE_AUDIO=true` + an absolute `VOICE_AUDIO_STORAGE_ROOT`
+  (legacy alias `VOICE_AUDIO_STORAGE_DIR`); **privacy sign-off required** before
   storing recordings of real people.
 - SIGTERM / SIGINT trigger a clean stop after the current run; no half-written
   deletes are left unaccounted. The advisory lock makes a second instance a

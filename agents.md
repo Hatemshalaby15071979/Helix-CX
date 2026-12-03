@@ -351,3 +351,24 @@
   "PARTIAL" removed.
 - **Status:** E1 remains open (operator sign-off pending).  No production
   gate closed.
+
+
+## Authoritative status as of 2026-12-03 (supersedes pending Phase 4–9 labels above)
+
+The historical phase entries above are preserved. Current implementation and release status are indexed here; dated acceptance evidence lives in `docs/closure/evidence.md`.
+
+| Scope | Current status | Evidence / boundary |
+|---|---|---|
+| Phases 4–5 (agent orchestration, approvals, voice) | Implemented; engineering evidence available | `docs/PHASE_4_2_10_COMPLETION_REPORT.md`, `docs/PHASE_4_3_COMPLETION_REPORT.md` through `docs/PHASE_4_5_COMPLETION_REPORT.md`, `docs/PHASE_5_COMPLETION_REPORT.md`; E1 production-provider sign-off remains open. |
+| Phase 6 (frontend) | Implemented; automated browser evidence available | `docs/PHASE_6_FRONTEND_COMPLETION_REPORT.md`; human screen-reader review remains open. |
+| Phase 7 (integration) | Implemented; acceptance report records tested scope | `docs/PHASE_7_ACCEPTANCE_REPORT.md`; provider and operator limitations remain. |
+| Phase 8 (operations/accessibility) | Engineering runbooks and automation present; owner operations not accepted | `docs/PHASE_8_OPERATIONAL_READINESS_REPORT.md`, `docs/PHASE_8_OPERATIONS_RUNBOOK.md`; E2/E3 remain open. |
+| Phase 9 (qualification) | Conditional engineering qualification; no release authorization | `docs/PHASE_9_RELEASE_QUALIFICATION_REPORT.md`, `docs/PHASE_9_DEPLOYMENT_PREFLIGHT.md`. |
+| Phases 10–12 | Historical qualification and handoff evidence; not current test counts | `docs/PHASE_10_RELEASE_QUALIFICATION_REPORT.md`, `docs/PHASE_11_CONTROLLED_RELEASE_HANDOFF.md`, `docs/PHASE_12_EXTERNAL_ACCEPTANCE_REPORT.md`. Later closure evidence supersedes their older heads/counts. |
+| Phase 13 | **NO-GO** for production | `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`; E1–E4 and owner authorization remain open. |
+| Closure R0–R3 | Complete with pushed commits and CI evidence | R1 G7, R2 G8, R3 G10/G17; see dated append-only evidence and run IDs there. |
+| Closure R4 | In progress | This status appendix is authoritative when its commit and CI are complete. |
+| G9 | **NOT VERIFIED** | No definition found in `docs/closure/PLAN.md`, `docs/closure/evidence.md`, or Phase 13 governance; scope/acceptance input is required before claiming closure. |
+| G16–G21 | Code findings closed with tests; owner horizons and production deployment remain separate | `docs/closure/transcript_inventory.md`; R3 evidence in `docs/closure/evidence.md`. G18 audit retention horizon and G19 operator log controls remain owner-owned. |
+
+Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalaby). Release decision remains NO-GO until the owner gates are accepted.
