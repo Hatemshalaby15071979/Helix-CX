@@ -49,16 +49,27 @@ async def env():
 
     app.dependency_overrides[get_session] = override
     app.dependency_overrides[get_embedder] = lambda: DeterministicEmbedder()
-    # The websocket handler uses ``voice_api.AsyncSessionLocal`` directly (not
-    # the get_session dependency). Patch it for the whole fixture lifetime, not
-    # per test: a per-test monkeypatch reverts before the ``client`` fixture
+    # The websocket handler uses ``app.db.AsyncSessionLocal`` directly (not
+    # the get_session dependency). The lifespan also starts background tasks
+    # using the same factory and the engine. Patch all for the whole fixture
+    # lifetime: a per-test monkeypatch reverts before the ``client`` fixture
     # tears down, so a websocket handler still unwinding would fall back to the
     # global engine after its loop is gone. Keeping the SQLite factory active
     # until this fixture's teardown closes that race.
     import app.api.voice as voice_api
+    import app.db as db_module
+    import app.main as main_module
 
-    original_async_session_local = voice_api.AsyncSessionLocal
+    original_voice_async_session_local = voice_api.AsyncSessionLocal
+    original_db_async_session_local = db_module.AsyncSessionLocal
+    original_db_engine = db_module.engine
+    original_main_async_session_local = getattr(main_module, "AsyncSessionLocal", None)
     voice_api.AsyncSessionLocal = maker
+    db_module.AsyncSessionLocal = maker
+    db_module.engine = engine
+    # Patch main module if it has its own reference
+    if original_main_async_session_local is not None:
+        main_module.AsyncSessionLocal = maker
     async with maker() as s:
         roles = {}
         for name in ("manager", "supervisor"):
@@ -101,7 +112,11 @@ async def env():
         }
     with patch.object(settings, "VOICE_ENABLED", True):
         yield data
-    voice_api.AsyncSessionLocal = original_async_session_local
+    voice_api.AsyncSessionLocal = original_voice_async_session_local
+    db_module.AsyncSessionLocal = original_db_async_session_local
+    db_module.engine = original_db_engine
+    if original_main_async_session_local is not None:
+        main_module.AsyncSessionLocal = original_main_async_session_local
     app.dependency_overrides.clear()
     await engine.dispose()
     try:
@@ -118,6 +133,22 @@ def _token(user, role="manager"):
 
 def _headers(user):
     return {"Authorization": f"Bearer {_token(user)}"}
+
+
+def _close_websocket_gracefully(ws):
+    """Let the handler exit its loop and commit before the session cancels it.
+
+    Sending ``end`` makes the endpoint transition the session to COMPLETED and
+    break out of its receive loop; waiting for the server's close frame proves
+    that final commit happened. Without this, Starlette's session teardown can
+    cancel the handler inside a commit, leaving a shielded connection-close
+    task behind on the portal loop.
+    """
+    ws.send_text(json.dumps({"type": "end"}))
+    for _ in range(20):
+        if ws.receive()["type"] == "websocket.close":
+            return
+    raise AssertionError("voice handler did not close after the end control")
 
 
 class _FakeSTT:
@@ -152,8 +183,8 @@ class _FakeTTS:
         return None
 
 
-@pytest.fixture
-def client(env):
+@pytest_asyncio.fixture
+async def client(env):
     with TestClient(app) as c:
         yield c
 
@@ -243,6 +274,7 @@ def test_websocket_audio_and_cancel_events(client, env, monkeypatch):
             if "interrupted" in statuses:
                 break
         assert "interrupted" in statuses
+        _close_websocket_gracefully(ws)
 
 
 def test_oversized_audio_rejected(client, env, monkeypatch):
@@ -262,6 +294,7 @@ def test_oversized_audio_rejected(client, env, monkeypatch):
         ws.send_bytes(b"x" * 64)
         msg = ws.receive_json()
         assert msg["code"] == "audio_too_large"
+        _close_websocket_gracefully(ws)
 
 
 def test_cross_tenant_websocket_rejected(client, env, monkeypatch):

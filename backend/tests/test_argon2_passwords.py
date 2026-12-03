@@ -151,3 +151,56 @@ async def test_unknown_user_verifies_argon2_dummy(db_session: AsyncSession, monk
         )
     assert authentication.DUMMY_HASH.startswith(ARGON2_PREFIX)
     assert seen == [authentication.DUMMY_HASH]
+
+
+async def test_legacy_72_byte_cap_upgrade_on_login(db_session: AsyncSession, test_tenant: Tenant):
+    """
+    Legacy bcrypt rejects passwords longer than 72 bytes (returns False).
+    After a successful login with a <=72 byte password, the hash is upgraded
+    to Argon2id which accepts the full password.
+
+    This test demonstrates the behavior change: legacy path rejects >72 bytes,
+    upgraded Argon2id path accepts full length.
+    """
+    # Short password that works with legacy bcrypt (<=72 bytes)
+    short_password = "x" * 50
+    assert len(short_password.encode("utf-8")) <= MAX_LEGACY_PASSWORD_BYTES
+
+    # Create a legacy bcrypt hash with short password
+    legacy_hash = _legacy_hash(short_password)
+    assert legacy_hash.startswith("$2b$")
+
+    user = await _add_user(db_session, test_tenant, legacy_hash)
+
+    # Legacy verification works for short password
+    from app.core.security import _verify_legacy_bcrypt
+
+    assert _verify_legacy_bcrypt(short_password, legacy_hash) is True
+    assert verify_password(short_password, legacy_hash) is True
+
+    # Long password > 72 bytes - legacy path REJECTS (returns False)
+    long_password = "x" * 100
+    assert len(long_password.encode("utf-8")) > MAX_LEGACY_PASSWORD_BYTES
+    assert _verify_legacy_bcrypt(long_password, legacy_hash) is False
+    assert verify_password(long_password, legacy_hash) is False
+
+    # Now log in with the SHORT password - this should upgrade to Argon2id
+    authenticated = await authenticate_user(db_session, email=user.email, password=short_password)
+
+    # Hash is now Argon2id
+    assert authenticated.password_hash.startswith(ARGON2_PREFIX)
+    assert needs_rehash(authenticated.password_hash) is False
+
+    # Argon2id verifies the short password still works
+    assert verify_password(short_password, authenticated.password_hash) is True
+
+    # Now test: if we had a user with a long password stored as Argon2id,
+    # it would verify the FULL password (no 72-byte truncation)
+    # Simulate this by creating an Argon2id hash of the long password directly
+    from app.core.security import get_password_hash
+
+    long_hash = get_password_hash(long_password)
+    assert verify_password(long_password, long_hash) is True
+    assert verify_password(long_password + "y", long_hash) is False
+    assert verify_password("x" * 72, long_hash) is False
+    assert verify_password("x" * 73, long_hash) is False

@@ -8,11 +8,17 @@ SQLite-safe branches or by patching the boundary helpers.
 
 from __future__ import annotations
 
+import hashlib
 import os
+import subprocess
+import sys
 import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
+import asyncpg
 import pytest
 import pytest_asyncio
 from sqlalchemy import event, select, text
@@ -47,6 +53,152 @@ NOW = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
 DAYS = 30
 OLD = NOW - timedelta(days=60)
 RECENT = NOW - timedelta(days=2)
+
+# =====================================================================
+# RLS test infrastructure (mirrors test_tenant_secret_guard.py)
+# =====================================================================
+
+BACKEND = Path(__file__).resolve().parent.parent
+ROOT = BACKEND.parent
+
+
+def _admin_url() -> str:
+    """Plain DSN for asyncpg/psycopg clients pointing at postgres DB."""
+    base = os.environ.get("TEST_DATABASE_URL", "")
+    # Return empty string if not PG - fixture will handle skipping
+    if not base.startswith("postgresql+asyncpg://"):
+        return ""
+    parts = urlsplit(base)
+    userinfo = parts.netloc.rsplit("@", 1)[0] + "@" if "@" in parts.netloc else ""
+    return urlunsplit(("postgresql", f"{userinfo}0.0.0.0:5432", "/postgres", "", ""))
+
+
+def _sqlalchemy_db_url(db_name: str) -> str:
+    """SQLAlchemy asyncpg URL for a specific database name."""
+    base = os.environ.get("TEST_DATABASE_URL", "")
+    if not base.startswith("postgresql+asyncpg://"):
+        return ""
+    parts = urlsplit(base)
+    userinfo = parts.netloc.rsplit("@", 1)[0] + "@" if "@" in parts.netloc else ""
+    return urlunsplit(("postgresql+asyncpg", f"{userinfo}0.0.0.0:5432", f"/{db_name}", "", ""))
+
+
+def _plain_db_url(db_name: str) -> str:
+    """Plain asyncpg DSN for a specific database name."""
+    return _sqlalchemy_db_url(db_name).replace("postgresql+asyncpg://", "postgresql://", 1)
+
+
+async def _ensure_rls_runtime_role() -> None:
+    """Ensure helix_runtime_test role exists with NOBYPASSRLS."""
+    admin_url = _admin_url()
+    if not admin_url:
+        pytest.skip("PostgreSQL required for RLS tests (TEST_DATABASE_URL not set to PG DSN)")
+    conn = await asyncpg.connect(admin_url)
+    try:
+        if not await conn.fetchval("SELECT 1 FROM pg_roles WHERE rolname='helix_runtime_test'"):
+            await conn.execute(
+                "CREATE ROLE helix_runtime_test NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION"
+            )
+        # Grant USAGE on public schema (always exists)
+        # Grant on app schema is done after migrations
+        await conn.execute("GRANT USAGE ON SCHEMA public TO helix_runtime_test")
+    finally:
+        await conn.close()
+
+
+def _fresh_hmac_secret() -> str:
+    """A throwaway 32-byte hex key so the G15 guard accepts the migrated DB."""
+    return hashlib.sha256(uuid.uuid4().bytes).hexdigest()
+
+
+def _alembic_upgrade(db_name: str, secret: str) -> subprocess.CompletedProcess[str]:
+    """Run alembic upgrade head on the given database.
+
+    The G15 guard refuses to finish the chain over a database that stores the
+    public dev HMAC secret (even with the test hatch), so tests must install a
+    fresh secret and use the same value in-process when minting tenant tokens.
+    """
+    env = os.environ.copy()
+    for key in ("TENANT_CONTEXT_HMAC_SECRET", "HELIX_ALLOW_DEV_TENANT_SECRET", "ENVIRONMENT"):
+        env.pop(key, None)
+    env["TENANT_CONTEXT_HMAC_SECRET"] = secret
+    db_url = _sqlalchemy_db_url(db_name)
+    if not db_url:
+        pytest.skip("PostgreSQL required for RLS tests (TEST_DATABASE_URL not set to PG DSN)")
+    env["DATABASE_URL"] = db_url
+    return subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=BACKEND,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest_asyncio.fixture
+async def rls_db(monkeypatch):
+    """Create a throwaway PostgreSQL database with full RLS migration chain applied.
+
+    This fixture:
+    1. Ensures helix_runtime_test role exists
+    2. Creates a unique temporary database
+    3. Runs alembic migrations with a fresh tenant HMAC secret (G15 guard)
+    4. Patches the in-process settings to the same secret so minted tokens verify
+    5. Grants USAGE on app schema (created by migrations) to test role
+    6. Yields the database name
+    7. Cleans up the database after the test
+    """
+    # Check if PostgreSQL is available
+    base = os.environ.get("TEST_DATABASE_URL", "")
+    if not base.startswith("postgresql+asyncpg://"):
+        pytest.skip("PostgreSQL required for RLS tests (TEST_DATABASE_URL not set to PG DSN)")
+
+    await _ensure_rls_runtime_role()
+    secret = _fresh_hmac_secret()
+    name = f"rls_test_{uuid.uuid4().hex[:12]}"
+    conn = await asyncpg.connect(_admin_url())
+    await conn.execute(f'CREATE DATABASE "{name}"')
+    await conn.close()
+    try:
+        # Run migrations to set up RLS
+        result = _alembic_upgrade(name, secret)
+        if result.returncode != 0:
+            raise RuntimeError(f"Alembic upgrade failed: {result.stderr}\n{result.stdout}")
+        # The test process must sign tenant tokens with the same secret the
+        # database verifier holds.
+        monkeypatch.setattr(settings, "TENANT_CONTEXT_HMAC_SECRET", secret)
+        # Grant USAGE on app schema (created by migrations) inside the new DB.
+        conn = await asyncpg.connect(_plain_db_url(name))
+        await conn.execute("GRANT USAGE ON SCHEMA app TO helix_runtime_test")
+        # The migrations grant DML on these tables to the *runtime* role but not
+        # to the optional test role, so the RLS tests must provision it here.
+        # Test-only role; production never uses helix_runtime_test.
+        await conn.execute(
+            "GRANT SELECT, INSERT, UPDATE, DELETE "
+            "ON voice_sessions, conversations, messages TO helix_runtime_test"
+        )
+        await conn.execute("GRANT SELECT, INSERT ON tenants TO helix_runtime_test")
+        await conn.close()
+        yield name
+    finally:
+        conn = await asyncpg.connect(_admin_url())
+        await conn.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1", name
+        )
+        await conn.execute(f'DROP DATABASE IF EXISTS "{name}"')
+        await conn.close()
+
+
+@pytest_asyncio.fixture
+async def rls_retention_factory(rls_db):
+    """Create a retention factory connected to a throwaway DB with full RLS setup."""
+    db_url = _sqlalchemy_db_url(rls_db)
+    if not db_url:
+        pytest.skip("PostgreSQL required for RLS tests (TEST_DATABASE_URL not set to PG DSN)")
+    engine = create_async_engine(db_url, pool_pre_ping=True)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    yield factory
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture
@@ -621,33 +773,11 @@ async def test_loop_reentry_when_lock_held_elsewhere(retention_factory, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_tenant_a_cannot_delete_tenant_b_rows():
+async def test_tenant_a_cannot_delete_tenant_b_rows(rls_retention_factory):
     """R1-E / G7: a purge under tenant A's RLS context never deletes tenant
-    B's rows. Requires real PostgreSQL RLS; not run on SQLite."""
-
-    # Build a real-PG engine for this test only.
-    pg_url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
-    if "sqlite" in pg_url or not pg_url.startswith("postgresql"):
-        pytest.skip("R1-E RLS cross-tenant test requires real PostgreSQL")
-    engine = create_async_engine(pg_url, pool_pre_ping=True)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    retention_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    try:
-        # Run under a NON-SUPERUSER runtime role so RLS is actually enforced
-        # (postgres is superuser + BYPASSRLS). The test table owner is
-        # `postgres`; `helix_runtime_test` has NOBYPASSRLS.
-        async with engine.begin() as conn:
-            # Need table privileges for the probe role in a throwaway DB; grant
-            # (as superuser/postgres, before dropping role).
-            await conn.execute(
-                text("GRANT SELECT, INSERT, DELETE, UPDATE ON voice_sessions TO helix_runtime_test")
-            )
-            await conn.execute(text("GRANT SELECT, INSERT ON tenants TO helix_runtime_test"))
-            await conn.execute(text("GRANT SELECT, INSERT ON conversations TO helix_runtime_test"))
-        await _run_cross_tenant_assertion(retention_factory, run_role="helix_runtime_test")
-    finally:
-        await engine.dispose()
+    B's rows. Requires real PostgreSQL RLS with full migration chain applied."""
+    # Use the RLS-enabled test database with full migration chain applied
+    await _run_cross_tenant_assertion(rls_retention_factory, run_role="helix_runtime_test")
 
 
 async def _reset_role(session):
@@ -876,6 +1006,7 @@ async def _add_dispatch(
     approval_id: uuid.UUID,
     conversation_id: uuid.UUID,
     status: str = DispatchStatus.PENDING,
+    completed_at: datetime | None = None,
 ) -> uuid.UUID:
     async with factory() as session:
         row = ResumeDispatch(
@@ -887,6 +1018,7 @@ async def _add_dispatch(
             idempotency_key=f"resume:{approval_id}:0",
             status=status,
             attempts=0,
+            completed_at=completed_at,
         )
         session.add(row)
         await session.flush()
@@ -1033,73 +1165,147 @@ async def test_chat_second_run_is_noop(retention_factory):
 
 
 @pytest.mark.asyncio
-async def test_chat_tenant_a_cannot_delete_tenant_b_rows():
+async def test_chat_tenant_a_cannot_delete_tenant_b_rows(rls_retention_factory):
     """G16: a purge under tenant A's RLS context never reaches tenant B.
 
     ``messages`` has no RLS of its own (tenant is enforced through
     ``conversations``), so this proves the conversation subquery is what keeps
-    the delete tenant-scoped. Requires real PostgreSQL RLS."""
-    pg_url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
-    if "sqlite" in pg_url or not pg_url.startswith("postgresql"):
-        pytest.skip("G16 chat cross-tenant test requires real PostgreSQL")
-    engine = create_async_engine(pg_url, pool_pre_ping=True)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    retention_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    try:
-        async with engine.begin() as conn:
-            await conn.execute(
-                text("GRANT SELECT, INSERT, DELETE, UPDATE ON conversations TO helix_runtime_test")
-            )
-            await conn.execute(
-                text("GRANT SELECT, INSERT, DELETE, UPDATE ON messages TO helix_runtime_test")
-            )
-        tenant_a, actor_a = await _seed_base(retention_factory)
-        conv_a = await _add_chat_conversation(retention_factory, tenant_id=tenant_a, when=OLD)
-        await _add_chat_message(
-            retention_factory, conversation_id=conv_a, content="tenant-a", timestamp=OLD
-        )
-        async with retention_factory() as s:
-            tenant_b = uuid.uuid4()
-            await s.execute(
-                text(
-                    "INSERT INTO tenants "
-                    "(id, name, domain, is_active, settings, created_at, updated_at) "
-                    "VALUES (:id, 'chat-retention-tenant-b', :dom, true, "
-                    "'{}'::jsonb, now(), now())"
-                ),
-                {"id": str(tenant_b), "dom": f"chat-retention-b-{tenant_b}.example"},
-            )
-            await s.commit()
-        conv_b = await _add_chat_conversation(retention_factory, tenant_id=tenant_b, when=OLD)
-        msg_b = await _add_chat_message(
-            retention_factory, conversation_id=conv_b, content="tenant-b", timestamp=OLD
-        )
+    the delete tenant-scoped. Requires real PostgreSQL RLS with full migration chain applied."""
+    # Use the RLS-enabled test database with full migration chain applied
+    from app.db.tenant_context import set_tenant_context
 
-        from app.db.tenant_context import set_tenant_context
+    tenant_a, actor_a = await _seed_base(rls_retention_factory)
+    conv_a = await _add_chat_conversation(rls_retention_factory, tenant_id=tenant_a, when=OLD)
+    await _add_chat_message(
+        rls_retention_factory, conversation_id=conv_a, content="tenant-a", timestamp=OLD
+    )
+    async with rls_retention_factory() as s:
+        tenant_b = uuid.uuid4()
+        await s.execute(
+            text(
+                "INSERT INTO tenants "
+                "(id, name, domain, is_active, settings, created_at, updated_at) "
+                "VALUES (:id, 'chat-retention-tenant-b', :dom, true, "
+                "'{}'::jsonb, now(), now())"
+            ),
+            {"id": str(tenant_b), "dom": f"chat-retention-b-{tenant_b}.example"},
+        )
+        await s.commit()
+    conv_b = await _add_chat_conversation(rls_retention_factory, tenant_id=tenant_b, when=OLD)
+    msg_b = await _add_chat_message(
+        rls_retention_factory, conversation_id=conv_b, content="tenant-b", timestamp=OLD
+    )
 
-        async with retention_factory() as session:
+    async with rls_retention_factory() as session:
+        await session.execute(text("SET ROLE helix_runtime_test"))
+        await set_tenant_context(session, str(tenant_a))
+        # Same shape as the chat purge: messages are scoped by the visible
+        # conversations, so RLS on conversations bounds the delete.
+        await session.execute(
+            text("DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations)")
+        )
+        await session.execute(text("DELETE FROM conversations"))
+        await session.commit()
+
+    async with rls_retention_factory() as session:
+        await session.execute(text("RESET ROLE"))
+        await session.execute(text("SET ROLE helix_runtime_test"))
+        await set_tenant_context(session, str(tenant_b))
+        conversation_ids_b = set((await session.execute(select(Conversation.id))).scalars().all())
+        message_ids_b = set((await session.execute(select(Message.id))).scalars().all())
+    assert conv_b in conversation_ids_b, (
+        f"tenant B's conversation must survive tenant A's purge; B sees {conversation_ids_b}"
+    )
+    assert msg_b in message_ids_b
+
+
+@pytest.mark.asyncio
+async def test_outbox_tenant_a_cannot_delete_tenant_b_rows(rls_retention_factory):
+    """R3/G17: a purge under tenant A's RLS context never reaches tenant B's outbox.
+
+    The outbox (resume_dispatches) table has RLS enabled, so purging under
+    tenant A's context must not delete tenant B's rows. Requires real PostgreSQL
+    RLS with full migration chain applied."""
+    from app.db.tenant_context import set_tenant_context
+
+    # Create tenant A with required seed data
+    tenant_a, actor_a = await _seed_base(rls_retention_factory)
+    conv_a = await _add_chat_conversation(rls_retention_factory, tenant_id=tenant_a, when=OLD)
+    approval_a = await _add_approval(
+        rls_retention_factory,
+        tenant_id=tenant_a,
+        requester_id=actor_a,
+        conversation_id=conv_a,
+        status=ApprovalStatus.APPROVED,
+    )
+    dispatch_a = await _add_dispatch(
+        rls_retention_factory,
+        tenant_id=tenant_a,
+        approval_id=approval_a,
+        conversation_id=conv_a,
+        status=DispatchStatus.COMPLETED,
+        completed_at=OLD - timedelta(days=1),
+    )
+
+    # Create tenant B with a dispatch
+    async with rls_retention_factory() as s:
+        tenant_b = uuid.uuid4()
+        await s.execute(
+            text(
+                "INSERT INTO tenants "
+                "(id, name, domain, is_active, settings, created_at, updated_at) "
+                "VALUES (:id, 'outbox-tenant-b', :dom, true, "
+                "'{}'::jsonb, now(), now())"
+            ),
+            {"id": str(tenant_b), "dom": f"outbox-tenant-b-{tenant_b}.example"},
+        )
+        await s.commit()
+
+    conv_b = await _add_chat_conversation(rls_retention_factory, tenant_id=tenant_b, when=OLD)
+    approval_b = await _add_approval(
+        rls_retention_factory,
+        tenant_id=tenant_b,
+        requester_id=actor_a,
+        conversation_id=conv_b,
+        status=ApprovalStatus.APPROVED,
+    )
+    dispatch_b = await _add_dispatch(
+        rls_retention_factory,
+        tenant_id=tenant_b,
+        approval_id=approval_b,
+        conversation_id=conv_b,
+        status=DispatchStatus.COMPLETED,
+        completed_at=OLD - timedelta(days=1),
+    )
+
+    # Run outbox purge under tenant A's context using helix_runtime_test role
+    async with rls_retention_factory() as session:
+        await session.execute(text("SET ROLE helix_runtime_test"))
+        from app.services.retention import _purge_outbox_tenant
+
+        await _purge_outbox_tenant(
+            session,
+            tenant_id=tenant_a,
+            cutoff=OLD,
+            batch_size=100,
+        )
+        await session.commit()
+
+    # Tenant A's old terminal dispatch is purged under its own context; tenant
+    # B's row is invisible to that context and must survive. Both assertions
+    # matter: without the tenant-context fix RLS fails closed, the purge deletes
+    # nothing, and tenant A's row would incorrectly remain.
+    async def _dispatch_ids_under(tenant_id: uuid.UUID) -> set[uuid.UUID]:
+        async with rls_retention_factory() as session:
             await session.execute(text("SET ROLE helix_runtime_test"))
-            await set_tenant_context(session, str(tenant_a))
-            # Same shape as the chat purge: messages are scoped by the visible
-            # conversations, so RLS on conversations bounds the delete.
-            await session.execute(
-                text("DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations)")
-            )
-            await session.execute(text("DELETE FROM conversations"))
-            await session.commit()
+            await set_tenant_context(session, str(tenant_id))
+            return set((await session.execute(select(ResumeDispatch.id))).scalars().all())
 
-        async with retention_factory() as session:
-            await session.execute(text("RESET ROLE"))
-            await session.execute(text("SET ROLE helix_runtime_test"))
-            await set_tenant_context(session, str(tenant_b))
-            conversation_ids_b = set(
-                (await session.execute(select(Conversation.id))).scalars().all()
-            )
-            message_ids_b = set((await session.execute(select(Message.id))).scalars().all())
-        assert conv_b in conversation_ids_b, (
-            f"tenant B's conversation must survive tenant A's purge; B sees {conversation_ids_b}"
-        )
-        assert msg_b in message_ids_b
-    finally:
-        await engine.dispose()
+    ids_a = await _dispatch_ids_under(tenant_a)
+    ids_b = await _dispatch_ids_under(tenant_b)
+    assert dispatch_a not in ids_a, (
+        f"tenant A's old terminal dispatch must be purged; A sees {ids_a}"
+    )
+    assert dispatch_b in ids_b, (
+        f"tenant B's dispatch must survive tenant A's outbox purge; B sees {ids_b}"
+    )
