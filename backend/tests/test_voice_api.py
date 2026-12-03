@@ -183,6 +183,17 @@ class _FakeTTS:
         return None
 
 
+class _EmptyTTS:
+    provider_id = "empty"
+
+    async def synthesize(self, text, *, language, voice, generation_id):
+        if False:
+            yield b""
+
+    async def cancel(self, generation_id):
+        return None
+
+
 @pytest_asyncio.fixture
 async def client(env):
     with TestClient(app) as c:
@@ -274,6 +285,37 @@ def test_websocket_audio_and_cancel_events(client, env, monkeypatch):
             if "interrupted" in statuses:
                 break
         assert "interrupted" in statuses
+        _close_websocket_gracefully(ws)
+
+
+def test_websocket_tts_failure_sends_text_fallback(client, env, monkeypatch):
+    from types import SimpleNamespace
+
+    import app.api.voice as voice_api
+
+    sid = _create_session_id(env)
+    monkeypatch.setattr(voice_api, "build_stt_provider", lambda: _FakeSTT())
+    monkeypatch.setattr(voice_api, "build_tts_provider", lambda: _EmptyTTS())
+
+    async def fake_handle_final_transcript(*args, **kwargs):
+        return SimpleNamespace(
+            text="نص إجابة بديل عند تعذر الصوت.", language="ar", status="completed"
+        )
+
+    monkeypatch.setattr(voice_api, "handle_final_transcript", fake_handle_final_transcript)
+
+    with client.websocket_connect(
+        f"/api/v1/voice/sessions/{sid}/audio", headers=_headers(env["users"]["a"])
+    ) as ws:
+        assert ws.receive_json()["type"] == "status"
+        ws.send_bytes(b"\x01\x02\x03\x04")
+        ws.send_text(json.dumps({"type": "finalize"}))
+        ws.send_bytes(b"\x01\x02\x03\x04")
+        messages = [ws.receive_json() for _ in range(3)]
+        fallback = next(msg for msg in messages if msg["type"] == "text_fallback")
+        assert fallback["code"] == "tts_unavailable"
+        assert fallback["text"] == "نص إجابة بديل عند تعذر الصوت."
+        assert fallback["message"] == "Audio unavailable; response shown as text."
         _close_websocket_gracefully(ws)
 
 

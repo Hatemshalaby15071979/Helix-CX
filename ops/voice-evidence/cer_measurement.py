@@ -23,8 +23,8 @@ Normalisation rules (applied to BOTH source and transcript before CER):
 - Lower-casing (source only has Arabic letters, so this is a no-op in
   practice, but kept for the MSA Latin fallback phrases).
 - Removal of all punctuation and diacritics: the Arabic punctuation class
-  ``\u064B-\u065F`` (harakat), the Arabic punctuation ``\u060C\u061B\u061F
-  \u06D5\u06DD`` and the common ASCII punctuation set.
+  ``\u064b-\u065f`` (harakat), the Arabic punctuation ``\u060c\u061b\u061f
+  \u06d5\u06dd`` and the common ASCII punctuation set.
 - Removal of all whitespace.
 
 These rules are chosen so that Whisper's failure to emit punctuation or
@@ -52,16 +52,15 @@ import json
 import sys
 import time
 import unicodedata
-import uuid
 import wave
 from datetime import UTC, datetime
 from pathlib import Path
 
 # Punctuation + diacritics removed before CER.
 _PUNCT = (
-    "\u060C\u061B\u061F\u0660\u0661\u0662\u0663\u0664\u0665\u0666"
-    "\u0667\u0668\u0669\u066A\u060C\u061B\u061F\u06D5\u06DD"
-    "\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0653\u0654\u0655"
+    "\u060c\u061b\u061f\u0660\u0661\u0662\u0663\u0664\u0665\u0666"
+    "\u0667\u0668\u0669\u066a\u060c\u061b\u061f\u06d5\u06dd"
+    "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655"
     "\u0656\u0670"
     ".,;:!?\"'()[]{}<>-_/\\@#$%&*+=`|~"
 )
@@ -134,6 +133,7 @@ def main() -> int:
     parser.add_argument("--language", default="ar")
     parser.add_argument("--corpus", default="")
     parser.add_argument("--report", default="")
+    parser.add_argument("--artifact-dir", default="")
     parser.add_argument("--limit", type=int, default=0, help="0 = all phrases")
     args = parser.parse_args()
 
@@ -177,7 +177,11 @@ def main() -> int:
     # ------------------------------------------------------------------
     # Run the round-trip for each phrase
     # ------------------------------------------------------------------
-    out_dir = Path(__file__).resolve().parent / "artifacts"
+    out_dir = (
+        Path(args.artifact_dir)
+        if args.artifact_dir
+        else Path(__file__).resolve().parent / "artifacts"
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tts_lat: list[float] = []
@@ -194,8 +198,12 @@ def main() -> int:
             t0 = time.perf_counter()
             r = httpx.post(
                 f"{base}/audio/speech",
-                json={"model": args.tts_model, "input": text, "voice": args.voice,
-                      "response_format": args.tts_format},
+                json={
+                    "model": args.tts_model,
+                    "input": text,
+                    "voice": args.voice,
+                    "response_format": args.tts_format,
+                },
                 timeout=300.0,
             )
             tts_s = time.perf_counter() - t0
@@ -243,13 +251,17 @@ def main() -> int:
             "source": text,
             "transcript": transcript,
             "cer": cer(text, transcript) if transcript else None,
+            "tts_bytes": tts_bytes,
             "tts_latency_s": round(tts_s, 3),
             "stt_latency_s": round(stt_s, 3),
             "audio_seconds": round(audio_secs[-1] if audio_secs else 0.0, 3),
         }
         rows.append(row)
-        print(f"[{i}/{len(phrases)}] CER={row['cer']} (source {len(text)} chars, "
-              f"transcript {len(transcript)} chars, audio {row['audio_seconds']}s)", file=sys.stderr)
+        print(
+            f"[{i}/{len(phrases)}] CER={row['cer']} (source {len(text)} chars, "
+            f"transcript {len(transcript)} chars, audio {row['audio_seconds']}s)",
+            file=sys.stderr,
+        )
         wav_path.unlink(missing_ok=True) if wav_path.exists() else None
 
     cers = [r["cer"] for r in rows if r["cer"] is not None]
@@ -270,8 +282,8 @@ def main() -> int:
             "remove ASCII punctuation and symbols",
         ],
         "dialect_note": "Provider has no dialect selector; all voices map to the "
-                        "active engine.  Dialect of the generated speech is NOT "
-                        "VERIFIED.  Phrases are MSA.",
+        "active engine.  Dialect of the generated speech is NOT "
+        "VERIFIED.  Phrases are MSA.",
         "n_phrases": len(rows),
         "n_scored": len(cers),
         "cer": {
@@ -283,19 +295,28 @@ def main() -> int:
             "per_phrase": [round(r["cer"], 4) if r["cer"] is not None else None for r in rows],
         },
         "latency_s": {
-            "tts": {"p50": pctl(tts_lat, 50), "p95": pctl(tts_lat, 95),
-                     "mean": round(sum(tts_lat) / len(tts_lat), 3) if tts_lat else None},
-            "stt": {"p50": pctl(stt_lat, 50), "p95": pctl(stt_lat, 95),
-                     "mean": round(sum(stt_lat) / len(stt_lat), 3) if stt_lat else None},
-            "round_trip": {"p50": pctl([a + b for a, b in zip(tts_lat, stt_lat)], 50)
-                           if len(tts_lat) == len(stt_lat) else None},
+            "tts": {
+                "p50": pctl(tts_lat, 50),
+                "p95": pctl(tts_lat, 95),
+                "mean": round(sum(tts_lat) / len(tts_lat), 3) if tts_lat else None,
+            },
+            "stt": {
+                "p50": pctl(stt_lat, 50),
+                "p95": pctl(stt_lat, 95),
+                "mean": round(sum(stt_lat) / len(stt_lat), 3) if stt_lat else None,
+            },
+            "round_trip": {
+                "p50": pctl([a + b for a, b in zip(tts_lat, stt_lat, strict=False)], 50)
+                if len(tts_lat) == len(stt_lat)
+                else None
+            },
         },
         "real_time_factor": {
-            "value": round(rtf(tts_lat, audio_secs), 4) if audio_secs and tts_lat else None,
+            "value": (round(value, 4) if (value := rtf(tts_lat, audio_secs)) is not None else None),
             "note": "TTS processing time / generated audio duration. "
-                    "STT RTF is not reported separately because the STT input "
-                    "is the same TTS output; combine the two when assessing "
-                    "end-to-end latency.",
+            "STT RTF is not reported separately because the STT input "
+            "is the same TTS output; combine the two when assessing "
+            "end-to-end latency.",
         },
         "thresholds": "OWNER TO DECIDE",
         "per_phrase": rows,
@@ -304,10 +325,19 @@ def main() -> int:
     report_path = Path(args.report) if args.report else out_dir / "cer_report.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nreport: {report_path}", file=sys.stderr)
-    print(f"CER mean={report['cer']['mean']} p50={report['cer']['p50']} "
-          f"p95={report['cer']['p95']} (n={report['n_scored']})", file=sys.stderr)
-    print(f"TTS p50={report['latency_s']['tts']['p50']}s p95={report['latency_s']['tts']['p95']}s", file=sys.stderr)
-    print(f"STT p50={report['latency_s']['stt']['p50']}s p95={report['latency_s']['stt']['p95']}s", file=sys.stderr)
+    print(
+        f"CER mean={report['cer']['mean']} p50={report['cer']['p50']} "
+        f"p95={report['cer']['p95']} (n={report['n_scored']})",
+        file=sys.stderr,
+    )
+    print(
+        f"TTS p50={report['latency_s']['tts']['p50']}s p95={report['latency_s']['tts']['p95']}s",
+        file=sys.stderr,
+    )
+    print(
+        f"STT p50={report['latency_s']['stt']['p50']}s p95={report['latency_s']['stt']['p95']}s",
+        file=sys.stderr,
+    )
     print(f"RTF (TTS)={report['real_time_factor']['value']}", file=sys.stderr)
     print("thresholds: OWNER TO DECIDE", file=sys.stderr)
     return 0

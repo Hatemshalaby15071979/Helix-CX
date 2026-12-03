@@ -15,6 +15,7 @@ import httpx
 import pytest
 
 from app.core.config import settings
+from app.resilience.circuit_breaker import CircuitBreaker
 from app.voice import providers
 from app.voice.providers import (
     AudioFrame,
@@ -25,6 +26,7 @@ from app.voice.providers import (
     build_stt_provider,
     build_tts_provider,
 )
+from app.voice.tts import TTSService
 
 
 @pytest.fixture
@@ -107,11 +109,12 @@ async def test_stt_provider_error_is_sanitised(voice_settings, monkeypatch):
 
 async def test_tts_streams_audio_with_expected_payload(voice_settings, monkeypatch):
     seen: dict[str, object] = {}
+    expected_wav = providers._pcm16_wav(b"\x00\x01" * 80, 16000)
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["path"] = request.url.path
         seen["payload"] = json.loads(request.content)
-        return httpx.Response(200, content=b"RIFFfakewavdata")
+        return httpx.Response(200, content=expected_wav)
 
     _install(monkeypatch, handler)
     provider = OpenAITTSProvider()
@@ -128,7 +131,7 @@ async def test_tts_streams_audio_with_expected_payload(voice_settings, monkeypat
     assert payload["input"] == "اختبار"
     assert payload["voice"] == "alloy"
     assert payload["response_format"] == "wav"
-    assert b"".join(chunks) == b"RIFFfakewavdata"
+    assert b"".join(chunks) == expected_wav
 
 
 async def test_tts_empty_body_fails_closed(voice_settings, monkeypatch):
@@ -142,6 +145,66 @@ async def test_tts_empty_body_fails_closed(voice_settings, monkeypatch):
             "x", language="ar", voice="alloy", generation_id=uuid.uuid4()
         ):
             pass
+
+
+async def test_tts_empty_body_from_real_adapter_trips_circuit_breaker(voice_settings, monkeypatch):
+    from app.voice import tts as tts_module
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"")
+
+    _install(monkeypatch, handler)
+    breaker = CircuitBreaker("voice-tts-test-empty")
+    monkeypatch.setattr(tts_module, "get_breaker", lambda _: breaker)
+    monkeypatch.setattr(settings, "CIRCUIT_BREAKER_ENABLED", True)
+    monkeypatch.setattr(settings, "CIRCUIT_BREAKER_FAILURE_THRESHOLD", 1)
+    service = TTSService(OpenAITTSProvider())
+
+    with pytest.raises(VoiceProviderError, match="no audio"):
+        [
+            chunk
+            async for chunk in service.stream(
+                "x",
+                language="ar",
+                voice="alloy",
+                generation_id=uuid.uuid4(),
+                is_current=lambda: True,
+            )
+        ]
+
+    assert breaker.state == "open"
+
+
+async def test_tts_truncated_wav_from_real_adapter_trips_circuit_breaker(
+    voice_settings, monkeypatch
+):
+    from app.voice import tts as tts_module
+
+    valid_wav = providers._pcm16_wav(b"\x00\x01" * 80, 16000)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=valid_wav[:-4])
+
+    _install(monkeypatch, handler)
+    breaker = CircuitBreaker("voice-tts-test-truncated")
+    monkeypatch.setattr(tts_module, "get_breaker", lambda _: breaker)
+    monkeypatch.setattr(settings, "CIRCUIT_BREAKER_ENABLED", True)
+    monkeypatch.setattr(settings, "CIRCUIT_BREAKER_FAILURE_THRESHOLD", 1)
+    service = TTSService(OpenAITTSProvider())
+
+    with pytest.raises(VoiceProviderError, match="truncated"):
+        [
+            chunk
+            async for chunk in service.stream(
+                "x",
+                language="ar",
+                voice="alloy",
+                generation_id=uuid.uuid4(),
+                is_current=lambda: True,
+            )
+        ]
+
+    assert breaker.state == "open"
 
 
 def test_tts_requires_model_and_voice(voice_settings, monkeypatch):
@@ -163,10 +226,11 @@ def test_stt_requires_model(voice_settings, monkeypatch):
 async def test_api_key_becomes_bearer_header(voice_settings, monkeypatch):
     monkeypatch.setattr(settings, "VOICE_PROVIDER_API_KEY", "test-key-123")
     seen: dict[str, str] = {}
+    valid_wav = providers._pcm16_wav(b"\x00\x01" * 80, 16000)
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["auth"] = request.headers.get("authorization", "")
-        return httpx.Response(200, content=b"audio")
+        return httpx.Response(200, content=valid_wav)
 
     _install(monkeypatch, handler)
     provider = OpenAITTSProvider()

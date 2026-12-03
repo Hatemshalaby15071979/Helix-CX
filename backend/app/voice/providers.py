@@ -388,7 +388,6 @@ class OpenAITTSProvider:
             "voice": voice or self.voice,
             "response_format": self.response_format,
         }
-        yielded = False
         try:
             async with _client(timeout=180.0) as client:
                 async with client.stream(
@@ -398,15 +397,37 @@ class OpenAITTSProvider:
                     json=payload,
                 ) as response:
                     response.raise_for_status()
+                    audio = bytearray()
                     async for chunk in response.aiter_bytes():
                         if not chunk:
                             continue
-                        yielded = True
-                        yield chunk
+                        audio.extend(chunk)
+                    if not audio:
+                        raise VoiceProviderError("tts response contained no audio")
+                    content_length = response.headers.get("content-length")
+                    content_encoding = response.headers.get("content-encoding")
+                    if content_length is not None and not content_encoding:
+                        try:
+                            expected_length = int(content_length)
+                        except ValueError as exc:
+                            raise VoiceProviderError(
+                                "tts response had invalid content length"
+                            ) from exc
+                        if len(audio) != expected_length:
+                            raise VoiceProviderError("tts response was truncated")
+                    if self.response_format.lower() == "wav":
+                        if len(audio) < 12 or audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
+                            raise VoiceProviderError("tts response was not a valid wav file")
+                        riff_length = int.from_bytes(audio[4:8], "little") + 8
+                        if riff_length != len(audio):
+                            raise VoiceProviderError("tts response was truncated")
         except Exception as exc:  # noqa: BLE001 - never leak raw provider text
+            if isinstance(exc, VoiceProviderError):
+                raise
             raise VoiceProviderError(f"tts request failed: {type(exc).__name__}") from exc
-        if not yielded:
-            raise VoiceProviderError("tts response contained no audio")
+        # Keep the provider response atomic: callers see no partial audio if
+        # the response is empty or truncated.
+        yield bytes(audio)
 
     async def cancel(self, generation_id: uuid.UUID) -> None:
         # Stateless adapter: the session layer drops stale chunks.

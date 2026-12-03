@@ -189,6 +189,10 @@
             const el = document.getElementById('voice-final');
             if (el) el.textContent = msg.text || '';
             voiceState('processing', '');
+          } else if (msg.type === 'text_fallback') {
+            const el = document.getElementById('voice-final');
+            if (el) el.textContent = msg.text || '';
+            voiceState(msg.message || 'Audio unavailable; response shown as text.', 'error');
           } else if (msg.type === 'error') {
             voiceState(msg.code || 'error', 'error');
           }

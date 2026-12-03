@@ -1509,3 +1509,31 @@ checklist. It remains untouched and is not included in the R4 commit.
 in R5; E1 owner sign-off, E2 review, E3 production infrastructure, E4 restore,
 G18 retention horizon, G19 log policy, and deployment authorization remain
 owner-owned/open.
+
+### R5 E1 technical follow-up — TTS empty/truncated failure and availability-limited rerun (2026-12-03)
+
+**Required wording:** E1: technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider.
+
+**Previously observed TTS stall and classification.** The 2026-12-02 CER record above records phrase 2 as TTS HTTP 200 with 0 audio bytes. That is a provider-success/empty-body failure mode; it must not be treated as playable audio. This run could not reconnect to reproduce against VoiceStudio because no VoiceStudio process or listener was available: `ss -ltnp | rg ':3900'` returned no listener, `pgrep -ix VoiceStudio` returned no process, and `curl --max-time 2 http://127.0.0.1:3900/v1/models` returned `curl: (7) Failed to connect ...` / `HTTP 000; bytes=0`. No live synthesis or outbound-connection capture occurred.
+
+**Adapter failure behavior.** `OpenAITTSProvider` now buffers a response before yielding it, rejects an empty body, validates Content-Length when present and unencoded, and validates WAV RIFF/WAVE container length when WAV is configured. `TTSService` routes full synthesis through the voice TTS circuit breaker, rejects empty output, and does not yield partial output before validation. The WebSocket sends a sanitized `text_fallback` message and the browser displays the answer text if TTS fails. Tool-level outcome uses no raw provider body or credential.
+
+Command:
+
+```text
+cd backend && /tmp/r3-backend-venv/bin/python -m pytest tests/test_voice_openai_provider.py tests/test_voice_api.py::test_websocket_tts_failure_sends_text_fallback tests/test_voice_unit.py::test_tts_drops_stale_chunks_on_barge_in -q --tb=short
+```
+
+Pasted output: `17 passed, 3 warnings in 31.10s`. The two adapter tests run the real `OpenAITTSProvider` over `httpx.MockTransport` through `TTSService`; empty response and truncated WAV each raise `VoiceProviderError`, yield no audio, and open the breaker at threshold 1. The websocket integration test proves the text fallback event contains the answer and user-visible fallback message.
+
+**CER rerun.** The first attempt hit a stale filesystem handle under the repository artifact directory after the endpoint connection failed; no source artifact was changed. The script was made null-safe for RTF and accepts `--artifact-dir` so evidence can be written to a temporary location. Rerun command:
+
+```text
+/tmp/r3-backend-venv/bin/python ops/voice-evidence/cer_measurement.py --base-url http://127.0.0.1:3900/v1 --artifact-dir /tmp/r5-cer-run/audio --report /tmp/r5-cer-run/cer-report.json
+```
+
+Output: all 20 requests failed with `ConnectError`; report says `n_phrases=20`, `n_scored=0`, CER mean/p50/p95/min/max all null, TTS p50 `0.004275149s`, p95 `0.004717331s`, STT latency null, RTF null. This is an availability-limited attempt, not an accuracy measurement. Comparison: prior 2026-12-02 valid run was 19/20 scored, CER mean `0.0097`, p50 `0.0`, p95 `0.0625`, max `0.0909`, TTS p50 `1.09s`, p95 `2.50s`, STT p50 `9.88s`, p95 `10.57s`, RTF `1.78`; current run has no comparable quality/latency estimate.
+
+**Locality:** NOT VERIFIED. The requested live capture during active synthesis could not be performed without a running provider. No claim is made about egress or VoiceStudio's current local settings in this run. `VOICE_DATA_REGION` remains unclaimed. The owner's statement that cloud/analytics was disabled does not substitute for a clean capture and provider documentation/settings confirmation. Dialect work skipped as none was requested.
+
+**R5 formatting/lint:** `ruff check` on touched Python files: `All checks passed!`; `ruff format --check` on the six touched Python files: `6 files already formatted`. R5 changes await commit/push/CI evidence below.

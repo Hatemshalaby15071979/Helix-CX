@@ -35,7 +35,13 @@ from app.models import Tenant, User
 from app.models.voice_session import VoiceSessionStatus
 from app.voice.audio_store import store_audio_frame
 from app.voice.orchestrator import handle_final_transcript
-from app.voice.providers import AudioFrame, VoiceError, build_stt_provider, build_tts_provider
+from app.voice.providers import (
+    AudioFrame,
+    VoiceError,
+    VoiceProviderError,
+    build_stt_provider,
+    build_tts_provider,
+)
 from app.voice.session import (
     begin_turn,
     create_session,
@@ -354,16 +360,26 @@ async def voice_audio_stream(websocket: WebSocket, session_id: uuid.UUID):
                     await transition(session, row, VoiceSessionStatus.RESPONDING)
                     generation_id = row.generation_id
                     if answer.text:
-                        async for chunk in tts.stream(
-                            answer.text,
-                            language=answer.language,
-                            voice=settings.VOICE_TTS_VOICE,
-                            generation_id=generation_id,
-                            is_current=lambda gid=generation_id: (
-                                row.generation_id == gid and not row.cancellation_requested
-                            ),
-                        ):
-                            await websocket.send_bytes(chunk)
+                        try:
+                            async for chunk in tts.stream(
+                                answer.text,
+                                language=answer.language,
+                                voice=settings.VOICE_TTS_VOICE,
+                                generation_id=generation_id,
+                                is_current=lambda gid=generation_id: (
+                                    row.generation_id == gid and not row.cancellation_requested
+                                ),
+                            ):
+                                await websocket.send_bytes(chunk)
+                        except VoiceProviderError:
+                            await websocket.send_json(
+                                {
+                                    "type": "text_fallback",
+                                    "code": "tts_unavailable",
+                                    "message": "Audio unavailable; response shown as text.",
+                                    "text": answer.text,
+                                }
+                            )
                     await websocket.send_json(
                         {
                             "type": "status",
