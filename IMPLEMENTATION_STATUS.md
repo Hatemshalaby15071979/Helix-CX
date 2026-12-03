@@ -393,7 +393,7 @@ python3 -m pytest backend/tests/ --tb=short --ignore=tests/test_extraction.py
 9. Commit contains no .env or secret files
 
 ### Commit
-- **SHA**: (pending)
+- **SHA**: historical placeholder from the 2026-11-29 snapshot; superseded by the current Git history.
 - **Message**: `feat(infra): enforce production redis configuration and secrets`
 
 ---
@@ -670,7 +670,7 @@ Last updated: 2026-11-28
 `backend/docker-compose.prod.yml`. prod not dev. `ENV=production DEBUG=false`. **PG16.16+pgvector0.8.7 pinned digest; NEW PG16 vol; no PG15 reuse; PG15→PG16 logical migration documented; no destructive volume change.** no pg15 image. no public db/redis/ollama/pgadmin; no dev services; `${VAR:?}`. `postgresql+asyncpg`. Redis `fail_closed`.
 
 ### Secret injection — COMPLETE (documented; not claimed operational prod)
-no usable defaults; prod rejects; `SECRET_KEY`/`THROTTLE...`≥32 not placeholder; **DATABASE_URL prod rejects missing/`postgres:postgres@`/default/loopback**; real env/Compose/protected `.env`; not tracked; not printed; `secrets.token_urlsafe(48)`; rotation; `OTLP_ENDPOINT` NOT APPLICABLE. `REFRESH_TOKEN_EXPIRE_DAYS`.
+no usable defaults; prod rejects; `SECRET_KEY`/`THROTTLE...`≥32 not placeholder; **DATABASE_URL prod rejects missing/`postgres:postgres@`/default/loopback**; real env/Compose/protected `.env`; not tracked; not printed; `secrets.token_urlsafe(48)`; rotation; `OTLP_ENDPOINT` is read by Settings for optional OpenTelemetry export. `REFRESH_TOKEN_EXPIRE_DAYS`.
 
 ### HTTPS + reverse proxy — COMPLETE (example; external required; not deployed)
 `docs/REVERSE_PROXY.md`,`ops/reverse-proxy/*.example`. HTTPS; redir; `X-Forwarded-Proto`; `TRUSTED_PROXY_IPS`; headers; limits; timeouts; restricted `/api/v1/health*`; no `/metrics`; HSTS https+prod.
@@ -788,9 +788,9 @@ Last updated: 2026-11-29
 This file's Phase 1–3G.1 implementation narrative is historical and preserved.
 For Phases 4–13 and all closure work, use the dated authoritative crosswalk in
 [`agents.md`](agents.md), the Phase 4–13 reports under `docs/`, and append-only
-[`docs/closure/evidence.md`](docs/closure/evidence.md). R0–R3 have pushed commits
-and recorded verification; R4 is in progress. G9 is **NOT VERIFIED**: the canonical
-plan and reviewed governance reports contain no definition or acceptance criteria.
+[`docs/closure/evidence.md`](docs/closure/evidence.md). R0–R4 have pushed commits
+and recorded verification. G9 is **CLOSED** against the original Phase 0 audit definition in
+`docs/BASELINE_AUDIT.md`; see the R4-close evidence.
 G16–G21 have code/test closure evidence in the transcript inventory and closure
 log; the G18 audit horizon and G19 operator log controls remain owner-owned.
 Phase 13's release decision remains **NO-GO** until E1–E4 and project-owner

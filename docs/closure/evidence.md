@@ -1348,3 +1348,164 @@ commits `570b9b3` and `2dfd5a7` are pushed and CI is green. G9 remains **NOT
 VERIFIED** pending an authoritative definition and acceptance criterion. E1–E4,
 G18 audit horizon, G19 operator log policy and owner deployment authorization
 remain open. No test skip ceiling changed (`MAX_TEST_SKIPS=11`).
+
+## R4-close — G9 against the original Phase 0 audit (2026-12-03)
+
+The original audit definition is `docs/BASELINE_AUDIT.md` (commit `58eed92`),
+not an inferred definition from the later closure plan. Its findings were:
+
+```text
+$ rg -n "Licensing|SECURITY.md / THREAT_MODEL|Required by Phase 9" docs/BASELINE_AUDIT.md
+18:| Licensing | No LICENSE file | License model not pinned — **limitation, must resolve before release (Phase 14)** |
+19:| SECURITY.md / THREAT_MODEL | Absent | Required by Phase 9 |
+```
+
+G9 is **CLOSED** against those original findings. Root `LICENSE` was added in
+`b28eeb1` (`docs(readme): add the project README and MIT licence`); root
+`SECURITY.md` and `THREAT_MODEL.md` and the authoritative status crosswalk were
+added in `2dfd5a7` (`docs(security): reconcile current governance and controls`).
+This R4-close change corrects the stale roadmap markers and both false
+`OTLP_ENDPOINT` comments in `agents.md`, `BUILD_LEDGER.md`, and
+`IMPLEMENTATION_STATUS.md`. The earlier `G9 NOT VERIFIED` note above is
+historical and superseded by this dated addendum and the current crosswalks.
+
+Verification output:
+
+```text
+$ git log -1 --format='%h %s' -- LICENSE
+b28eeb1 docs(readme): add the project README and MIT licence
+$ git log -1 --format='%h %s' -- SECURITY.md
+2dfd5a7 docs(security): reconcile current governance and controls
+$ git log -1 --format='%h %s' -- THREAT_MODEL.md
+2dfd5a7 docs(security): reconcile current governance and controls
+$ rg -n "OTLP_ENDPOINT" backend/app/core/config.py BUILD_LEDGER.md IMPLEMENTATION_STATUS.md
+IMPLEMENTATION_STATUS.md:673:... `OTLP_ENDPOINT` is read by Settings for optional OpenTelemetry export. ...
+backend/app/core/config.py:283:    OTLP_ENDPOINT: str = Field(
+BUILD_LEDGER.md:801:... `OTLP_ENDPOINT` is read by `Settings`; Phase 3F added tracing ...
+$ rg -n -i "OTLP_ENDPOINT.{0,50}(NOT APPLICABLE|not read|unread)|(?:NOT APPLICABLE|not read).{0,50}OTLP_ENDPOINT" --glob '*.md' .
+no obsolete OTLP_ENDPOINT claim
+$ rg -n -i '^\s*-\s+\*\*Status:\*\*\s+Pending\b' agents.md BUILD_LEDGER.md IMPLEMENTATION_STATUS.md THREAT_MODEL.md docs/closure/transcript_inventory.md
+no active Status: Pending markers
+```
+
+The historical `Pending` strings in the Phase 4–9 roadmap were replaced with
+explicit superseded notes. Remaining `PENDING` terms refer to outbox state or
+owner-owned E1 sign-off, not shipped-phase status. The status crosswalk is in
+`agents.md`, `BUILD_LEDGER.md`, and `IMPLEMENTATION_STATUS.md`.
+
+### R3 proof excerpts re-verified for the R4-close review
+
+The following output is quoted from the R3 Docker/real-PostgreSQL evidence
+above. No assertion about R3 relies on syntax checks.
+
+G10 failing-first on the pre-fix worktree:
+
+```text
+$ pytest tests/test_g10_failing_first.py::test_duplicate_resume_inline_vs_dispatcher -q --tb=short
+tests/test_g10_failing_first.py F
+E   AssertionError: Expected exactly 1 completion, got 2: [('inline', 'completed'), ('dispatcher', 'completed')]
+======================= 1 failed, 12 warnings in 11.26s =======================
+```
+
+G10 fixed run, concurrent workers, lease reclaim, and repeat count:
+
+```text
+$ pytest tests/test_g10_duplicate_resume.py -q
+======================== 6 passed, 24 warnings in 5.86s ========================
+concurrency runs passed: 20/20
+============================== 1 passed in 12.79s ==============================
+```
+
+The module includes `test_lease_expiry_reclaim_processes_exactly_once`; its
+explicit N-row test asserts one completion per row and one unique
+`approval.executed` audit entry per row. Tool-level idempotency remains covered
+by `tests/agents/test_security_matrix.py::test_duplicate_approved_execution_is_idempotent`.
+
+G20 outbox tenant context, removed and restored:
+
+```text
+$ pytest tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows -q --tb=short
+ tests/test_retention.py F
+FAILED tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows
+E   AssertionError: tenant A's old terminal dispatch must be purged; A sees {UUID('9f9524e0-ad20-4177-9ed2-75b2c967e773')}
+============================== 1 failed in 6.57s ==============================
+$ pytest tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows -q
+tests/test_retention.py .                                                [100%]
+============================== 1 passed in 6.95s ==============================
+```
+
+G17 has no message payload to redact: `ResumeDispatch` stores identifiers,
+status, timestamps, and scheduling/lease state, with no payload/message/content/
+transcript/tool-argument column. The structural assertion is
+`test_resume_dispatch_has_no_content_payload_columns`; completion cannot leave
+message text in a column that does not exist. Terminal retention and tenant
+isolation are covered by `tests/test_outbox_retention.py`; G16 protection
+covers both PENDING and CLAIMED outbox states. The focused Docker/PG16 test run
+was:
+
+```text
+$ pytest tests/test_retention.py::test_chat_open_approval_and_pending_outbox_protect_conversation tests/test_outbox_retention.py tests/test_tenant_secret_guard.py::TestMigrationGuard::test_hatch_is_rejected_in_production -q
+collected 11 items
+tests/test_retention.py ..
+tests/test_outbox_retention.py ........
+tests/test_tenant_secret_guard.py .
+============================== 11 passed in 8.48s ==============================
+```
+
+Migration `61e1c21fed6f` was rerun on a newly created PG16 database with only
+production roles. The G15 migration received a randomly generated ephemeral
+test HMAC value in process environment; its value was not printed or stored.
+
+```text
+$ CREATE DATABASE r4_migration_recheck2_20261203
+CREATE DATABASE
+$ alembic upgrade head
+INFO  [alembic.runtime.migration.run_migrations] Running upgrade c7d8e9f0a1b2 -> 61e1c21fed6f, Add outbox_dispatches_deleted to retention_runs and retention_run_tenants.
+$ alembic heads
+61e1c21fed6f (head)
+$ alembic downgrade c7d8e9f0a1b2
+INFO  [alembic.runtime.migration.run_migrations] Running downgrade 61e1c21fed6f -> c7d8e9f0a1b2, Add outbox_dispatches_deleted to retention_runs and retention_run_tenants.
+$ alembic upgrade head
+INFO  [alembic.runtime.migration.run_migrations] Running upgrade c7d8e9f0a1b2 -> 61e1c21fed6f, Add outbox_dispatches_deleted to retention_runs and retention_run_tenants.
+$ alembic heads
+61e1c21fed6f (head)
+SELECT rolname, rolcanlogin, rolbypassrls FROM pg_roles WHERE rolname='helix_runtime';
+    rolname    | rolcanlogin | rolbypassrls
+---------------+-------------+--------------
+ helix_runtime | f           | f
+(1 row)
+SELECT rolname FROM pg_roles WHERE rolname='helix_runtime_test';
+ rolname
+---------
+(0 rows)
+```
+
+The revision chains after `c7d8e9f0a1b2` and adds NOT NULL integer
+`outbox_dispatches_deleted DEFAULT 0` to `retention_runs` and
+`retention_run_tenants`; no data backfill is needed.
+
+### Runbook inventory (read-only)
+
+`docs/E3_INFRASTRUCTURE_RUNBOOK.md` is an untracked, pre-existing E3
+infrastructure checklist covering production provisioning, secrets, TLS,
+monitoring, database migration, health checks, and rollback. It contains no
+author attribution and has no Git history, so its author is **unknown**. It
+overlaps the E3 runbook requested by R6, but does not cover E1, E2, E4, the
+restore-rehearsal script, deployment change-record template, or GitHub hardening
+checklist. It remains untouched and is not included in the R4 commit.
+
+### R4-close acceptance
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| G9 original definition | `rg -n "Licensing|SECURITY.md / THREAT_MODEL|Required by Phase 9" docs/BASELINE_AUDIT.md` | Baseline audit lines 18–19 identify all three missing root documents | PASS |
+| G9 deliverables and commit attribution | `git log -1 -- <path>` for LICENSE, SECURITY.md, THREAT_MODEL.md | `b28eeb1` for LICENSE; `2dfd5a7` for SECURITY.md and THREAT_MODEL.md | PASS |
+| Stale OTLP claims | `rg -n -i ... --glob '*.md' .` | No obsolete OTLP_ENDPOINT claim | PASS |
+| Shipped-phase status | `rg -n -i '^\s*-\s+\*\*Status:\*\*\s+Pending\b' ...` | No active `Status: Pending` markers | PASS |
+| R3 G10/G20/G17/migration proofs | R3 output excerpts above | Failing-first duplicate; fixed suite 6 passed; concurrency 20/20; G20 fail/pass; no content columns; fresh migration cycle has one head | PASS |
+| Untracked E3 runbook attribution and scope | `rg -ni "author|written by|prepared by|copyright" docs/E3_INFRASTRUCTURE_RUNBOOK.md`; `git ls-files --error-unmatch ...` | No author metadata; file is untracked | PASS |
+
+**NOT VERIFIED:** E1 locality remains subject to the live VoiceStudio capture
+in R5; E1 owner sign-off, E2 review, E3 production infrastructure, E4 restore,
+G18 retention horizon, G19 log policy, and deployment authorization remain
+owner-owned/open.

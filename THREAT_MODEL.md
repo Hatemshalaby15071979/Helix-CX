@@ -102,8 +102,9 @@ gate runbooks.
   open. Voice locality is NOT VERIFIED until the owner disables cloud/analytics
   and requests a rerun.
 - The audit retention horizon is NOT SET; records are kept indefinitely.
-- G9 has no definition in the canonical closure plan or the searched audit
-  reports, so its scope and closure are NOT VERIFIED.
+- G9 is closed against the original audit findings: stale phase-status docs,
+  incorrect OTLP_ENDPOINT documentation, and missing root SECURITY.md,
+  THREAT_MODEL.md and LICENSE. See the R4-close evidence and linked commits.
 
 The current release decision remains **NO-GO** until required external gates and
 the approval register are completed by their owners.

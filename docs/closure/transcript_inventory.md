@@ -87,4 +87,4 @@ retention-data location was found in the inspected models and purge code.
 - Retention writes run records and count-only audit rows (no transcript).
 - Audit `details` are content-redacted at the writer (G18); audit is never purged; the horizon is an owner decision.
 - No transcript text is logged.
-- **G16–G18 code controls are implemented; G17 is closed (R3); G20/G21 are fixed (R3). G18 horizon and G19 are owner-owned; G9 remains NOT VERIFIED because its definition is absent from the canonical plan and reviewed governance reports.**
+- **G16–G18 code controls are implemented; G17 is closed (R3); G20/G21 are fixed (R3). G18 horizon and G19 are owner-owned; G9 is closed against the original audit definition in `docs/BASELINE_AUDIT.md`; see the R4-close evidence.**

@@ -27,17 +27,17 @@
 ### P1.01 - Python Project Scaffold
 - **Description:** Create backend/ directory with pyproject.toml
 - **Files:** backend/pyproject.toml, backend/app/__init__.py
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P1.02 - Database Schema & Migrations
 - **Description:** PostgreSQL schema with pgvector extension
 - **Tables:** tenants, organizations, users, roles, customers, conversations, messages, cases, documents, document_chunks, embeddings, approvals, tool_invocations, audit_events
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P1.03 - Authentication System
 - **Description:** JWT-based auth with RBAC
 - **Roles:** superadmin, admin, manager, supervisor, agent, kbase, auditor, viewer
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -45,15 +45,15 @@
 
 ### P2.01 - Document Ingestion
 - **Description:** PDF/JSON/CSV parsing for Arabic documents
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P2.02 - Vector Retrieval
 - **Description:** pgvector semantic search with Arabic normalization
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P2.03 - Evaluation Dataset
 - **Description:** Arabic/English synthetic test dataset
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -61,11 +61,11 @@
 
 ### P3.01 - Local CRM Implementation
 - **Description:** PostgreSQL-backed CRM demonstrating the interface
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P3.02 - CRM Adapters
 - **Description:** Adapter architecture for Salesforce/Zendesk
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -73,15 +73,15 @@
 
 ### P4.01 - LangGraph Orchestration
 - **Description:** Controlled AI agent orchestration
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P4.02 - Tool Contracts
 - **Description:** Typed tool interfaces with permissions
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P4.03 - Approval Engine
 - **Description:** Human approval workflow
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -89,7 +89,7 @@
 
 ### P5.01 - Voice Adapter
 - **Description:** Simulated voice integration with Twilio/Asterisk adapters
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -97,15 +97,15 @@
 
 ### P6.01 - Agent Workspace UI
 - **Description:** Dashboard, customer view, conversation, agent controls
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P6.02 - Admin UI
 - **Description:** User management, document upload, evaluation results
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P6.03 - Arabic RTL Support
 - **Description:** Full RTL/LTR switching capability
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -113,15 +113,15 @@
 
 ### P7.01 - Backend Tests
 - **Description:** Unit, integration, auth/isolation tests
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P7.02 - E2E Tests
 - **Description:** Playwright tests for core workflows
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P7.03 - Arabic Evaluation
 - **Description:** Benchmark retrieval on Arabic/English datasets
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -129,15 +129,15 @@
 
 ### P8.01 - System Architecture
 - **Description:** SYSTEM_ARCHITECTURE.md with diagrams
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P8.02 - API Documentation
 - **Description:** OpenAPI spec and usage guides
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P8.03 - Deployment Guides
 - **Description:** Docker, Kubernetes, local deployment
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -145,15 +145,15 @@
 
 ### P9.01 - Docker Images
 - **Description:** Backend, frontend, worker containers
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P9.02 - Helm Chart
 - **Description:** Kubernetes deployment chart
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ### P9.03 - GitHub Release
 - **Description:** v0.1.0 with artifacts and reports
-- **Status:** Pending
+- **Original roadmap note (superseded):** See the dated authoritative crosswalk below for current phase status.
 
 ---
 
@@ -353,7 +353,7 @@
   gate closed.
 
 
-## Authoritative status as of 2026-12-03 (supersedes pending Phase 4–9 labels above)
+## Authoritative status as of 2026-12-03 (supersedes the initial Phase 4–9 roadmap labels above)
 
 The historical phase entries above are preserved. Current implementation and release status are indexed here; dated acceptance evidence lives in `docs/closure/evidence.md`.
 
@@ -367,8 +367,8 @@ The historical phase entries above are preserved. Current implementation and rel
 | Phases 10–12 | Historical qualification and handoff evidence; not current test counts | `docs/PHASE_10_RELEASE_QUALIFICATION_REPORT.md`, `docs/PHASE_11_CONTROLLED_RELEASE_HANDOFF.md`, `docs/PHASE_12_EXTERNAL_ACCEPTANCE_REPORT.md`. Later closure evidence supersedes their older heads/counts. |
 | Phase 13 | **NO-GO** for production | `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`; E1–E4 and owner authorization remain open. |
 | Closure R0–R3 | Complete with pushed commits and CI evidence | R1 G7, R2 G8, R3 G10/G17; see dated append-only evidence and run IDs there. |
-| Closure R4 | In progress | This status appendix is authoritative when its commit and CI are complete. |
-| G9 | **NOT VERIFIED** | No definition found in `docs/closure/PLAN.md`, `docs/closure/evidence.md`, or Phase 13 governance; scope/acceptance input is required before claiming closure. |
+| Closure R4 | Complete | Commits `570b9b3`, `2dfd5a7`, `0393608`; CI run `47113652962` green on final evidence head. |
+| G9 | **CLOSED** | Original definition in `docs/BASELINE_AUDIT.md`: stale status docs, absent root security/threat/license files. Corrected in R4; see `docs/closure/evidence.md` G9 closure addendum. |
 | G16–G21 | Code findings closed with tests; owner horizons and production deployment remain separate | `docs/closure/transcript_inventory.md`; R3 evidence in `docs/closure/evidence.md`. G18 audit retention horizon and G19 operator log controls remain owner-owned. |
 
 Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalaby). Release decision remains NO-GO until the owner gates are accepted.

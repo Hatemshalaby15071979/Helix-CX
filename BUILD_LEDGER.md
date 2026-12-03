@@ -798,7 +798,7 @@ No evidence; not invented; PM2 external not auditable here.
 ### Production secret injection
 - no usable defaults; `SECRET_KEY` default `change-this-in-production` rejected; **`DATABASE_URL` production rejects missing/`postgres:postgres@`/default/loopback**; `_production_guardrails` (SECRET_KEY,THROTTLE,CORS `*`,DEBUG,Redis localhost,`fail_open`)+`_DEFAULT`; min32; `ENVIRONMENT=production` not silently dev.
 - mechanisms: real env / Compose `${VAR}`+`--env-file`+process-manager / protected `.env` in backend CWD; not tracked; not printed. **secure generation `secrets.token_urlsafe(48)`; rotation.** `docs/CREDENTIAL_HYGIENE.md`,`docs/DEPLOYMENT.md`,`docs/OPERATIONAL_READINESS.md`. **not claiming operational production injection.**
-- **`OTLP_ENDPOINT` NOT APPLICABLE** no telemetry (Phase 3F); inspected actual `Settings` (33→+1 `MAX_REQUEST_BYTES`, real names; not assuming list).
+- **Historical Phase 3E.1 note superseded:** `OTLP_ENDPOINT` is read by `Settings`; Phase 3F added tracing and validated export against a local fake OTLP collector. No external collector is claimed.
 
 ### HTTPS & reverse proxy
 - **external reverse proxy REQUIRED; not deployed.** `docs/REVERSE_PROXY.md` + `ops/reverse-proxy/nginx.conf.example`+`Caddyfile.example` **example not deployed; no invented domain**. HTTPS; HTTP→HTTPS; `X-Forwarded-Proto=https`; `TRUSTED_PROXY_IPS`; headers; `client_max_body_size`+app limits; timeouts; `/api/v1/health*` sanitized + restricted; **no `/metrics`.** app binds `127.0.0.1`. HSTS https+prod. Liveness/readiness intact.
@@ -975,9 +975,9 @@ Last updated: 2026-11-29
 ## Current status crosswalk — 2026-12-03 (supersedes historical header for status)
 
 Entries 000–016 remain an immutable historical build record through Phase 3G.1.
-The pending status text in the older `agents.md` Phase 4–9 outline is superseded
+The initial status markers in the older `agents.md` Phase 4–9 outline are superseded
 by the authoritative crosswalk in [`agents.md`](agents.md). Current closure status
 and pasted verification are in [`docs/closure/evidence.md`](docs/closure/evidence.md);
 Phase 13 remains **NO-GO** with E1–E4 and owner authorization open. G9 is
-**NOT VERIFIED** because no definition was found in the canonical plan or governance
-reports. R0–R3 are recorded as completed with pushed CI evidence; R4 is in progress.
+**CLOSED** against `docs/BASELINE_AUDIT.md` and its original missing/stale-document
+findings; see the R4-close evidence. R0–R4 are recorded as completed with pushed CI evidence.
