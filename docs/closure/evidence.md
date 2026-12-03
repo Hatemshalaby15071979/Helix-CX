@@ -982,3 +982,219 @@ OS processes (tests race coroutines/sessions on one event loop and real
 PostgreSQL row locks; separate-process contention was not exercised);
 behavior under a connection pooler (PgBouncer) in transaction mode; real
 provider latency effects on lease expiry timing.
+
+### R3 verification rerun — evidence pasted from this session (2026-12-03)
+
+The initial state commands were run at repository root:
+
+```text
+$ git status --short
+?? docs/E3_INFRASTRUCTURE_RUNBOOK.md
+$ git log --oneline origin/main..HEAD
+(no output)
+$ git rev-parse HEAD origin/main
+f1f8a9af3f10b81d28f2f62146b188fca4e3a152
+f1f8a9af3f10b81d28f2f62146b188fca4e3a152
+```
+
+The initial `alembic heads` at repository root had no output because the
+Alembic project is under `backend/`. Running it there returned
+`61e1c21fed6f (head)`. The R3 implementation commits are already ancestors of
+`origin/main`: `2194b93` (G10 atomic claim), `528baf4` (G17 retention), and
+`ce36337` (RLS test fixtures). At this rerun, the G16/G17 assertion updates
+and this evidence are local changes; `docs/E3_INFRASTRUCTURE_RUNBOOK.md` stays
+untracked and outside R3.
+
+#### Docker test environment
+
+Started Docker `pgvector/pgvector:pg16` on port 5432, a fresh PG16 cluster on
+port 5433 for the production-roles-only migration check, and `redis:7-alpine`
+on port 6379. `pg_isready` returned `accepting connections`; `redis-cli ping`
+returned `PONG`. Built an isolated frozen dependency environment using
+`UV_CACHE_DIR=/tmp/r3-uv-cache UV_PROJECT_ENVIRONMENT=/tmp/r3-backend-venv
+UV_PYTHON=python3.11 uv sync --frozen --extra dev`; it reported CPython
+3.11.16. Tests used the suite's `TEST_DATABASE_URL`, `TEST_POSTGRES_DATABASE_URL`,
+`TEST_PARALLEL_DATABASE_URL`, `TEST_HMAC_DATABASE_URL`,
+`TEST_HMAC_RUNTIME_URL`, `DATABASE_URL`, and `REDIS_URL_TEST` settings, with a
+new migrated database for the final full run.
+
+#### G20 tenant-context fail/pass
+
+Removed only `await set_tenant_context(session, str(tenant_id))` from the
+outbox purge loop, then ran the RLS test on Python 3.11.16 against Docker PG16:
+
+```text
+$ pytest tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows -q --tb=short
+tests/test_retention.py F
+FAILED tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows
+E   AssertionError: tenant A's old terminal dispatch must be purged; A sees {UUID('9f9524e0-ad20-4177-9ed2-75b2c967e773')}
+============================== 1 failed in 6.57s ==============================
+```
+
+Restored that single line and reran the same test and database:
+
+```text
+$ pytest tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows -q
+tests/test_retention.py .                                                [100%]
+============================== 1 passed in 6.95s ==============================
+```
+
+This reproduces G20: the purge without tenant context leaves tenant A's old
+terminal row untouched under the non-bypass test role. G20 was already
+numbered in the ledger and remains fixed in the committed implementation.
+
+#### G10 failing-first and acceptance
+
+Created a detached worktree at pre-fix commit `7a9b27a`. In a temporary
+compatibility test, the inline path processed the same PENDING row without a
+claim while the dispatcher claimed and processed it. The pre-fix run produced:
+
+```text
+$ pytest tests/test_g10_failing_first.py::test_duplicate_resume_inline_vs_dispatcher -q --tb=short
+tests/test_g10_failing_first.py F
+E   AssertionError: Expected exactly 1 completion, got 2: [('inline', 'completed'), ('dispatcher', 'completed')]
+======================= 1 failed, 12 warnings in 11.26s =======================
+```
+
+On the fixed code, the real-PostgreSQL G10 test module reported:
+
+```text
+$ pytest tests/test_g10_duplicate_resume.py -q
+======================== 6 passed, 24 warnings in 5.86s ========================
+```
+
+The N-row concurrency test runs inline plus two dispatcher workers and asserts
+one processing per row, N completed interactions, and N unique
+`approval.executed` audit entries. Repeated that test in independent pytest
+processes:
+
+```text
+concurrency runs passed: 20/20
+============================== 1 passed in 12.79s ==============================
+```
+
+The module includes `test_lease_expiry_reclaim_processes_exactly_once`; the
+suite exercises the same tool execution path and verifies one completed
+interaction/audit effect after a crashed lease is reclaimed. Tool-level
+idempotency remains in the approval/tool path (`tests/agents/test_security_matrix.py::test_duplicate_approved_execution_is_idempotent` and the G10 lease-reclaim test).
+
+#### G17, G16 interaction, and transcript inventory
+
+`ResumeDispatch` has no payload, message, content, transcript, or tool-argument
+column. Added `test_resume_dispatch_has_no_content_payload_columns` to assert
+that structure. G17 redaction on completion is therefore not applicable: the
+row has no message text to redact. Terminal old rows are purged; recent
+terminal rows are retained; PENDING, CLAIMED, PROCESSING, and RETRY rows are
+not purged. The existing retention suite covers tenant isolation and batch
+processing. Extended the G16 conversation-protection test to exercise both
+PENDING and CLAIMED rows and updated `docs/closure/transcript_inventory.md`.
+
+```text
+$ pytest tests/test_retention.py::test_chat_open_approval_and_pending_outbox_protect_conversation tests/test_outbox_retention.py tests/test_tenant_secret_guard.py::TestMigrationGuard::test_hatch_is_rejected_in_production -q
+collected 11 items
+tests/test_retention.py ..
+tests/test_outbox_retention.py ........
+tests/test_tenant_secret_guard.py .
+============================== 11 passed in 8.48s ==============================
+```
+
+#### Migration `61e1c21fed6f`
+
+`alembic heads` in `backend/` returned exactly `61e1c21fed6f (head)`. The
+fresh PG16 migration cluster initially had only the `postgres` login; upgrading
+through the chain created `helix_runtime` as NOLOGIN/NOBYPASSRLS and did not
+create `helix_runtime_test`:
+
+```text
+rolname       | rolcanlogin | rolbypassrls
+--------------+-------------+-------------
+helix_runtime | f           | f
+(1 row)
+```
+
+`61e1c21fed6f` revises `c7d8e9f0a1b2` and adds NOT NULL integer
+`outbox_dispatches_deleted DEFAULT 0` columns to `retention_runs` and
+`retention_run_tenants`. This needs no data backfill: existing rows receive
+the constant zero default. On the production-roles-only PG16 database:
+
+```text
+$ alembic downgrade c7d8e9f0a1b2
+Running downgrade 61e1c21fed6f -> c7d8e9f0a1b2
+$ alembic upgrade head
+Running upgrade c7d8e9f0a1b2 -> 61e1c21fed6f
+$ alembic heads
+61e1c21fed6f (head)
+```
+
+#### Rule 8 workaround guard
+
+The targeted production guard test passed as part of the 11-test focused run.
+Direct production construction with the test hatch rejected it:
+
+```text
+$ ENVIRONMENT=production HELIX_ALLOW_DEV_TENANT_SECRET=1 python -c 'from app.core.config import Settings; Settings()'
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+  Value error, HELIX_ALLOW_DEV_TENANT_SECRET=1 is rejected when ENVIRONMENT=production
+```
+
+`rg` over compose files, Dockerfiles, `.env*`, and templates returned no
+matches. The locally built image reported
+`HELIX_ALLOW_DEV_TENANT_SECRET absent from image Env`; running it as its
+configured non-root user printed `app.main import OK (non-root image user)`.
+
+#### Final local clean-room suite and lint
+
+On the final tree, after adding the G16/G17 assertions, ran the entire suite
+against fresh database `r3_final` on PG16 + pgvector and real Redis, Python
+3.11.16, `CI=true`, `MAX_TEST_SKIPS=11`:
+
+```text
+========== 1063 passed, 11 skipped, 488 warnings in 337.42s (0:05:37) ==========
+SKIPPED [1] tests/test_embeddings.py:139: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:145: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:156: Ollama provider not running
+SKIPPED [1] tests/test_phase10_provider.py:50: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase10_provider.py:64: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase9_real_provider.py:62: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:72: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:82: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:113: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:125: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:135: no usable real provider in environment
+```
+The skip count stayed at the configured maximum of 11.
+
+```text
+$ ruff check app/ tests/
+All checks passed!
+$ ruff format --check app/ tests/
+187 files already formatted
+```
+
+#### R3 acceptance table (local evidence; post-push CI pending)
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Outbox RLS context is required | Remove only the context line; targeted RLS test | `1 failed`; tenant A's expired row remained | PASS (finding reproduced) |
+| Outbox RLS context restored | Same targeted RLS test | `1 passed in 6.95s` | PASS |
+| G10 pre-fix duplicate | Pre-fix `7a9b27a` harness | `got 2 completions: [('inline', 'completed'), ('dispatcher', 'completed')]` | PASS (finding reproduced) |
+| G10 fixed concurrency and reclaim | `pytest tests/test_g10_duplicate_resume.py -q` | `6 passed`; lease reclaim and unique audit assertions included | PASS |
+| G10 concurrency repeat | 20 separate runs of N-row test | `concurrency runs passed: 20/20` | PASS |
+| G17 old/recent/non-terminal retention and tenant isolation | `pytest tests/test_outbox_retention.py` | 8 tests passed in final focused run; includes old terminal purge, recent keep, non-terminal keep, tenant isolation, batch | PASS |
+| G17 completion leaves no message payload | Schema assertion in outbox tests | No payload/message/content/transcript/tool-argument columns | PASS (redaction N/A; there is no content payload) |
+| G16 protects PENDING and CLAIMED conversations | Parametrized interaction test | Both cases passed | PASS |
+| Migration fresh production-role upgrade and cycle | `alembic upgrade head`, downgrade to previous head, upgrade, `alembic heads` | Previous head `c7d8e9f0a1b2`; final single head `61e1c21fed6f`; no test role provisioned | PASS |
+| Rule 8 production guard and deployment surfaces | Guard test, production Settings construction, `rg`, image inspect | guard rejects; no compose/template match; no image Env entry | PASS |
+| Full fresh-DB suite / skip ceiling | `pytest -q -rs`, `CI=true`, `MAX_TEST_SKIPS=11` | `1063 passed, 11 skipped`, 0 failures/errors | PASS |
+| Ruff | `ruff check`; `ruff format --check` | all checks passed; 187 files formatted | PASS |
+
+**R3 status at append time:** original implementation commits are pushed;
+this session's added assertions and evidence are uncommitted pending the
+small commits and push required by Rule 13. CI for those commits is pending.
+No R3 code change was made to the implementation; the only uncommitted code
+changes are the G16/G17 proof tests. No new numbered gap was found. G20 and
+G21 remain fixed and recorded above.
+
+**NOT VERIFIED:** separate-OS-process dispatcher contention, PgBouncer
+transaction-pooling behavior, and production-provider latency effects on
+lease expiry. Locality/production operation remains owner-verification work.
