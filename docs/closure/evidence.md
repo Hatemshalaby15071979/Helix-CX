@@ -1537,3 +1537,36 @@ Output: all 20 requests failed with `ConnectError`; report says `n_phrases=20`, 
 **Locality:** NOT VERIFIED. The requested live capture during active synthesis could not be performed without a running provider. No claim is made about egress or VoiceStudio's current local settings in this run. `VOICE_DATA_REGION` remains unclaimed. The owner's statement that cloud/analytics was disabled does not substitute for a clean capture and provider documentation/settings confirmation. Dialect work skipped as none was requested.
 
 **R5 formatting/lint:** `ruff check` on touched Python files: `All checks passed!`; `ruff format --check` on the six touched Python files: `6 files already formatted`. R5 changes await commit/push/CI evidence below.
+
+### R6 external-gate preparation (2026-12-03)
+
+R6 runbook, restore helper, deployment change-record template, and manual GitHub hardening checklist are prepared. These are preparation artifacts only; no external gate, owner decision, approval register, or repository setting is marked complete. The pre-existing untracked `docs/E3_INFRASTRUCTURE_RUNBOOK.md` was not edited or staged; it has no author attribution or tracked Git history, describes E3 infrastructure setup, and overlaps only the E3 portion of the new R6 runbooks (not E1/E2/E4 or the restore helper/change record/GitHub checklist). It contains an obsolete migration-head reference and must be reviewed separately by its author/owner.
+
+**Argon2 re-benchmark** (Python 3.11.16, argon2-cffi 23.1.0, 20 hash and 20 verify samples, synthetic benchmark-only password; configured `m=19456 KiB,t=2,p=1`):
+
+```text
+hash median=20.3ms min=19.4ms max=24.7ms
+verify mean=20.1ms median=20.0ms min=19.2ms max=21.8ms
+```
+
+Compared with the earlier R2 record (12 samples: hash median 19.0 ms, verify mean 19.0 ms), this run is similar on this machine. These measurements are not a production-hardware benchmark and do not change configured parameters.
+
+**R6 preparation checks:**
+
+```text
+ruff check [7 touched Python files] -> All checks passed!
+ruff format --check [7 touched Python files] -> 7 files already formatted
+python -m py_compile [cer_measurement.py live_acceptance.py] -> exit 0
+bash -n scripts/restore_rehearsal.sh -> exit 0
+scripts/restore_rehearsal.sh (without explicit isolated-target marker/service) -> usage text; exit 2
+```
+
+No production restore or infrastructure provisioning was run. E1 live provider and outbound capture remain NOT VERIFIED; E2 human screen-reader review NOT VERIFIED; E3 production infrastructure NOT VERIFIED; E4 production-equivalent restore NOT VERIFIED; G18 audit-retention owner decision NOT PROVIDED; G19 log policy awaits operator configuration/evidence; G15 production rotation prerequisites remain owner/operator execution; repository hardening checklist awaits manual owner action; owner deployment authorization remains open. CI status is reported against the pushed R6 commit below.
+
+#### R5 pushed CI result
+
+Commit `4dd9ae4fa53c293c5bf378242c827462ab57fc0f` was pushed to `origin/main`. GitHub Actions CI run `47138968537` for that exact SHA completed with conclusion `success`: `Lock, lint, migrate, test, build, audit` succeeded (including full pytest, Ruff, fresh migration/single-head check, Docker build, SBOM and dependency audit); `Stub-provider production boot` succeeded. URL: https://github.com/Hatemshalaby15071979/Helix-CX/actions/runs/47138968537
+
+#### R6 Compose template rendering check
+
+The first placeholder-only `docker compose -f docker-compose.prod.yml config --quiet` attempt failed because the runbook command omitted required Compose interpolation variables (`POSTGRES_USER`, then app/runtime settings). The runbook command was updated to include placeholders for every required variable. Re-run with `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `TENANT_CONTEXT_HMAC_SECRET`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `REDIS_PASSWORD`, `THROTTLE_ACCOUNT_KEY_SECRET`, `METRICS_AUTH_TOKEN`, `BACKEND_CORS_ORIGINS`, and `ENVIRONMENT=production` returned exit `0` with no output. This validates Compose rendering only; it does not provision or start production infrastructure.

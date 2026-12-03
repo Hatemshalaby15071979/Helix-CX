@@ -35,6 +35,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import sys
 import time
 import uuid
@@ -78,14 +79,12 @@ async def main() -> int:
     parser.add_argument(
         "--tts-format", default="wav", choices=["wav", "mp3", "opus", "aac", "flac"]
     )
-    parser.add_argument("--api-key", default="")
     parser.add_argument(
         "--report",
-        default=str(
-            Path(__file__).resolve().parent / "artifacts" / "live_acceptance.json"
-        ),
+        default=str(Path(__file__).resolve().parent / "artifacts" / "live_acceptance.json"),
     )
     args = parser.parse_args()
+    api_key = os.environ.get("VOICE_PROVIDER_API_KEY", "").strip()
 
     # ------------------------------------------------------------------
     # Make sure the backend is importable.
@@ -97,10 +96,12 @@ async def main() -> int:
     # The import order below is intentional: third-party first, then app
     # modules, which are importable only after the ``sys.path`` insert.
     import httpx
+
     from app.core import config as app_config
     from app.voice.providers import AudioFrame, OpenAISTTProvider, OpenAITTSProvider
 
     base = args.base_url.rstrip("/")
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     report_path = Path(args.report)
     report_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -132,7 +133,7 @@ async def main() -> int:
     # selected in this repository (see [tool.ruff.lint] in
     # ``backend/pyproject.toml``).
     try:
-        health = httpx.get(f"{base}/models", timeout=15.0)  # noqa: ASYNC210
+        health = httpx.get(f"{base}/models", headers=headers, timeout=15.0)  # noqa: ASYNC210
     except Exception as exc:  # noqa: BLE001
         gate("provider_health", False, error=f"{type(exc).__name__}: {exc}")
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))
@@ -143,10 +144,10 @@ async def main() -> int:
         return 1
 
     try:
-        voices_response = httpx.get(f"{base}/audio/voices", timeout=15.0)  # noqa: ASYNC210
-        voice_ids = [
-            v.get("voice_id") for v in voices_response.json().get("voices", [])
-        ]
+        voices_response = httpx.get(  # noqa: ASYNC210
+            f"{base}/audio/voices", headers=headers, timeout=15.0
+        )
+        voice_ids = [v.get("voice_id") for v in voices_response.json().get("voices", [])]
     except Exception as exc:  # noqa: BLE001
         voice_ids = []
         print(f"[warn] voices endpoint: {type(exc).__name__}", file=sys.stderr)
@@ -173,6 +174,7 @@ async def main() -> int:
                 "voice": args.voice,
                 "response_format": args.tts_format,
             },
+            headers=headers,
             timeout=300.0,
         )
         tts_latency = round(time.perf_counter() - started, 2)
@@ -186,9 +188,7 @@ async def main() -> int:
             )
     except Exception as exc:  # noqa: BLE001
         tts_latency = round(time.perf_counter() - started, 2)
-        print(
-            f"[warn] TTS request failed: {type(exc).__name__}: {exc}", file=sys.stderr
-        )
+        print(f"[warn] TTS request failed: {type(exc).__name__}: {exc}", file=sys.stderr)
 
     tts_info = wav_info(tts_path) if tts_ok and tts_path.exists() else None
     gate("tts_synthesis", tts_ok, latency_seconds=tts_latency, audio=tts_info)
@@ -207,6 +207,7 @@ async def main() -> int:
                 f"{base}/audio/transcriptions",
                 files={"file": ("probe.wav", tts_path.read_bytes(), "audio/wav")},
                 data={"model": args.stt_model, "language": "ar"},
+                headers=headers,
                 timeout=300.0,
             )
             stt_latency = round(time.perf_counter() - started, 2)
@@ -244,7 +245,7 @@ async def main() -> int:
     s.VOICE_STT_MODEL = args.stt_model
     s.VOICE_TTS_MODEL = args.tts_model
     s.VOICE_TTS_VOICE = args.voice
-    s.VOICE_PROVIDER_API_KEY = args.api_key
+    s.VOICE_PROVIDER_API_KEY = api_key
     s.VOICE_TTS_FORMAT = args.tts_format
 
     # 4a — app STT adapter: 1 s of silence; empty result is expected.
@@ -261,9 +262,7 @@ async def main() -> int:
         app_stt_text = event.text if event else ""
         app_stt_ok = True
     except Exception as exc:  # noqa: BLE001
-        app_stt_latency = (
-            round(time.perf_counter() - started, 2) if "started" in dir() else None
-        )
+        app_stt_latency = round(time.perf_counter() - started, 2) if "started" in dir() else None
         app_stt_text = f"error: {type(exc).__name__}"
     gate(
         "app_stt_adapter",
@@ -312,9 +311,7 @@ async def main() -> int:
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))
     print(f"\nreport: {report_path}")
     if tts_info:
-        print(
-            f"audio:  {tts_info['path']} ({tts_info['bytes']} bytes, {tts_info['seconds']}s)"
-        )
+        print(f"audio:  {tts_info['path']} ({tts_info['bytes']} bytes, {tts_info['seconds']}s)")
     return 0 if report["passed"] else 1
 
 
