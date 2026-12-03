@@ -734,3 +734,251 @@ now timing-dependent on this machine. CI on `9c57949` ran the same file as
 Recorded as a local-only flake; production uses asyncpg on one long-lived
 loop and never uses TestClient portals. Local full suite on a reused DB is
 **NOT VERIFIED** for this stage; CI is the clean-room evidence.
+
+---
+
+## R3 — G10 duplicate resume + G17 outbox retention (appended 2026-12-03)
+
+Environment for every proof below: Docker `pgvector/pgvector:pg16`
+(CI digest `484e838076e0`) at `127.0.0.1:5432` with production role
+`helix_runtime` (NOLOGIN, NOBYPASSRLS) and test-only `helix_runtime_test`
+(LOGIN, NOBYPASSRLS); Redis 7 at `127.0.0.1:6379`; backend venv Python
+3.11.16, pytest 9.2.0, locked `ruff 0.17.6`. Throwaway databases are
+created per proof; no production data is touched.
+
+### Step 3 — G20: outbox purge runs without tenant context (FAIL → PASS)
+
+At HEAD `7a9b27a`, `_purge_outbox_tenant` selected terminal rows by status and
+age only, with no `set_tenant_context` and no tenant predicate. Under the
+non-bypass runtime role RLS fails closed, so the purge silently deleted
+nothing. Failing-first test
+`tests/test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows`:
+
+```
+FAILED .../test_retention.py::test_outbox_tenant_a_cannot_delete_tenant_b_rows
+E   AssertionError: tenant A's old terminal dispatch must be purged; A sees {UUID('72ce83b4-...')}
+1 failed in 7.11s
+```
+
+Fix: re-establish `set_tenant_context(session, str(tenant_id))` before each
+batch and add an explicit `ResumeDispatch.tenant_id == tenant_id` predicate.
+After the fix:
+
+```
+tests/test_retention.py ...                                              [100%]
+====================== 3 passed, 23 deselected in 19.80s =======================
+```
+
+(the 3 = voice `test_tenant_a_cannot_delete_tenant_b_rows`,
+`test_chat_tenant_a_cannot_delete_tenant_b_rows`, and
+`test_outbox_tenant_a_cannot_delete_tenant_b_rows`).
+
+### Step 4 — G10 reproduces at HEAD (failing-first)
+
+Fresh checkout of HEAD `7a9b27a` in `/tmp/opencode/g10-head`, real
+`execute_approved_tool` path, inline resume racing the dispatcher:
+**2 resumes executed** for one approval — `['dispatcher', 'inline']`,
+final status `completed`. This is the duplicate-resume defect.
+
+### Step 5 — G10 fix + D3 acceptance (N=6 row)
+
+Fix: `atomic_claim_by_id` performs `UPDATE ... RETURNING` to claim a
+specific dispatch (`status IN ('pending','retry')` → `claimed`) so the inline
+API path and the background dispatcher cannot both execute it;
+`claim_dispatches` treats expired `claimed`/`processing` leases as reclaimable.
+
+Added to `backend/tests/test_g10_duplicate_resume.py`:
+
+- `test_concurrent_inline_and_two_dispatchers_n_rows` — 6 rows, inline +
+  2 dispatchers, real tool execution; each dispatch processed exactly once,
+  all reach `completed`, exactly N completed Interactions, N unique
+  `approval.executed` audit events.
+- `test_lease_expiry_reclaim_processes_exactly_once`.
+
+```
+tests/test_g10_duplicate_resume.py::test_concurrent_inline_and_two_dispatchers_n_rows PASSED
+tests/test_g10_duplicate_resume.py::test_lease_expiry_reclaim_processes_exactly_once PASSED
+2 passed in 7.77s
+
+$ pytest tests/test_g10_duplicate_resume.py -q
+6 passed, 24 warnings in 5.85s
+```
+
+### Step 6 — G17 outbox retention (7/7) + defense-in-depth proof
+
+`resume_dispatches` holds no payload: identifiers (`approval_id`,
+`conversation_id`, `turn_index`, `execution_thread`, `idempotency_key`) plus
+scheduling/lease state. Payload redaction is therefore N/A; terminal rows
+(`COMPLETED`/`FAILED`/`CANCELLED`) older than `OUTBOX_RETENTION_DAYS`
+(default 30, bounded `ge=1, le=MAX_RETENTION_DAYS`) are purged in batches.
+`docs/closure/transcript_inventory.md` corrected accordingly and G17 marked
+CLOSED (R3).
+
+```
+$ pytest tests/test_outbox_retention.py -v     # fresh migrated DB
+test_purge_completed_dispatches PASSED
+test_purge_failed_dispatches PASSED
+test_purge_cancelled_dispatches PASSED
+test_purge_skips_non_terminal PASSED
+test_purge_respects_tenant_isolation PASSED
+test_purge_batch_processing PASSED
+test_run_retention_includes_outbox PASSED
+7 passed in 1.37s
+```
+
+**G21 (defense-in-depth).** `_purge_outbox_tenant` originally relied on RLS
+alone. `pg_maker` connects as superuser (BYPASSRLS), which is the exact
+privileged-connection case. Temporarily removing the explicit
+`ResumeDispatch.tenant_id == tenant_id` predicate made the isolation test
+delete both tenants' rows:
+
+```
+E   assert 2 == 1
+FAILED tests/test_outbox_retention.py::test_purge_respects_tenant_isolation
+1 failed in 8.20s
+```
+
+Restoring the predicate:
+
+```
+tests/test_outbox_retention.py .......                                   [100%]
+7 passed in 5.41s
+```
+
+Final re-run after formatting: `7 passed in 11.98s`.
+
+### Step 7 — Migration `61e1c21fed6f` (single head, linear, reversibility)
+
+`alembic heads` → `61e1c21fed6f (head)`. Chain is linear:
+`… a1b2c3d4e5f6 → b2c3d4e5f6a7 → c7d8e9f0a1b2 → 61e1c21fed6f`. On a fresh
+`mig_demo`, upgrading to the previous head `c7d8e9f0a1b2` yields **no**
+`outbox_dispatches_deleted` column. A pre-existing `retention_runs` row was
+inserted, then `alembic upgrade head`:
+
+```
+--- new columns (table, nullable, default) ---
+retention_run_tenants|outbox_dispatches_deleted|NO|0
+retention_runs|outbox_dispatches_deleted|NO|0
+--- pre-existing row value ---
+11111111-1111-1111-1111-111111111111|0
+```
+
+Downgrade to `c7d8e9f0a1b2`: `0` columns remain, the row survives
+(`1`); re-upgrade returns to `61e1c21fed6f (head)`. Added columns are
+`NOT NULL DEFAULT 0`; there is no backfill and no data loss.
+
+### Step 8 — Rule 8: `HELIX_ALLOW_DEV_TENANT_SECRET` is test-only
+
+Package-wide search shows the variable only in the production guardrail, the
+G15 migration, tests, and docs:
+
+```
+$ grep -rn HELIX_ALLOW_DEV_TENANT_SECRET docker-compose*.yml Dockerfile* .env*
+NONE
+$ grep -rn HELIX_ALLOW_DEV_TENANT_SECRET ../frontend ../templates ../deploy
+NONE (paths absent or no match)
+$ grep -rn HELIX_ALLOW_DEV_TENANT_SECRET app alembic --include=*.py
+app/core/config.py:450   (guardrail)
+app/core/config.py:452   (guardrail message)
+alembic/versions/b2c3d4e5f6a7_g15_tenant_secret_guard.py:11,32
+```
+
+Production rejects it outright:
+
+```
+$ ENVIRONMENT=production HELIX_ALLOW_DEV_TENANT_SECRET=1 … python -c "from app.core.config import Settings; Settings()"
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+  Value error, HELIX_ALLOW_DEV_TENANT_SECRET=1 is rejected when ENVIRONMENT=production
+```
+
+`tests/test_tenant_secret_guard.py` (with PG DSN): `9 passed in 42.75s`.
+
+### Step 9 — Clean-room / CI on pushed commit
+
+Three commits pushed to `main` (`7a9b27a..ce36337`):
+
+```
+2194b93 fix(agents): atomic claim prevents duplicate resume execution (G10)
+528baf4 feat(retention): purge terminal outbox dispatches under tenant scope (G17)
+ce36337 test(rls): fresh-HMAC fixtures, test-role grants, stabilize voice/argon2 (R3)
+```
+
+Local full suite (fresh migrated `ci_local` DB, prod roles +
+`helix_runtime_test`, real Redis, full suite):
+`1061 passed, 11 skipped, 488 warnings in 289.06s`, exit 0.
+
+CI run `47044761059` on pushed commit `ce36337`: `status=completed`,
+`conclusion=success`. Steps:
+
+```
+Import application (undeclared-dependency guard): app.main import OK
+Ruff check:        All checks passed!
+Ruff format check: 187 files already formatted
+Assert exactly one Alembic head: Alembic head: 61e1c21fed6f
+Pytest:  ========== 1061 passed, 11 skipped, 488 warnings in 258.81s (0:04:18) ==========
+Docker build: success
+Stub-provider production boot: success
+```
+
+`MAX_TEST_SKIPS=11` did not go up (skip count exactly 11, 0 errors, 0
+failures). CI on the pushed commit is the clean-room evidence per Rule 7.
+
+### R3 acceptance table
+
+| Criterion | Command | Output | Verdict |
+|---|---|---|---|
+| G10 duplicate resume reproduced at old HEAD | fresh `7a9b27a` D3 harness | 2 resumes `['dispatcher','inline']`, final `completed` | PASS (defect proven) |
+| G10 fixed: N rows processed exactly once | `pytest tests/test_g10_duplicate_resume.py -q` | `6 passed, 24 warnings` (N=6 + lease reclaim) | PASS |
+| G17 terminal outbox rows purged | `pytest tests/test_outbox_retention.py` (fresh migrated) | `7 passed` | PASS |
+| G17 no payload / redaction N/A | model + `c1d2e3f4a5b6` verified | no `payload` column | PASS |
+| G17 tenant isolation load-bearing | remove explicit predicate (superuser conn) | `assert 2 == 1`, `1 failed`; restored `7 passed` | PASS |
+| Outbox purge under RLS runtime context | `pytest test_retention.py -k cannot_delete_tenant_b` | `3 passed, 23 deselected` | PASS |
+| Migration single head + reversible | `alembic heads`; upgrade/downgrade/upgrade on fresh DB | `61e1c21fed6f (head)`; cols 0→added→0; row survives | PASS |
+| `HELIX_ALLOW_DEV_TENANT_SECRET` test-only | grep compose/Dockerfile/env + prod boot | NONE; prod rejects with `Value error` | PASS |
+| Guard tests | `pytest tests/test_tenant_secret_guard.py` (PG) | `9 passed in 42.75s` | PASS |
+| Full suite + CI clean-room | local fresh DB + CI `47044761059` | `1061 passed, 11 skipped` (local 289.06s; CI 258.81s) | PASS |
+| Skip ceiling not raised | CI `MAX_TEST_SKIPS=11` | 11 skipped, 0 errors | PASS |
+
+### Stage ledger (R3)
+
+- Modified: `backend/app/api/agents.py`, `backend/app/services/resume_dispatcher.py`,
+  `backend/app/models/resume_dispatch.py`, `backend/app/core/config.py`,
+  `backend/app/models/retention_run.py`, `backend/app/services/retention.py`,
+  `backend/tests/test_retention.py`, `backend/tests/test_voice_api.py`,
+  `backend/tests/test_argon2_passwords.py`, `docs/closure/transcript_inventory.md`.
+- Added: `backend/alembic/versions/61e1c21fed6f_add_outbox_dispatches_deleted_to_.py`,
+  `backend/tests/test_g10_duplicate_resume.py`,
+  `backend/tests/test_outbox_retention.py`.
+- Pushed: `2194b93`, `528baf4`, `ce36337` (HEAD `ce36337`, `origin/main`
+  identical).
+- Untouched/untracked: `docs/E3_INFRASTRUCTURE_RUNBOOK.md` remains untracked
+  and was **not** committed (pre-existing working-tree file, not part of R3).
+
+### New findings (R3)
+
+- **G20 (fixed, R3).** `_purge_outbox_tenant` ran without tenant context and
+  without an explicit tenant predicate; under the non-bypass runtime role RLS
+  failed closed and the purge silently deleted nothing. Now re-establishes
+  context per batch and scopes by `tenant_id`.
+- **G21 (fixed, defense-in-depth, R3).** Outbox purge relied on RLS alone.
+  Superuser/admin connections bypass RLS, so a privileged session could purge
+  every tenant's outbox. Added explicit `tenant_id` predicate; proven
+  load-bearing (removing it deleted both tenants' rows).
+- **G17 (closed, R3).** Outbox stores no payload (redaction N/A); terminal rows
+  are purged after `OUTBOX_RETENTION_DAYS`; non-terminal rows never purged and
+  continue to protect their conversation from G16.
+- **Test-role grant gap (environment, not production).** Migrations grant DML
+  to the runtime role only; the RLS retention tests now provision DML for the
+  optional `helix_runtime_test` inside the throwaway DB fixture. No production
+  grant changed.
+- **Voice fixture teardown flake (local-only, now hardened).** The R2 local
+  `test_voice_api.py` portal hang is addressed in the fixture by patching
+  `app.db.AsyncSessionLocal`/`engine` (the handler and lifespan use them
+  directly) and by closing websockets with an explicit `end` control so the
+  handler commits before teardown. CI ran `test_voice_api.py .......` (7/7).
+
+**NOT VERIFIED for R3:** multi-process dispatcher contention across separate
+OS processes (tests race coroutines/sessions on one event loop and real
+PostgreSQL row locks; separate-process contention was not exercised);
+behavior under a connection pooler (PgBouncer) in transaction mode; real
+provider latency effects on lease expiry timing.
