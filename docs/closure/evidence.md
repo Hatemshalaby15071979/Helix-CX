@@ -1319,3 +1319,32 @@ persistence off. `docs/DEPLOYMENT.md` and the transcript inventory were aligned.
 this stage is pushed; production deployment, E1 locality, E2 human review, E3
 infrastructure, E4 production restore, G18 audit retention horizon, G19 operator
 log policy, and owner deployment authorization.
+
+### R4 post-push CI result
+
+R4 commits `570b9b3` (workflow pins) and `2dfd5a7` (security/governance docs)
+were pushed to `origin/main`; exact tested R4 implementation/documentation head:
+`2dfd5a75d7d60549f42cbca785592c6d6996d083`. `gh run view 47111286882`:
+
+```text
+✓ main CI · 47111286882
+JOBS
+✓ Lock, lint, migrate, test, build, audit in 5m20s
+✓ Stub-provider production boot in 4m11s
+ARTIFACTS
+sbom-audit-2dfd5a75d7d60549f42cbca785592c6d6996d083
+```
+
+`gh run view 47111286882 --json status,conclusion,headSha` returned
+`status=completed`, `conclusion=success`, `headSha=2dfd5a75d7d60549f42cbca785592c6d6996d083`.
+The detailed job JSON showed every step successful, including checkout,
+setup-uv, cache, lock check, Ruff, fresh migration/single head, full pytest,
+Docker build, audit/SBOM and smoke-stack startup/health. Neither job emitted
+Node.js 20 deprecation annotations. The workflow now uses the four verified
+Node 24 action SHAs listed above.
+
+**R4 status:** complete for repository-scoped engineering and governance work;
+commits `570b9b3` and `2dfd5a7` are pushed and CI is green. G9 remains **NOT
+VERIFIED** pending an authoritative definition and acceptance criterion. E1–E4,
+G18 audit horizon, G19 operator log policy and owner deployment authorization
+remain open. No test skip ceiling changed (`MAX_TEST_SKIPS=11`).
