@@ -1822,3 +1822,18 @@ dependency, no-secrets-in-shell-history rule, on-premises topology (TLS/internal
 CA, secret storage without a cloud manager, backup location, time sync, voice-host
 firewall), and the Argon2id re-benchmark. R6 E3 now references it. The untracked
 original is left in place, unmodified.
+
+## R9-A — second-repo-audit F1–F11 re-verification (base f8fce38 / 6a865bb)
+
+Full table: `docs/closure/R9_A_FINDINGS.md`. Reproduced 8 (F1, F2, F3, F4, F5, F6, F8, F10); already fixed 0; not a finding 0; NOT VERIFIED 3 (F7, F9, F11 — the audit document is absent from the repo and memory; no content was invented). Python 3.14 venv drift ignored as instructed.
+
+Key commands and outputs:
+- `grep -n -i mypy .github/workflows/ci.yml backend/pyproject.toml` → mypy declared in pyproject only, no CI step.
+- `cd backend && .venv311/bin/mypy app` → `Found 1 error in 1 file (errors prevented further checking)` (`Source file found twice under different module names: "contracts" and "app.agents.contracts"`).
+- `cd backend && env …stub… docker compose -f docker-compose.prod.yml config` → `api`, `retention`, `db`, `redis`, `ollama` on `ecc-network`, `internal: true`, no egress network.
+- `grep -n init-scripts backend/docker-compose.prod.yml backend/docker-compose.yml; ls -la backend/init-scripts` → mounts at lines 39/18, directory absent.
+- `tail -3 backend/Dockerfile` → `CMD … "--workers", "2"` despite `ENV UVICORN_WORKERS=${WORKERS:-2}`.
+- `grep -RIn … config.py` → `the purge is not implemented yet` at config.py:630 while `_purge_chat_tenant` runs from retention.py:714.
+- `grep -n -i -E '30 minutes|ACCESS_TOKEN_EXPIRE|…' SECURITY.md THREAT_MODEL.md` → no match.
+- `find .github -maxdepth 2 -type f -print` → only `ci.yml`.
+- `grep … 1066 passed|11 skipped …` → stale `903 passed` in ci.yml:63; no single dated canonical count.
