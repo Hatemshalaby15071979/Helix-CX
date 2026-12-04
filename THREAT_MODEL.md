@@ -53,6 +53,17 @@ Access/refresh JWTs have required claims and refresh-token rotation/replay
 tracking; signing secrets must be generated and injected by the operator. Tokens
 and secrets must not be logged.
 
+**Access-token exposure window:** `ACCESS_TOKEN_EXPIRE_MINUTES` defaults to **30**
+(`backend/app/core/config.py`, production compose). A captured access token
+remains valid for that whole window; refresh rotation does not retroactively
+shorten it. There is no access-token denylist in this release: `/auth/logout/all`
+invalidates live tokens by bumping `token_version`, while `/auth/logout` revokes
+one refresh token. Operators who need a shorter window should set
+`ACCESS_TOKEN_EXPIRE_MINUTES` lower (e.g. 10) and confirm clients refresh
+correctly; the trade-off is more refresh traffic and tighter clock-skew
+requirements. This does not close the broader session-policy decisions owned by
+the deployment operator.
+
 ### Voice tickets and WebSocket origin
 
 Voice is disabled by default. A connection ticket is random, short-lived,

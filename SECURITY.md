@@ -24,6 +24,16 @@ The current release decision is **NO-GO** while owner-owned gates remain open.
   tenant context. The application derives tenant identity from authenticated
   principals; the database verifier rejects forged context and the runtime role
   cannot read its verification secret.
+- **Access-token window:** the default is **30 minutes**
+  (`ACCESS_TOKEN_EXPIRE_MINUTES=30` in `backend/app/core/config.py`, also the
+  production-compose default). A stolen access token is usable until it expires;
+  refresh-token rotation and replay tracking limit the longer-lived credential,
+  but do not shorten an already-issued access token. Deployments that need a
+  smaller exposure window should set `ACCESS_TOKEN_EXPIRE_MINUTES` to a shorter
+  value (for example 10) in the environment; lowering it increases refresh
+  traffic and requires clients to handle expiry transparently. There is **no
+  access-token denylist/revocation list** in this release; to invalidate live
+  access tokens immediately, use `/auth/logout/all`, which bumps `token_version`.
 - Voice connection tickets are short-lived, stored as hashes, bound to tenant,
   actor and session, and redeemed once. WebSocket Origin checks use configured
   origins in production.

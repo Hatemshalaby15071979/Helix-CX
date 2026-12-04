@@ -1862,3 +1862,8 @@ Key commands and outputs:
 - After: `cd backend && .venv311/bin/mypy app` → `Success: no issues found in 104 source files`.
 - `uv lock --check` → `Resolved 128 packages in 1ms` (no dependency change). `ruff check` and `ruff format --check` clean.
 - CI: added non-bypassable step `mypy app (baseline-scoped)` running `uv run --frozen --no-sync mypy app` (no `|| true`).
+
+## R9-B4 — F6 access-token window documented
+
+- Source verified: `backend/app/core/config.py:129-131` `ACCESS_TOKEN_EXPIRE_MINUTES` default `30`; `backend/docker-compose.prod.yml` `${ACCESS_TOKEN_EXPIRE_MINUTES:-30}`; `app/api/auth.py:284-298` `/logout/all` bumps `token_version`.
+- `SECURITY.md` and `THREAT_MODEL.md` now state the 30-minute default, the stolen-token window, the absence of a denylist, the `/logout/all` invalidation path, and the instruction to set a shorter value (e.g. 10) with the refresh-traffic trade-off. No denylist was added.
