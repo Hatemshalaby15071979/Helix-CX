@@ -377,6 +377,26 @@ class Settings(BaseSettings):
         le=MAX_RETENTION_DAYS,
         description="Days of completed/failed/cancelled resume dispatches to keep before purge",
     )
+    # R9-C/G22: content columns are scrubbed (rows kept) after these windows.
+    APPROVAL_CONTENT_RETENTION_DAYS: int = Field(
+        default=90,
+        ge=1,
+        le=MAX_RETENTION_DAYS,
+        description="Days after which closed approval content columns are scrubbed",
+    )
+    INTERACTION_CONTENT_RETENTION_DAYS: int = Field(
+        default=90,
+        ge=1,
+        le=MAX_RETENTION_DAYS,
+        description="Days after which interaction content columns are scrubbed",
+    )
+    # Pre-G18 remediation. Default OFF; a verified backup must precede any
+    # non-dry-run invocation. No real database is scrubbed by this repository.
+    AUDIT_DETAILS_SCRUB_ENABLED: bool = Field(
+        default=False, description="Allow the opt-in historical audit details scrub"
+    )
+    # Global kill switch: no delete and no scrub while true.
+    LEGAL_HOLD: bool = Field(default=False, description="Refuse all retention deletes and scrubs")
     RETENTION_WAIVER_REASON: str = Field(
         default="",
         description="Non-empty reason required in production when retention days is 0",
@@ -634,6 +654,11 @@ class Settings(BaseSettings):
         # R3/G17: outbox retention for resume_dispatches (COMPLETED/FAILED/CANCELLED)
         if self.OUTBOX_RETENTION_DAYS < 1 or self.OUTBOX_RETENTION_DAYS > MAX_RETENTION_DAYS:
             raise ValueError("OUTBOX_RETENTION_DAYS must be >= 1 and <= MAX_RETENTION_DAYS")
+        # R9-C/G22: both content windows are always bounded (ge=1 in Field too).
+        for name in ("APPROVAL_CONTENT_RETENTION_DAYS", "INTERACTION_CONTENT_RETENTION_DAYS"):
+            value = getattr(self, name)
+            if value < 1 or value > MAX_RETENTION_DAYS:
+                raise ValueError(f"{name} must be >= 1 and <= MAX_RETENTION_DAYS")
 
         if self.VOICE_STORE_AUDIO:
             root = self.voice_audio_root()
@@ -677,6 +702,11 @@ class Settings(BaseSettings):
 
 def log_active_waivers(settings: Settings, emit: Callable[[str], None] = print) -> None:
     """Emit one startup line per active production waiver (G6)."""
+    if settings.LEGAL_HOLD:
+        emit(
+            "[startup] LEGAL_HOLD=true — ALL retention deletes and content "
+            "scrubs are REFUSED; run rows are written with status 'held'"
+        )
     for guardrail, reason in settings.active_waivers().items():
         emit(f"[startup] guardrail waiver {guardrail}: {reason}")
 
