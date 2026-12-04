@@ -1,0 +1,31 @@
+# EVALUATION ONLY — NOT PRODUCTION. DO NOT DEPLOY.
+#
+# This is a template for running ONE candidate speech provider beside the smoke
+# stack while you evaluate it. It is intentionally NOT part of
+# docker-compose.prod.yml and is NOT started by the provider-eval harness.
+#
+# Starting a service here may download a large model. Confirm the download size
+# with the owner BEFORE `docker compose up`. The model cache volume persists.
+#
+# Nothing here contains a credential. Set SPEECH_EVAL_API_KEY at run time if the
+# candidate enforces auth; never commit a real key.
+
+name: helix-speech-eval
+
+services:
+  # Candidate: Speaches (MIT, OpenAI-compatible STT+TTS). Pick the tag that
+  # matches your CPU/GPU; the CPU image is shown. Expose on loopback only.
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    profiles: ["speaches"]
+    ports:
+      - "127.0.0.1:18001:8000"
+    environment:
+      # Empty by default; the harness passes a bearer only if you set one.
+      API_KEY: ${SPEECH_EVAL_API_KEY:-}
+    volumes:
+      - speech-eval-models:/home/ubuntu/.cache/huggingface
+    restart: "no"
+
+volumes:
+  speech-eval-models:

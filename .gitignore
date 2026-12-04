@@ -85,6 +85,8 @@ Thumbs.db
 /samples/
 ops/voice-evidence/*.wav
 ops/voice-evidence/*.mp3
+# Generated provider-evaluation output (JSON + markdown); regenerable, not evidence.
+ops/voice-evidence/provider_eval/results/
 # live_acceptance.py drops a fresh WAV + JSON report here on every run.  The
 # WAV is ignored (regenerable audio, and .gitignore above excludes it); the
 # JSON report is evidence and is tracked.

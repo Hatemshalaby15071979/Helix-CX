@@ -1,0 +1,29 @@
+# Provider-evaluation thresholds — OWNER TO DECIDE.
+#
+# Every value below is null on purpose. While a value is null the harness
+# prints the measured number and the verdict "OWNER TO DECIDE"; it never
+# invents a pass/fail. Fill a value only after you have decided the target.
+#
+# Units: CER = character error rate (0.0 = perfect, 1.0 = 100% wrong);
+# latency in milliseconds; RTF = real-time factor (synthesis wall time /
+# audio duration; < 1.0 is faster than real time).
+
+cer_max:
+  msa: null          # e.g. 0.10 means 10% character error allowed
+  egyptian: null
+  gulf: null
+
+latency_ms_max:
+  p50: null
+  p95: null
+
+rtf_max: null        # e.g. 0.50 means synthesis must run at least 2x real time
+
+error_rate_max: null # fraction of requests allowed to fail, e.g. 0.01
+
+# Concurrency points the harness will exercise (owner inputs: 1,2,4,8,12).
+concurrency_targets: [1, 2, 4, 8, 12]
+
+# First-pilot design target. The harness reports the highest concurrency that
+# keeps p95 within latency_ms_max.p95; this is context, not a pass criterion.
+pilot_concurrency: 8
