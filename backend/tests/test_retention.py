@@ -740,6 +740,13 @@ async def test_loop_reentry_when_lock_held_elsewhere(retention_factory, monkeypa
     real_run_retention = r.run_retention
 
     async def spy_run_retention(*args, **kwargs):
+        # Isolate the purge body from the shared suite database: this test is
+        # about advisory-lock skip/re-entry, not purge performance. The lock is
+        # still acquired against real PostgreSQL via _advisory_lock; only the
+        # row work runs on the fresh per-test SQLite factory. Without this, the
+        # second tick purges every tenant accumulated by the whole suite and
+        # can exceed the timeout on a loaded CI runner.
+        kwargs.setdefault("session_factory", retention_factory)
         rep = await real_run_retention(*args, **kwargs)
         results.append(rep.status)
         return rep
