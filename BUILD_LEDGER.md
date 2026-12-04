@@ -1064,3 +1064,14 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   cross-tenant probe **3 passed**; headers/CSP **42 passed**. The independent test
   is **NOT DONE**; the audit's independent-security row stays open; verdict stays
   **NO-GO**.
+- **R9-G (profile documents — documentation only).** Rewrote root `README.md`:
+  mermaid architecture; five key decisions (HMAC tenant context, fail-closed
+  config, Argon2id upgrade-on-login, transactional outbox, content scrub);
+  verification story (CI steps, CycloneDX SBOM + pip-audit, gitleaks as a
+  recorded manual step, clean-room); and a "Production status" table whose
+  wording is the mandated sentence verbatim. Added `docs/PROJECT_OVERVIEW.md`
+  (problem/architecture/built/verified/open, every claim sourced) and
+  `docs/DECISIONS.md` (10 decisions with rejected alternative and reason);
+  indexed both in `docs/README.md`. Checks: exact sentence grep = 1; no
+  "production ready" match; all relative links resolve; `git diff --check` = 0.
+  Commit `a282354`. No gate closed; verdict **NO-GO**.

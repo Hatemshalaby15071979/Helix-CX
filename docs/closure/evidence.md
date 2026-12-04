@@ -1942,3 +1942,66 @@ Internal preparation checks (**internal self-assessment, not independent**):
 - Headers/CSP `pytest tests/test_phase3e1_csp.py tests/test_phase3f_csp.py tests/test_phase3e_security.py` → **42 passed**.
 
 **The independent penetration test is NOT DONE.** This pack does not close the audit's independent-security row and does not change **NO-GO**. The live smoke-stack header curl was not run here and is left to the firm.
+
+## R9-G — README and reviewer documents (documentation only)
+
+Rewrote root `README.md` (mermaid architecture, five key engineering decisions,
+verification story, Production status table) and added `docs/PROJECT_OVERVIEW.md`
+and `docs/DECISIONS.md`; indexed both in `docs/README.md`. No code, configuration,
+test or credential was changed.
+
+Checks (this workspace, commit `a282354`):
+
+```text
+$ grep -c '^Engineering release candidate v0.1.0-rc1 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.$' README.md
+1
+
+$ grep -in 'production[ -]ready' README.md docs/PROJECT_OVERVIEW.md docs/DECISIONS.md
+(no matches)
+
+$ # relative link resolution for README.md, docs/PROJECT_OVERVIEW.md,
+$ # docs/DECISIONS.md and docs/README.md
+link check done        # no MISSING: lines
+
+$ git diff --check HEAD~1 HEAD
+(diff-check-exit=0)
+```
+
+The README states the mandated status sentence verbatim and does not claim
+production readiness. The approval register remains empty; verdict remains
+**NO-GO**.
+
+## R9-H — final consolidation (2026-12-04)
+
+Final R9 commit: the commit that adds this section. CI on that exact commit is
+the live confirmation; the stage hand-off quotes the run id.
+
+Acceptance table (local checks; CI is the live confirmation):
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Full suite on fresh PostgreSQL + Redis | `pytest -q` with `CI=true MAX_TEST_SKIPS=11` | **1087 passed, 11 skipped, 0 failed** (342.99s) | PASS |
+| G22 content scrub | `pytest tests/test_g22_content_scrub.py -q` | **8 passed** | PASS |
+| Migration round trip | `alembic upgrade head` → `downgrade -1` → `upgrade head` | `2f3b4c5d6e7a` → `61e1c21fed6f` → `2f3b4c5d6e7a` | PASS |
+| Exact production-status wording | `grep -c '^Engineering release candidate … owner authorization.$' README.md` | `1` | PASS |
+| No forbidden readiness claim | `grep -in 'production[ -]ready' README.md docs/PROJECT_OVERVIEW.md docs/DECISIONS.md` | no matches | PASS |
+| Documentation links resolve | relative-link check over the four docs | no `MISSING:` lines | PASS |
+| Provider-evaluation kit (mock only) | `python ops/voice-evidence/provider_eval/harness.py all` | health 200/200; concurrency 1–12 ok; failure injection 7/7 | PASS (mock) |
+| Internal pentest preparation | pip-audit; bandit; RLS probe; headers/CSP | no known vulnerabilities; 10 findings reviewed; 3 passed; 42 passed | PASS (internal only) |
+| CI on `8d1a2e8` (R9-D + R9-E) | `gh run view 47433774609` | completed **success** | PASS |
+| CI on `a282354` (R9-F + R9-G) | `gh run view 47435619498` | completed **success** | PASS |
+
+New findings recorded: **N4** — VoiceStudio `accountEnabled: true` observed in
+`cloud-switches.json` while runtime telemetry/egress is **UNKNOWN**; **N5** —
+VoiceStudio is an Electron desktop app with no headless/service supervision
+(no systemd unit; container mode documented but not run), and concurrency and
+CPU/RAM/GPU are **NOT MEASURED**. No N1–N3 record exists in the repository; none
+was invented.
+
+**NOT VERIFIED:** F7, F9, F11 (the source audit document is absent); VoiceStudio
+locality, concurrency and resources; dialect/load acceptance for any production
+speech provider; E2 human review; E3 provisioned infrastructure; E4 restore
+rehearsal; independent security assessment.
+
+Verdict: **NO-GO** (unchanged). Engineering closure is **SATISFIED (engineering
+only)**; owner and external gates remain open.
