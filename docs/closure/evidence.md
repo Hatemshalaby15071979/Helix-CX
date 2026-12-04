@@ -1874,3 +1874,30 @@ Key commands and outputs:
 - `.github/CODEOWNERS` created with explicit `@OWNER_TO_REPLACE` placeholder; no invented identity. Owner must replace.
 - Fresh local clean-room-equivalent run at commit `6d0b5e2`: PG16+pgvector `helix_r9` (roles `postgres`, `helix_runtime_test`), real Redis, `alembic upgrade head` → head `61e1c21fed6f`, `CI=true MAX_TEST_SKIPS=11 … pytest -q` → **1076 passed, 11 skipped, 0 failed, 0 errors in 291.60s**. 1066 at R8 + 10 new R9-B tests. Skip ceiling unchanged at 11.
 - `docs/closure/TEST_COUNTS.md` is now the single dated count source; CI comment and Phase 13 doc point to it (README pointer updated too). No decayed count is asserted in CI or Phase 13.
+
+## R9-C — G22 content retention: scrub content columns, keep rows (base e86bb38)
+
+Decision implemented (owner-approved option a): configurable window; scrub content columns; keep the row. `LEGAL_HOLD` blocks every delete and scrub. This closes **G22 engineering** only; G18 audit horizon and G19 log policy stay owner-owned.
+
+Settings (`backend/app/core/config.py`):
+- `APPROVAL_CONTENT_RETENTION_DAYS` and `INTERACTION_CONTENT_RETENTION_DAYS` — default `90`, `ge=1`, `le=MAX_RETENTION_DAYS` (`config.py:381-392`); both re-validated in the production guardrail loop (`config.py:658-661`).
+- `AUDIT_DETAILS_SCRUB_ENABLED` default `False` (`config.py:395-397`); `LEGAL_HOLD` default `False` (`config.py:399`).
+- Both `.env.example` (lines 174-180) and prod compose (`docker-compose.prod.yml:136-139` api, `:184-187` retention) carry the four settings with the same defaults.
+
+Scrub behaviour (`backend/app/services/retention.py`):
+- `_scrub_content_tenant` blanks approvals `action_description`, `action_details`, `tool_parameters`, `before_state`, `after_state`, `approver_notes` and interactions `tool_parameters`, `result`, `error_message`, setting `scrubbed_at`; ids, tenant, status, tool_name, timestamps, binding and audit references are kept.
+- Eligibility: approvals only in settled statuses (`APPROVAL_SCRUB_STATUSES`), interactions only outside `PENDING`/`IN_PROGRESS`; never a row whose approval is `PENDING` or whose conversation is protected by a `PENDING`/`CLAIMED` outbox row (`_protected_conversation_ids` + pending-approval exclusion).
+- Idempotent: `scrubbed_at IS NULL` predicate means a second run scrubs nothing.
+- Tenant safety: `_tenant_scoped` re-establishes and **verifies** `app.current_tenant_id()` before every batch statement (the G20 lesson); batching, frozen cutoff, same advisory lock, run row always written, tenant audit only when `scrubbed>0 or failures>0`.
+- Checkpoints: purged only when the conversation is purgeable (same G16 rule); a checkpoint is never purged while the conversation is protected.
+- Pre-G18 audit details: `scrub_audit_details` is **dry-run by default**; real mode requires `AUDIT_DETAILS_SCRUB_ENABLED=true` and `LEGAL_HOLD=false`, and the allowlist keeps only ids/counts/status/window values. Documented in `docs/AUDIT_DETAILS_SCRUB.md` (created — the code referenced it but the file was missing).
+- Legal hold: `run_retention` returns a `HELD` run row and refuses all deletes/scrubs (`retention.py:1149-1168`); startup logs loudly (`config.py:705-710`).
+
+Migration (single chain): `2f3b4c5d6e7a` adds nullable `scrubbed_at` to `approvals` and `interactions`, down_revision `61e1c21fed6f`.
+
+Evidence:
+- Fresh DB `helix_r9c` on PG16+pgvector: `alembic upgrade head` → `2f3b4c5d6e7a`; `alembic downgrade -1` → `61e1c21fed6f`; `alembic upgrade head` → `2f3b4c5d6e7a` (upgrade/downgrade/upgrade proven).
+- `pytest tests/test_g22_content_scrub.py -q` → **8 passed, 6 warnings in 50.42s** (old scrubbed / recent kept / open approval + outbox protected / second run no-op / tenant A never touches tenant B / legal hold blocks delete+scrub / checkpoint protected until purgeable / audit dry-run changes nothing / audit apply keeps only allowlist).
+- Full suite (fresh PG `helix_r9c`, real Redis 56379, `CI=true MAX_TEST_SKIPS=11`, Python 3.11.16): **1087 passed, 11 skipped, 0 failed, 0 errors in 342.99s**. Skips stayed at 11.
+
+CI flake found and fixed (not weakened): CI on `e86bb38` failed `tests/test_retention.py::test_loop_reentry_when_lock_held_elsewhere` with `TimeoutError`. Root cause: the test's second tick ran a full retention purge against the shared suite database (global engine), which accumulates all suite data and can exceed the 15s timeout on a loaded runner. Fix (commit `ff709bd`): the spy injects the per-test SQLite factory for the purge body, while the advisory lock is still acquired against real PostgreSQL. The 15s timeout and all lock assertions are unchanged; no test was skipped or relaxed. Re-run: `pytest tests/test_retention.py -q` → **27 passed in 27.51s**; full suite above is green.

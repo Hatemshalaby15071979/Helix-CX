@@ -4,6 +4,7 @@
 
 | Measured (UTC+2) | Commit | Command | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-04 | `ff709bd` (R9-C: G22 content scrub + migration + flake fix) | `cd backend && CI=true MAX_TEST_SKIPS=11 … .venv311/bin/python -m pytest -q` against fresh PG16+pgvector DB `helix_r9c` (roles `postgres`, `helix_runtime_test`), real Redis 56379, `alembic upgrade head` first (single head `2f3b4c5d6e7a`) | **1087 passed, 11 skipped, 0 failed, 0 errors** (342.99s) | R9-C added 8 G22 tests and 3 production-template boot tests over the R9-B baseline; one pre-existing retention lock-reentry test was isolated (not skipped/weakened) so it no longer times out on the shared suite DB. `MAX_TEST_SKIPS` stayed at 11. |
 | 2026-12-04 | `6d0b5e2` (post R9-B4; includes the 10 new R9-B tests) | `cd backend && CI=true MAX_TEST_SKIPS=11 … .venv311/bin/python -m pytest -q` against fresh PG16+pgvector DB `helix_r9` (roles `postgres`, `helix_runtime_test`), real Redis, `alembic upgrade head` first (single head `61e1c21fed6f`) | **1076 passed, 11 skipped, 0 failed, 0 errors** (291.60s) | Baseline at R8 was 1066 passed / 11 skipped; +10 = the 6 compose-network tests and 4 F3/F4/F5 tests added in R9-B. `MAX_TEST_SKIPS` stayed at 11. |
 
 Skip ceiling: `MAX_TEST_SKIPS=11` (unchanged, never raised). All 11 skips are the real-provider/Ollama-dependent tests; none were added or weakened in R9-B.

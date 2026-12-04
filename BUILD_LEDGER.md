@@ -1003,3 +1003,37 @@ findings; see the R4-close evidence. R0–R4 are recorded as completed with push
   secret/TLS/backup/time-sync/firewall specifics added.
 - **No secret read or printed. No VoiceStudio configuration changed. No gate closed.
   Verdict remains NO-GO.**
+
+## R9 — PLAN_R9 stages (2026-12-04, post-R8)
+
+Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
+`docs/closure/evidence.md` (R9-A … R9-H).
+
+- **R9-A (report only).** Re-verified F1–F11 against post-R8 HEAD. 8 REPRODUCED
+  (F1, F2, F3, F4, F5, F6, F8, F10); 0 already fixed; 0 not-a-finding; **3 NOT
+  VERIFIED** (F7, F9, F11 — the audit document is absent from the repo and memory;
+  nothing was guessed). Table: `docs/closure/R9_A_FINDINGS.md`.
+- **R9-B (fixes).** F2 provider egress isolated: `ecc-egress` network attached only
+  to `api`, DB/Redis never on it (`ecc-network` stays `internal: true`); proven by
+  `tests/test_compose_network_egress.py` (6 passed) and a smoke-stack connectivity
+  probe; operator firewall rules in `docs/NETWORK_EGRESS.md`. F3 dead
+  `./init-scripts` mount removed; F4 `CMD` now honours `UVICORN_WORKERS`; F5 stale
+  chat-purge comment corrected. F1 `mypy app` runnable (35 per-module baselines,
+  56 suppressions, each reasoned — `docs/closure/MYPY_BASELINE.md`) and enforced as
+  a non-bypassable CI step. F6 30-minute access-token window documented in
+  `SECURITY.md`/`THREAT_MODEL.md` (no denylist). F10 `dependabot.yml` + `CODEOWNERS`
+  (placeholder owner). F8 canonical count source `docs/closure/TEST_COUNTS.md`.
+- **R9-C (G22 content retention — CLOSED engineering).** Settings
+  `APPROVAL_CONTENT_RETENTION_DAYS`/`INTERACTION_CONTENT_RETENTION_DAYS` (default 90,
+  `ge=1`, bounded; both `.env.example`s and prod compose), `AUDIT_DETAILS_SCRUB_ENABLED`
+  (default off), `LEGAL_HOLD` (default off). `_scrub_content_tenant` blanks content
+  columns and sets `scrubbed_at` (rows kept); excludes open approvals, non-terminal
+  interactions and outbox-protected conversations; verifies tenant RLS context before
+  every statement; idempotent; legal hold refuses everything and writes a `held` run
+  row. Migration `2f3b4c5d6e7a` (single chain; fresh upgrade, downgrade, re-upgrade
+  proven). Audit-details scrub is dry-run-first (`docs/AUDIT_DETAILS_SCRUB.md`).
+  Tests: `tests/test_g22_content_scrub.py` (8 passed). A pre-existing retention
+  lock-reentry test was isolated from the shared suite DB (`ff709bd`) — not skipped
+  or weakened — after a CI `TimeoutError`. Full suite: **1087 passed, 11 skipped,
+  0 failed**. G22 marked CLOSED (engineering) in the audit and inventory; **G18
+  horizon and G19 remain owner-owned**. Verdict remains **NO-GO**.
