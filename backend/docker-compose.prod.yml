@@ -14,6 +14,11 @@
 #   * Redis reachable on the internal network; TLS + auth recommended.
 #   * HTTPS termination + reverse proxy in front (see docs/REVERSE_PROXY.md);
 #     external ports for db/redis/ollama are NOT exposed.
+#   * Network split (F2): `ecc-network` is internal:true and carries all
+#     data-plane traffic. Only `api` also joins `ecc-egress`, the single
+#     egress-capable network, so it can reach on-premises speech/Ollama hosts.
+#     db, redis, retention and the optional in-compose ollama NEVER join it.
+#     See docs/NETWORK_EGRESS.md for the operator firewall rules.
 #   * Migrations are a SEPARATE deploy step. This profile does NOT run
 #     `alembic upgrade head` on startup. Run it with the migrator credential
 #     before bringing `api` up (see docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md
@@ -95,6 +100,8 @@ services:
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?Set BACKEND_CORS_ORIGINS - JSON array of https origins, e.g. ["https://app.example.com"]}
       # LLM — CHAT_MODEL is the name the app actually reads (config.py); it must
       # be pre-pulled on the provider (see docs/DEPLOYMENT.md).
+      # Provider addresses are configurable: in-compose `ollama`, or an
+      # on-premises host reached through the egress network + extra_hosts.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       CHAT_MODEL: ${CHAT_MODEL:-qwen3.5:9b-heretic}
       CHAT_PROBE_ON_STARTUP: ${CHAT_PROBE_ON_STARTUP:-true}
@@ -130,9 +137,16 @@ services:
       RETENTION_WAIVER_REASON: ${RETENTION_WAIVER_REASON:-}
       # Request size
       MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-11534336}
+    # Host-services routing for on-premises providers. Defaults are inert
+    # placeholders; operators map the real hostnames/IPs (never secrets).
+    extra_hosts:
+      - "host.docker.internal:${HOST_GATEWAY_IP:-host-gateway}"
+      - "${ONPREM_SPEECH_HOSTNAME:-speech.internal}:${ONPREM_SPEECH_HOST_IP:-host-gateway}"
+      - "${ONPREM_OLLAMA_HOSTNAME:-ollama.internal}:${ONPREM_OLLAMA_HOST_IP:-host-gateway}"
     # Bind API to loopback; expose to traffic ONLY via reverse proxy.
     ports: ["127.0.0.1:8000:8000"]
-    networks: [ecc-network]
+    # F2: api is the ONLY service that needs provider egress.
+    networks: [ecc-network, ecc-egress]
     restart: unless-stopped
     # Readiness removes this instance from rotation when DB, Redis or a
     # required provider is unavailable; the image HEALTHCHECK remains liveness.
@@ -168,6 +182,7 @@ services:
     volumes:
       - retention_heartbeat:/var/helix/heartbeat
       - retention_audio:/var/helix/audio
+    # Deliberately internal-only: retention talks to DB/Redis, never providers.
     networks: [ecc-network]
     restart: unless-stopped
     # Liveness: last successful run within 2x interval (heartbeat file).
@@ -216,3 +231,8 @@ networks:
   ecc-network:
     driver: bridge
     internal: true      # db/redis not reachable from outside; api published on loopback only
+  # F2: single egress-capable network. Attach ONLY to services that call
+  # external providers. db, redis, retention and in-compose ollama stay off it.
+  ecc-egress:
+    driver: bridge
+    internal: false

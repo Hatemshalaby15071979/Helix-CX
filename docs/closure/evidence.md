@@ -1837,3 +1837,11 @@ Key commands and outputs:
 - `grep -n -i -E '30 minutes|ACCESS_TOKEN_EXPIRE|…' SECURITY.md THREAT_MODEL.md` → no match.
 - `find .github -maxdepth 2 -type f -print` → only `ci.yml`.
 - `grep … 1066 passed|11 skipped …` → stale `903 passed` in ci.yml:63; no single dated canonical count.
+
+## R9-B1 — F2 provider egress design (base e87b471)
+
+- Prod compose before fix: `docker compose -f docker-compose.prod.yml config` → api/retention/db/redis/ollama all on `ecc-network`, `internal: true`, no egress network.
+- After fix: `docker compose --profile ollama -f docker-compose.prod.yml config --format json` → `ecc-network.internal=true`, `ecc-egress.internal=false`; only `api` has `ecc-egress`; `db`, `redis`, `retention`, `ollama` internal-only. `extra_hosts` provides `host.docker.internal` + configurable on-prem speech/Ollama hosts.
+- `pytest backend/tests/test_compose_network_egress.py -q` → **6 passed** (compose-config invariants incl. DB/Redis never on egress).
+- Smoke stack real connectivity check: `docker compose -f backend/docker-compose.smoke.yml up --build -d`, then `api → http://egress-probe:18099` HTTP 200 (exit 0); `retention → egress-probe` failed as required; `curl http://127.0.0.1:18000/api/v1/health` → 200. Stack torn down after.
+- Operator firewall rules written in `docs/NETWORK_EGRESS.md`; placeholders added to both `.env.example` files. No real host IP or credential used.

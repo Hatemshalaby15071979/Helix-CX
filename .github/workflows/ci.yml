@@ -215,6 +215,17 @@ jobs:
       - name: Assert smoke API is healthy
         run: curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:18000/api/v1/health
 
+      # F2: connectivity proof, not just config inspection. The stub provider
+      # lives on ecc-egress; api must reach it, retention must not.
+      - name: Assert egress network isolation (F2)
+        run: |
+          timeout 60 bash -c 'until docker compose -f backend/docker-compose.smoke.yml exec -T api python -c "import urllib.request; urllib.request.urlopen(\"http://egress-probe:18099/\", timeout=3)" 2>/dev/null; do sleep 2; done'
+          if docker compose -f backend/docker-compose.smoke.yml exec -T retention python -c "import urllib.request; urllib.request.urlopen('http://egress-probe:18099/', timeout=3)" 2>/dev/null; then
+            echo "FAIL: retention reached the egress network"
+            exit 1
+          fi
+          echo "PASS: api reached the egress stub; retention did not"
+
       - name: Dump API logs and tear down
         if: always()
         run: |
