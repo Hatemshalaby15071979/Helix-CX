@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import random
+import re
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -54,6 +55,7 @@ from app.models import (
     VoiceSessionStatus,
 )
 from app.models.approval import ApprovalStatus
+from app.models.interaction import InteractionStatus
 from app.services.audit import record_event
 from app.voice.audio_store import unlink_artifact
 
@@ -63,6 +65,32 @@ logger = logging.getLogger(__name__)
 LOCK_KEY = int.from_bytes(hashlib.sha256(b"helix:voice-retention").digest()[:8], "big", signed=True)
 BATCH_SIZE = 500
 CHECKPOINT_TABLES = ("checkpoint_writes", "checkpoint_blobs", "checkpoints")
+# R9-C/G22: fixed marker for text columns; JSON columns are set to NULL.
+REDACTION_MARKER = "[REDACTED]"
+APPROVAL_SCRUB_STATUSES = (
+    ApprovalStatus.APPROVED,
+    ApprovalStatus.REJECTED,
+    ApprovalStatus.EXPIRED,
+)
+# Kept only when the value is a plain identifier/count/status/window token.
+AUDIT_SCRUB_ALLOWED_KEYS = frozenset(
+    {
+        "id",
+        "ids",
+        "tenant_id",
+        "run_id",
+        "approval_id",
+        "interaction_id",
+        "conversation_id",
+        "count",
+        "counts",
+        "status",
+        "window_days",
+        "window_start",
+        "cutoff",
+        "failures",
+    }
+)
 COUNTERS = (
     "sessions_deleted",
     "messages_deleted",
@@ -99,6 +127,13 @@ class _ChatCounts:
 
 
 @dataclass
+class _ScrubCounts:
+    approvals_scrubbed: int = 0
+    interactions_scrubbed: int = 0
+    failures: int = 0
+
+
+@dataclass
 class RetentionReport:
     status: str
     retention_days: int
@@ -113,6 +148,8 @@ class RetentionReport:
     failures: int = 0
     chat_messages_deleted: int = 0
     conversations_deleted: int = 0
+    approvals_scrubbed: int = 0
+    interactions_scrubbed: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -543,6 +580,207 @@ async def _purge_outbox_tenant(
         await session.commit()
 
 
+async def _tenant_scoped(session: AsyncSession, tenant_id: uuid.UUID) -> None:
+    """Re-establish and VERIFY the tenant context before every statement.
+
+    R9-C/G20: tenant-local settings are cleared by each commit. A scrub run on
+    a privileged connection must never fan out across tenants, so every batch
+    statement is preceded by this check, not only the first one.
+    """
+    await set_tenant_context(session, str(tenant_id))
+    if session.bind is not None and session.bind.dialect.name == "postgresql":
+        current = (await session.execute(text("SELECT app.current_tenant_id()"))).scalar()
+        if str(current) != str(tenant_id):
+            raise RuntimeError(
+                f"tenant context drift: expected {tenant_id}, database reports {current}"
+            )
+
+
+async def _scrub_content_tenant(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    approval_cutoff: datetime,
+    interaction_cutoff: datetime,
+    batch_size: int,
+) -> _ScrubCounts:
+    """Blank content columns of expired, settled rows; keep the rows themselves."""
+    counts = _ScrubCounts()
+    scrubbed_at = datetime.now(UTC)
+    await _tenant_scoped(session, tenant_id)
+    protected = await _protected_conversation_ids(session, tenant_id)
+    protected_ids = list(protected)
+    pending_rows = await session.execute(
+        select(Approval.id).where(
+            Approval.tenant_id == tenant_id,
+            Approval.status == ApprovalStatus.PENDING,
+        )
+    )
+    pending_ids = list(pending_rows.scalars().all())
+
+    while True:
+        await _tenant_scoped(session, tenant_id)
+        stmt = (
+            select(Approval.id)
+            .where(
+                Approval.tenant_id == tenant_id,
+                Approval.status.in_(APPROVAL_SCRUB_STATUSES),
+                Approval.scrubbed_at.is_(None),
+                func.coalesce(Approval.requested_at, Approval.approved_at, Approval.executed_at)
+                < approval_cutoff,
+            )
+            .limit(batch_size)
+        )
+        if protected_ids:
+            stmt = stmt.where(
+                or_(
+                    Approval.conversation_id.is_(None),
+                    Approval.conversation_id.not_in(protected_ids),
+                )
+            )
+        ids = list((await session.execute(stmt)).scalars().all())
+        if not ids:
+            break
+        await _tenant_scoped(session, tenant_id)
+        await session.execute(
+            update(Approval)
+            .where(Approval.id.in_(ids))
+            .values(
+                action_description=REDACTION_MARKER,
+                action_details=None,
+                tool_parameters=None,
+                before_state=None,
+                after_state=None,
+                approver_notes=REDACTION_MARKER,
+                scrubbed_at=scrubbed_at,
+            )
+        )
+        counts.approvals_scrubbed += len(ids)
+        await session.commit()
+
+    while True:
+        await _tenant_scoped(session, tenant_id)
+        stmt = (
+            select(Interaction.id)
+            .where(
+                Interaction.tenant_id == tenant_id,
+                Interaction.scrubbed_at.is_(None),
+                Interaction.status.notin_(
+                    (InteractionStatus.PENDING, InteractionStatus.IN_PROGRESS)
+                ),
+                func.coalesce(Interaction.completed_at, Interaction.started_at)
+                < interaction_cutoff,
+            )
+            .limit(batch_size)
+        )
+        if pending_ids:
+            stmt = stmt.where(
+                or_(Interaction.approval_id.is_(None), Interaction.approval_id.not_in(pending_ids))
+            )
+        if protected_ids:
+            stmt = stmt.where(
+                or_(
+                    Interaction.conversation_id.is_(None),
+                    Interaction.conversation_id.not_in(protected_ids),
+                )
+            )
+        ids = list((await session.execute(stmt)).scalars().all())
+        if not ids:
+            break
+        await _tenant_scoped(session, tenant_id)
+        await session.execute(
+            update(Interaction)
+            .where(Interaction.id.in_(ids))
+            .values(
+                tool_parameters=None,
+                result=None,
+                error_message=REDACTION_MARKER,
+                scrubbed_at=scrubbed_at,
+            )
+        )
+        counts.interactions_scrubbed += len(ids)
+        await session.commit()
+    return counts
+
+
+def _safe_audit_value(value: Any) -> Any:
+    """Keep only identifiers, counts, statuses and window values."""
+    if isinstance(value, bool) or isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.:/@-]{0,80}", value):
+        return value
+    return REDACTION_MARKER
+
+
+def _scrub_audit_details(details: Any) -> tuple[Any, list[str]]:
+    """Return redacted details plus the names of the keys that were replaced."""
+    if not isinstance(details, dict):
+        return REDACTION_MARKER, ["<root>"]
+    result: dict[str, Any] = {}
+    redacted: list[str] = []
+    for key, value in details.items():
+        if key in AUDIT_SCRUB_ALLOWED_KEYS:
+            result[key] = _safe_audit_value(value)
+        else:
+            result[key] = REDACTION_MARKER
+            redacted.append(str(key))
+    return result, redacted
+
+
+async def scrub_audit_details(
+    *,
+    session_factory: Callable[..., AsyncSession] = AsyncSessionLocal,
+    dry_run: bool = True,
+    emit: Callable[[str], None] = logger.info,
+) -> dict[str, Any]:
+    """Pre-G18 remediation for historical ``audit_events.details``.
+
+    DRY RUN BY DEFAULT and even the real mode requires
+    ``AUDIT_DETAILS_SCRUB_ENABLED=true``. This repository never runs the real
+    mode against a real database; the operator must take a verified backup
+    first. See docs/AUDIT_DETAILS_SCRUB.md.
+    """
+    if not dry_run:
+        if not settings.AUDIT_DETAILS_SCRUB_ENABLED:
+            raise ValueError("AUDIT_DETAILS_SCRUB_ENABLED=false; refusing real audit-details scrub")
+        if settings.LEGAL_HOLD:
+            raise ValueError("LEGAL_HOLD=true; refusing real audit-details scrub")
+    scanned = 0
+    changed = 0
+    redacted_keys: dict[str, int] = {}
+    async with session_factory() as session:
+        tenant_ids = await _tenant_ids(session)
+        for tenant_id in tenant_ids:
+            await _tenant_scoped(session, tenant_id)
+            rows = await session.execute(
+                select(AuditEvent.id, AuditEvent.details).where(AuditEvent.tenant_id == tenant_id)
+            )
+            for event_id, details in rows.all():
+                scanned += 1
+                new_details, redacted = _scrub_audit_details(details)
+                if redacted or new_details != details:
+                    changed += 1
+                    for key in redacted:
+                        redacted_keys[key] = redacted_keys.get(key, 0) + 1
+                    if not dry_run:
+                        await _tenant_scoped(session, tenant_id)
+                        await session.execute(
+                            update(AuditEvent)
+                            .where(AuditEvent.id == event_id)
+                            .values(details=new_details)
+                        )
+                        await session.commit()
+    result = {
+        "mode": "dry-run" if dry_run else "apply",
+        "rows_scanned": scanned,
+        "rows_needing_change": changed,
+        "rows_changed": 0 if dry_run else changed,
+        "redacted_keys": dict(sorted(redacted_keys.items())),
+    }
+    emit(f"[audit-details-scrub] {json.dumps(result, sort_keys=True)}")
+    return result
+
+
 async def _purge_tenant(
     session: AsyncSession,
     *,
@@ -643,6 +881,7 @@ async def _upsert_run(
     cutoff: datetime,
     days: int,
     worker_id: str,
+    status: str = RetentionRunStatus.RUNNING,
 ) -> RetentionRun:
     row = (
         await session.execute(select(RetentionRun).where(RetentionRun.window_start == window_start))
@@ -653,7 +892,7 @@ async def _upsert_run(
             window_start=window_start,
             cutoff=cutoff,
             retention_days=days,
-            status=RetentionRunStatus.RUNNING,
+            status=status,
             worker_id=worker_id,
             started_at=now,
         )
@@ -661,7 +900,7 @@ async def _upsert_run(
     else:
         row.cutoff = cutoff
         row.retention_days = days
-        row.status = RetentionRunStatus.RUNNING
+        row.status = status
         row.worker_id = worker_id
         row.started_at = now
         row.finished_at = None
@@ -678,17 +917,24 @@ async def _run(
     days: int,
     chat_days: int,
     outbox_days: int,
+    approval_days: int,
+    interaction_days: int,
     audio_root: str | None,
     worker_id: str,
     emit: Callable[[str], None],
     batch_size: int,
 ) -> RetentionReport:
     window_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    # R9-C: all cutoffs are frozen once for the whole run, including the two
+    # content-scrub windows, so row age cannot change mid-run.
     cutoff = now - timedelta(days=days)
     chat_cutoff = now - timedelta(days=chat_days)
     outbox_cutoff = now - timedelta(days=outbox_days)
+    approval_cutoff = now - timedelta(days=approval_days)
+    interaction_cutoff = now - timedelta(days=interaction_days)
     totals = _Counts()
     chat_totals = _ChatCounts()
+    scrub_totals = _ScrubCounts()
     outbox_totals = 0
     async with session_factory() as session:
         run = await _upsert_run(
@@ -743,6 +989,24 @@ async def _run(
                 counts.failures += 1
             counts.outbox_dispatches_deleted += outbox_deleted
             outbox_totals += outbox_deleted
+            # R9-C/G22: scrub content columns of settled, expired rows. Rows and
+            # their binding/audit references are kept; a second run is a no-op.
+            try:
+                scrub = await _scrub_content_tenant(
+                    session,
+                    tenant_id=tenant_id,
+                    approval_cutoff=approval_cutoff,
+                    interaction_cutoff=interaction_cutoff,
+                    batch_size=batch_size,
+                )
+            except Exception:  # noqa: BLE001 - counted, audited, never fatal
+                logger.exception("content scrub failed for tenant %s", tenant_id)
+                await session.rollback()
+                scrub = _ScrubCounts(failures=1)
+            scrub_totals.approvals_scrubbed += scrub.approvals_scrubbed
+            scrub_totals.interactions_scrubbed += scrub.interactions_scrubbed
+            scrub_totals.failures += scrub.failures
+            counts.failures += scrub.failures
             for name in COUNTERS:
                 setattr(totals, name, getattr(totals, name) + getattr(counts, name))
             await set_tenant_context(session, str(tenant_id))
@@ -784,6 +1048,25 @@ async def _run(
                     category="system",
                     actor_type="system",
                 )
+            # R9-C: tenant audit only when the scrub did something or failed.
+            if scrub.approvals_scrubbed or scrub.interactions_scrubbed or scrub.failures:
+                await record_event(
+                    session,
+                    tenant_id=tenant_id,
+                    actor_id=None,
+                    action="retention.content_scrub",
+                    resource_type="approval",
+                    description="Content-column scrub completed",
+                    details={
+                        "approval_window_days": approval_days,
+                        "interaction_window_days": interaction_days,
+                        "approvals_scrubbed": scrub.approvals_scrubbed,
+                        "interactions_scrubbed": scrub.interactions_scrubbed,
+                        "failures": scrub.failures,
+                    },
+                    category="system",
+                    actor_type="system",
+                )
             session.add(
                 RetentionRunTenant(
                     run_id=run.id,
@@ -811,6 +1094,12 @@ async def _run(
             f"failures={chat_totals.failures}"
         )
         emit(f"[retention] outbox purge: dispatches_deleted={outbox_totals}")
+        emit(
+            "[retention] content scrub: "
+            f"approvals={scrub_totals.approvals_scrubbed} "
+            f"interactions={scrub_totals.interactions_scrubbed} "
+            f"failures={scrub_totals.failures}"
+        )
 
     return RetentionReport(
         status=run.status,
@@ -820,6 +1109,8 @@ async def _run(
         cutoff=cutoff,
         chat_messages_deleted=chat_totals.messages_deleted,
         conversations_deleted=chat_totals.conversations_deleted,
+        approvals_scrubbed=scrub_totals.approvals_scrubbed,
+        interactions_scrubbed=scrub_totals.interactions_scrubbed,
         **totals.as_dict(),
     )
 
@@ -832,6 +1123,8 @@ async def run_retention(
     retention_days: int | None = None,
     chat_retention_days: int | None = None,
     outbox_retention_days: int | None = None,
+    approval_retention_days: int | None = None,
+    interaction_retention_days: int | None = None,
     audio_root: str | None = None,
     worker_id: str | None = None,
     emit: Callable[[str], None] = logger.info,
@@ -843,10 +1136,42 @@ async def run_retention(
     outbox_days = (
         settings.OUTBOX_RETENTION_DAYS if outbox_retention_days is None else outbox_retention_days
     )
+    approval_days = (
+        settings.APPROVAL_CONTENT_RETENTION_DAYS
+        if approval_retention_days is None
+        else approval_retention_days
+    )
+    interaction_days = (
+        settings.INTERACTION_CONTENT_RETENTION_DAYS
+        if interaction_retention_days is None
+        else interaction_retention_days
+    )
+    if settings.LEGAL_HOLD:
+        emit("[retention] LEGAL_HOLD=true: refusing every delete and content scrub")
+        held_now = now or datetime.now(UTC)
+        held_worker = worker_id or f"helix-{uuid.uuid4().hex[:8]}"
+        async with session_factory() as session:
+            held_run = await _upsert_run(
+                session,
+                window_start=held_now.replace(hour=0, minute=0, second=0, microsecond=0),
+                cutoff=held_now,
+                days=days,
+                worker_id=held_worker,
+                status=RetentionRunStatus.HELD,
+            )
+            held_run.finished_at = held_now
+            await session.commit()
+        return RetentionReport(
+            status=RetentionRunStatus.HELD,
+            retention_days=days,
+            run_id=held_run.id,
+        )
     if chat_days < 1:
         raise ValueError(f"chat retention days must be >=1, got {chat_days}")
     if outbox_days < 1:
         raise ValueError(f"outbox retention days must be >=1, got {outbox_days}")
+    if approval_days < 1 or interaction_days < 1:
+        raise ValueError("content retention days must be >=1")
     if days == 0:
         waiver = settings.RETENTION_WAIVER_REASON.strip()
         if not waiver:
@@ -871,6 +1196,8 @@ async def run_retention(
             days=days,
             chat_days=chat_days,
             outbox_days=outbox_days,
+            approval_days=approval_days,
+            interaction_days=interaction_days,
             audio_root=root,
             worker_id=worker_id or f"helix-{uuid.uuid4().hex[:8]}",
             emit=emit,
@@ -886,6 +1213,13 @@ async def run_retention(
 
 
 async def _cli() -> None:
+    # R9-C: audit-details remediation is a separate, dry-run-first command.
+    dry_run, apply = _audit_details_mode()
+    if dry_run or apply:
+        # Dry run always wins when both are supplied.
+        result = await scrub_audit_details(dry_run=not (apply and not dry_run), emit=print)
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return
     # R1-D: `--loop` runs the purge repeatedly with jitter; one-shot default.
     loop = _loop_requested()
     interval = _loop_interval_seconds()
@@ -917,6 +1251,16 @@ async def _run_once_and_exit(*, exit_on_partial: bool = True) -> None:
     # should have: partial runs exit non-zero instead of relying on log parsing.
     if exit_on_partial and report.status == RetentionRunStatus.PARTIAL:
         raise SystemExit(1)
+
+
+def _audit_details_mode() -> tuple[bool, bool]:
+    """Return (dry_run, apply) for the pre-G18 details scrub flags."""
+    import sys
+
+    argv = sys.argv[1:]
+    dry = any(a in {"--dry-run", "--audit-details-dry-run"} for a in argv)
+    apply = "--scrub-audit-details" in argv
+    return dry, apply
 
 
 def _loop_requested() -> bool:
