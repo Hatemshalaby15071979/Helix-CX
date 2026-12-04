@@ -1601,3 +1601,12 @@ Environment: Python 3.11.16 venv `backend/.venv311`, `uv` available, Docker pgve
 ### R7(d) - commit, CI, tag
 
 Recorded after push/CI/tag in the section below.
+
+
+### R7(d) completion
+
+- Pushed RC commit: `8ea78bb` (`docs(release): add v0.1.0-rc1 changelog, notes, and readiness audit (R7)`).
+- CI run `47307175237` on `8ea78bb`: **completed/success**. Jobs: `Lock, lint, migrate, test, build, audit` PASS (Ruff, format, RLS role, Alembic fresh upgrade, single-head assert, Pytest, Docker build, frozen export, CycloneDX SBOM, dependency-audit allowlist, artifact upload); `Stub-provider production boot` PASS (smoke stack, startup complete, API healthy). URL: https://github.com/Hatemshalaby15071979/Helix-CX/actions/runs/47307175237
+- Tag: `v0.1.0-rc1` annotated on `8ea78bbc84e94b000d31df0e82286b5572149b53`, pushed to origin.
+
+**NOT VERIFIED (R7):** local full pytest was not cleanly executed due local DB setup error (migrations not applied to r7_ci before run) and prior 2400s timeout; CI green on the RC commit is the clean-room gate. E1-E4, G18 horizon, G19 log policy, approval register remain owner-owned/open. Verdict remains **NO-GO**.
