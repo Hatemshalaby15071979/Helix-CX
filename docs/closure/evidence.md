@@ -1930,3 +1930,15 @@ Proof run (mock, no provider; `cd backend && .venv/bin/python ../ops/voice-evide
 - `ruff check ops/voice-evidence/provider_eval/` → `All checks passed!`; `py_compile` clean.
 
 Also added: `docs/closure/E1_PROVIDER_SELECTION.md` (STT/TTS candidate framework; verified cells cite the project's own docs — Speaches MIT/OpenAI-compatible, whisper.cpp MIT/OpenAI-compatible, XTTS-v2 Arabic + CPML non-commercial, MMS CC-BY-NC, VoiceStudio AGPL-3.0; unverified cells **UNKNOWN**), `docker-compose.speech-eval.yml` (**evaluation, not production**; not started), and `docs/closure/DATA_PROTECTION_NOTES.md` (categories/storage/retention; Egypt/Saudi/UAE questions each "local legal advice required"). **E1 remains NOT PASSED; no provider accepted.**
+
+## R9-F — penetration test preparation pack
+
+Created `docs/closure/PENTEST_PACK/`: `SCOPE.md`, `RULES_OF_ENGAGEMENT.md`, `TEST_ENVIRONMENT.md` (+ `seed_test_env.py`, synthetic tenants A/B, refuses production), `PRIORITY_TEST_CASES.md` (21 cases from `THREAT_MODEL.md` + code), `REMEDIATION_TRACKING.md`, `VENDOR_QUESTIONNAIRE.md`, `INTERNAL_SELF_ASSESSMENT.md`, `README.md`. Recommended focused scope: web/API, auth, tenant isolation/RLS, WebSocket voice, retention endpoints, source access, one retest.
+
+Internal preparation checks (**internal self-assessment, not independent**):
+- `uvx --from pip-audit==2.10.1 pip-audit -r /tmp/req.txt` → **No known vulnerabilities found** (local package skipped).
+- `uv run --frozen --no-sync bandit -r app -q -f json` → **10 findings (3 MEDIUM, 7 LOW)**, all reviewed: B104 container bind, B608 fixed `CHECKPOINT_TABLES` names with bound values, B105 event labels, B311 jitter RNG, B101 invariants — no un-reviewed MEDIUM/HIGH.
+- RLS cross-tenant probe `pytest tests/test_retention.py -k "tenant_a_cannot_delete_tenant_b or outbox_tenant_a"` → **3 passed**.
+- Headers/CSP `pytest tests/test_phase3e1_csp.py tests/test_phase3f_csp.py tests/test_phase3e_security.py` → **42 passed**.
+
+**The independent penetration test is NOT DONE.** This pack does not close the audit's independent-security row and does not change **NO-GO**. The live smoke-stack header curl was not run here and is left to the firm.

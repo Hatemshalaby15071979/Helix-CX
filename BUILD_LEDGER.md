@@ -1056,3 +1056,11 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   (**evaluation only, not started**), and `docs/closure/DATA_PROTECTION_NOTES.md`
   (Egypt/Saudi/UAE questions marked "local legal advice required"). **E1 remains
   NOT PASSED; no provider accepted.**
+- **R9-F (penetration-test preparation).** Added `docs/closure/PENTEST_PACK/`
+  (scope, rules of engagement, test environment + synthetic seeder, 21 priority
+  cases, remediation template, vendor questionnaire, internal self-assessment).
+  Internal preparation (**not independent**): pip-audit **no known
+  vulnerabilities**; bandit **10 findings (3 MEDIUM, 7 LOW), all reviewed**; RLS
+  cross-tenant probe **3 passed**; headers/CSP **42 passed**. The independent test
+  is **NOT DONE**; the audit's independent-security row stays open; verdict stays
+  **NO-GO**.
