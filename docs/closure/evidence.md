@@ -1574,3 +1574,30 @@ The first placeholder-only `docker compose -f docker-compose.prod.yml config --q
 #### R6 pushed CI result
 
 Commit `a2e17663763b62dda6fb7ebd81eb4655e1f74c84` is on `origin/main` (`git ls-remote origin refs/heads/main` returned that SHA). CI run `47146981379` on that exact commit completed successfully. `Lock, lint, migrate, test, build, audit` passed in 6m03s, including full pytest, Ruff, fresh Alembic upgrade/single-head assertion, Docker image build, CycloneDX SBOM and dependency audit. `Stub-provider production boot` passed in 4m14s, including smoke stack start, startup completion, and API health assertion. Run: https://github.com/Hatemshalaby15071979/Helix-CX/actions/runs/47146981379
+
+
+## R7 — Release candidate (2026-12-04)
+
+### Preflight / local checks (this workspace, not a fresh clone)
+
+Environment: Python 3.11.16 venv `backend/.venv311`, `uv` available, Docker pgvector/pgvector:pg16 `r3-verify-pg` on 127.0.0.1:5432, Redis `r3-verify-redis` on 127.0.0.1:6379. These are local verification aids; CI on the pushed commit is the clean-room gate per Rule 7.
+
+| Check | Command | Result | Verdict |
+|---|---|---|---|
+| uv lock | `cd backend && uv lock --check` | `Resolved 128 packages in 37ms` (exit 0) | PASS |
+| Ruff lint | `cd backend && .venv311/bin/python -m ruff check app/ tests/` | `All checks passed!` | PASS |
+| Ruff format | `cd backend && .venv311/bin/python -m ruff format --check app/ tests/` | `187 files already formatted` | PASS |
+| Alembic fresh upgrade + single head + downgrade/upgrade | fresh `r7_cleanroom` DB with pgvector + CI test-double HMAC secret; `alembic upgrade head`, `alembic heads`, `alembic downgrade -1`, `alembic upgrade head`, `alembic heads` | upgraded to `61e1c21fed6f`; heads=`61e1c21fed6f (head)`; downgrade to `c7d8e9f0a1b2` and re-upgrade returned `61e1c21fed6f (head)` | PASS |
+| Compose prod template renders | `docker compose -f backend/docker-compose.prod.yml config --quiet` with required placeholders (DATABASE_URL, REDIS_URL, SECRET_KEY, TENANT_CONTEXT_HMAC_SECRET, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, REDIS_PASSWORD, THROTTLE_ACCOUNT_KEY_SECRET, METRICS_AUTH_TOKEN, BACKEND_CORS_ORIGINS, ENVIRONMENT=production) | exit 0, no output | PASS (render only) |
+| Full pytest (local) | CI-like env on fresh `r7_ci` DB (**migrations not applied before run - operator error in local setup**) | run timed out at 2400s after early progress; log showed 3 failures in `tests/agents/test_hmac_tenant_context.py` due missing `app` schema because DB was not migrated. Local full-suite run is **NOT VERIFIED**. | NOT VERIFIED (local setup error) |
+| Docker image build / `import app.main` as non-root / smoke boot with retention / pip-audit+allowlist / SBOM | CI workflow | Covered by CI job on pushed RC commit; see CI result below. | PENDING CI |
+
+### Artifacts produced (R7 a/c)
+
+- `CHANGELOG.md` - v0.1.0-rc1 RC entry, NO-GO, open owner gates listed.
+- `docs/RELEASE_NOTES_v0.1.0-rc1.md` - RC release notes, NO-GO, required owner inputs.
+- `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md` - original baseline audit preserved + closure table G1-G21 with commit/command/result + Phase 13 Go/No-Go re-run with corrections + verdict NO-GO.
+
+### R7(d) - commit, CI, tag
+
+Recorded after push/CI/tag in the section below.
