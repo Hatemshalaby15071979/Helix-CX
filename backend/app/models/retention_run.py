@@ -23,6 +23,7 @@ class RetentionRunStatus:
     COMPLETED = "completed"
     PARTIAL = "partial"
     FAILED = "failed"
+    HELD = "held"  # R9-C: legal hold refused every delete/scrub in this run
 
 
 class _RunCounts:

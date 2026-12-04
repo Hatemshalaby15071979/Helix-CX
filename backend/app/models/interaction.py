@@ -101,6 +101,9 @@ class Interaction(Base):
     priority: Mapped[str] = mapped_column(String(20), default=InteractionPriority.NORMAL)
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
 
+    # G22: set when content columns are scrubbed; the row itself is retained.
+    scrubbed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # Tool execution info
     tool_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)

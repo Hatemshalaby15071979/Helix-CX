@@ -114,6 +114,8 @@ class Approval(Base):
     )
     before_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     after_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # G22: set when content columns are scrubbed; the row itself is retained.
+    scrubbed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Approver info
     approver_id: Mapped[uuid.UUID | None] = mapped_column(
