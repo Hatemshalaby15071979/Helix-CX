@@ -1,0 +1,26 @@
+# Canonical test-count source (F8)
+
+**This is the single dated source for suite counts. Do not quote counts from the README, CI comments, evidence log, or Phase 13 historical tables — point to this file.**
+
+| Measured (UTC+2) | Commit | Command | Result | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-12-04 | `6d0b5e2` (post R9-B4; includes the 10 new R9-B tests) | `cd backend && CI=true MAX_TEST_SKIPS=11 … .venv311/bin/python -m pytest -q` against fresh PG16+pgvector DB `helix_r9` (roles `postgres`, `helix_runtime_test`), real Redis, `alembic upgrade head` first (single head `61e1c21fed6f`) | **1076 passed, 11 skipped, 0 failed, 0 errors** (291.60s) | Baseline at R8 was 1066 passed / 11 skipped; +10 = the 6 compose-network tests and 4 F3/F4/F5 tests added in R9-B. `MAX_TEST_SKIPS` stayed at 11. |
+
+Skip ceiling: `MAX_TEST_SKIPS=11` (unchanged, never raised). All 11 skips are the real-provider/Ollama-dependent tests; none were added or weakened in R9-B.
+
+Exact environment used for the measurement:
+
+```
+CI=true MAX_TEST_SKIPS=11
+TEST_DATABASE_URL=postgresql+asyncpg://postgres:pg@localhost:55432/helix_r9
+TEST_POSTGRES_DATABASE_URL=…same…
+TEST_PARALLEL_DATABASE_URL=…same…
+TEST_HMAC_DATABASE_URL=…same…
+TEST_HMAC_RUNTIME_URL=postgresql://helix_runtime_test:helix_runtime_test@localhost:55432/helix_r9
+DATABASE_URL=…same as TEST_DATABASE_URL…
+REDIS_URL_TEST=redis://localhost:56379/0
+REDIS_URL=redis://localhost:56379/0
+TENANT_CONTEXT_HMAC_SECRET=<CI test double, not a deployable key>
+```
+
+The HMAC value above is the same unmistakably-patterned test double used in `.github/workflows/ci.yml`; no production credential appears here. CI on the pushed commit is the live confirmation of this count; update this file from a measured run, never from memory.

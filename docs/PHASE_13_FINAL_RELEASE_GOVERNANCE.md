@@ -5,6 +5,11 @@
 This document is a governance and handoff package. It does not authorize deployment, and no
 approval name, signature, or date has been fabricated — the approval register is intentionally empty.
 
+> Superseding note (R9-B5): the historical per-phase counts in §A and the table below are
+> phase-local and MUST NOT be quoted as the current suite result. The single dated source is
+> [`docs/closure/TEST_COUNTS.md`](closure/TEST_COUNTS.md); the authoritative engineering status is
+> [`docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`](PRODUCTION_READINESS_AUDIT_2026-11-30.md).
+
 ---
 
 ## A. Executive release status

@@ -1,0 +1,15 @@
+# Weekly dependency and workflow updates. Owner must review every PR; CI is the
+# merge gate. This file does not enable alerts or change repository settings.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

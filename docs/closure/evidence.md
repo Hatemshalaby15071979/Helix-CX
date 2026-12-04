@@ -1867,3 +1867,10 @@ Key commands and outputs:
 
 - Source verified: `backend/app/core/config.py:129-131` `ACCESS_TOKEN_EXPIRE_MINUTES` default `30`; `backend/docker-compose.prod.yml` `${ACCESS_TOKEN_EXPIRE_MINUTES:-30}`; `app/api/auth.py:284-298` `/logout/all` bumps `token_version`.
 - `SECURITY.md` and `THREAT_MODEL.md` now state the 30-minute default, the stolen-token window, the absence of a denylist, the `/logout/all` invalidation path, and the instruction to set a shorter value (e.g. 10) with the refresh-traffic trade-off. No denylist was added.
+
+## R9-B5 — F10 repo automation + F8 canonical test count
+
+- `.github/dependabot.yml` created: `uv` at `/backend` and `github-actions` at `/`, both weekly. Verified against GitHub docs that `uv` is a supported `package-ecosystem` (docs.github.com dependabot options reference).
+- `.github/CODEOWNERS` created with explicit `@OWNER_TO_REPLACE` placeholder; no invented identity. Owner must replace.
+- Fresh local clean-room-equivalent run at commit `6d0b5e2`: PG16+pgvector `helix_r9` (roles `postgres`, `helix_runtime_test`), real Redis, `alembic upgrade head` → head `61e1c21fed6f`, `CI=true MAX_TEST_SKIPS=11 … pytest -q` → **1076 passed, 11 skipped, 0 failed, 0 errors in 291.60s**. 1066 at R8 + 10 new R9-B tests. Skip ceiling unchanged at 11.
+- `docs/closure/TEST_COUNTS.md` is now the single dated count source; CI comment and Phase 13 doc point to it (README pointer updated too). No decayed count is asserted in CI or Phase 13.
