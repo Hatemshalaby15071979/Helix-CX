@@ -3,7 +3,7 @@
 **Status: NO-GO for production deployment.**
 Engineering closure evidence is recorded below for the identified closure gaps; external owner gates E1–E4 and owner approval remain OPEN. No deployment authorization is granted by this document.
 
-This document contains: (1) the original Phase 0 baseline audit (preserved), (2) the closure table for every identified gap G1–G21, (3) a re-run of the Phase 13 Go/No-Go checklist with corrections, and (4) the explicit NO-GO verdict and open inputs.
+This document contains: (1) the original Phase 0 baseline audit (preserved), (2) the closure table for identified gaps G1–G22 (G22 added 2026-12-04 during reconciliation), (3) a re-run of the Phase 13 Go/No-Go checklist with corrections, and (4) the explicit NO-GO verdict and open inputs.
 
 ---
 ## 1. Original baseline audit (preserved)
@@ -93,7 +93,7 @@ Known constraints honored: no SQLite substitute for PostgreSQL integration testi
 
 
 ---
-## 2. Closure table (G1–G21)
+## 2. Closure table (G1–G22)
 
 Every row below has commit SHA(s), a verifying command, and pasted result/output. Rows without evidence are not marked SATISFIED. `CI` refers to GitHub Actions workflow `CI` on the pushed commit.
 
@@ -115,11 +115,12 @@ Every row below has commit SHA(s), a verifying command, and pasted result/output
 | G14 | PyJWT migration, dependency declaration, audit exceptions cleanup, stub-provider smoke job | `903f15d`,`00ba09f`,`d6eedb1`,`ef9cc24` | `pytest backend/tests/test_jwt_security.py -q` (S0b); CI stub-provider boot job | `81 passed, 1 skipped` in S0b targeted set includes jwt tests; CI stub-provider production boot passes. | CLOSED (engineering) |
 | G15 | Tenant HMAC secret lifecycle: refuse public dev secret, runtime fail-closed, rotation, preflight, CI test double, least-privilege runtime | `b8b0756`,`f3d0bec`,`6e6a228`,`29f31c2`,`d909081`,`9a83ffe`,`6f2208c`,`eadd440` | `cd backend && pytest tests/test_tenant_secret_guard.py -q` (PG DSN, R4) | `9 passed in 46.15s` including production hatch rejection. | CLOSED (engineering) |
 | G16 | Non-voice chat/conversation retention purge under tenant RLS | `23b8756`,`fc70b0d`, R1-G evidence | `pytest backend/tests/test_retention.py -k chat -q` / full retention suite in CI | R1-G: `26 passed` retention tests on PG16; full CI suites green. Inventory marks G16 CLOSED. | CLOSED (engineering) |
-| G17 | Resume outbox terminal-row retention; no payload (redaction N/A); tenant-scoped purge | `528baf4` | `cd backend && pytest tests/test_outbox_retention.py -q` (fresh migrated DB) | `7 passed` (R3); defense-in-depth predicate proven load-bearing. | CLOSED (engineering) |
+| G17 | Resume outbox (`resume_dispatches`) terminal-row retention; **no payload/content columns** (redaction N/A); tenant-scoped purge with defense-in-depth predicate | `528baf4` | `cd backend && pytest tests/test_outbox_retention.py -q` (fresh migrated DB) | `7 passed` (R3); defense-in-depth predicate proven load-bearing. Approval/interaction content persists elsewhere (see G22). | CLOSED (engineering, outbox only) |
 | G18 | Audit details content redaction; never purge audit; horizon owner-owned | `9d9ca6b`, R1-G evidence | `pytest backend/tests/test_audit_redaction.py backend/tests/test_retention.py -k audit -q` | R1-G: audit redaction tests pass; retention preserves audit and does not leak transcript. Horizon remains owner decision. | CLOSED for redaction; OWNER-OWNED horizon |
 | G19 | Operator log retention/redaction/access control external | R6 runbook/docs | Documentation/runbook review | Recorded in transcript inventory and R6/E3; no transcript logged by app. | OWNER-OWNED (R6/E3) |
 | G20 | Outbox purge ran without tenant context; RLS fail-closed meant no purge under runtime role | `528baf4` (fix in same retention work), R3 evidence | `pytest backend/tests/test_retention.py -k outbox_tenant_a_cannot_delete_tenant_b_rows -q` | R3: fail-first `1 failed` before fix, then `3 passed, 23 deselected` after fix. | CLOSED (engineering) |
 | G21 | Outbox purge defense-in-depth: explicit tenant predicate required because superuser/admin bypasses RLS | `528baf4`, R3 evidence | Remove predicate test in R3 | R3: `assert 2 == 1` with predicate removed; restored `7 passed`. | CLOSED (engineering) |
+| G22 | Unpurged approval/interaction/checkpoint-protected resume-adjacent content: approvals and interactions retain tool args/state/result/error fields after G16 conversation nulling; checkpoints retained while conversation protected; historical audit details may predate G18 redaction | R7 reconciliation (2026-12-04): `backend/app/models/approval.py`, `backend/app/models/interaction.py`, `backend/app/services/retention.py`, `docs/closure/transcript_inventory.md` | `python3 -c "from app.models.approval import Approval; print([c.name for c in Approval.__table__.columns if c.name in ('action_details','tool_parameters','before_state','after_state','action_description','approver_notes')])"` (inspection) and retention code review | Fields present on models; retention nulls conversation_id only, no row deletion/scrub. See transcript_inventory G22. | **OPEN — owner decision/engineering follow-up required** |
 
 
 ---
@@ -150,7 +151,7 @@ Source: `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`. This re-run corrects overst
 ---
 ## 4. Verdict
 
-**Engineering closure:** SATISFIED for identified closure gaps G1–G21, with evidence rows above and CI green on pushed commits. G18 redaction is closed; G18 retention horizon and G19 log policy are owner-owned. G9 is closed against the original Phase 0 baseline audit definition.
+**Engineering closure:** NOT SATISFIED. G1–G21 and G18 redaction have engineering evidence as recorded above, but G22 (unpurged approval/interaction/checkpoint-protected content) was identified during R7 reconciliation (2026-12-04) and is **OPEN** pending owner policy decision and engineering implementation. G18 retention horizon and G19 log policy remain owner-owned. G9 is closed against the original Phase 0 baseline audit definition.
 
 **Release verdict:** **NO-GO** for production deployment.
 

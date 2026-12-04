@@ -1610,3 +1610,109 @@ Recorded after push/CI/tag in the section below.
 - Tag: `v0.1.0-rc1` annotated on `8ea78bbc84e94b000d31df0e82286b5572149b53`, pushed to origin.
 
 **NOT VERIFIED (R7):** local full pytest was not cleanly executed due local DB setup error (migrations not applied to r7_ci before run) and prior 2400s timeout; CI green on the RC commit is the clean-room gate. E1-E4, G18 horizon, G19 log policy, approval register remain owner-owned/open. Verdict remains **NO-GO**.
+
+
+## R7 reconciliation — push state, G17/G22, clean-clone, E3 (2026-12-04)
+
+### 1. Push state (commands run)
+
+```text
+$ git remote -v
+origin	https://github.com/Hatemshalaby15071979/Helix-CX.git (fetch)
+origin	https://github.com/Hatemshalaby15071979/Helix-CX.git (push)
+
+$ git ls-remote --tags origin
+b98f2c5595d2928099f14001c5f93e2292dd04f6	refs/tags/v0.1.0-rc1
+8ea78bbc84e94b000d31df0e82286b5572149b53	refs/tags/v0.1.0-rc1^{}
+
+$ git rev-parse HEAD origin/main v0.1.0-rc1
+8d330eef94f151b541092c402c1ad8347527b685
+8d330eef94f151b541092c402c1ad8347527b685
+b98f2c5595d2928099f14001c5f93e2292dd04f6
+
+$ git diff --stat v0.1.0-rc1..HEAD
+ docs/closure/evidence.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+$ gh repo view --json visibility
+{"visibility":"PRIVATE"}
+```
+
+Explanation for earlier "Repository not found / 404": no 404 was reproduced in this session. Current evidence shows origin is configured to the private GitHub repo, `gh` is authenticated as `Hatemshalaby15071979` with repo scope, `git ls-remote` returns refs/tags, and `gh repo view` returns `PRIVATE`. The plausible historical cause for a 404 on a private repo is unauthenticated/insufficiently-scoped access or wrong remote URL; current access is verified working by the commands above. Any prior 404 remains **NOT VERIFIED** from this session's logs beyond that inference.
+
+### 2. G17 reconciliation
+
+Re-verified by code inspection:
+- `backend/app/models/resume_dispatch.py`: `ResumeDispatch` has no payload/content columns (IDs, turn_index, execution_thread, idempotency_key, status, attempts, lease/error/timestamps only).
+- `backend/app/models/approval.py`: contains `action_description` Text, `action_details` JSON, `tool_parameters` JSON, `before_state` JSON, `after_state` JSON, `approver_notes` Text.
+- `backend/app/models/interaction.py`: contains `tool_parameters` JSON, `result` JSON, `error_message` Text, `tool_description`/`tool_description_ar` Text.
+- `backend/app/services/retention.py`: G16 chat purge nulls `conversation_id` on approvals/interactions but does not delete rows or scrub content fields. Outbox terminal purge deletes terminal `resume_dispatches` rows only.
+
+Correction: G17 is accurate for `resume_dispatches` (no payload) but transcript inventory wording needed to separate outbox from approval/interaction/checkpoint content. `docs/closure/transcript_inventory.md` updated; `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md` G17 wording clarified and **G22 OPEN** added for unpurged approval/interaction/checkpoint-protected content and possible historical audit detail content.
+
+### 3. Local clean-room (v0.1.0-rc1)
+
+Commands (fresh clone):
+```text
+$ rm -rf /tmp/opencode/r7-cleanroom
+$ git clone --depth 1 --branch v0.1.0-rc1 https://github.com/Hatemshalaby15071979/Helix-CX.git /tmp/opencode/r7-cleanroom
+(detached HEAD at v0.1.0-rc1)
+
+$ cd /tmp/opencode/r7-cleanroom/backend && uv sync --frozen --python 3.11
+... installed deps ...
+
+$ uv sync --frozen --extra dev
+... pytest/ruff/selenium etc installed ...
+
+$ docker run -d --name r7-cleanroom-pg -e POSTGRES_PASSWORD=pg -p 55433:5432 pgvector/pgvector:pg16
+$ docker run -d --name r7-cleanroom-redis -p 56380:6379 redis:7-alpine
+$ docker exec r7-cleanroom-pg psql -U postgres -c "CREATE ROLE helix_runtime NOLOGIN NOBYPASSRLS;"
+CREATE ROLE
+$ docker exec r7-cleanroom-pg psql -U postgres -c "CREATE ROLE helix_runtime_test LOGIN PASSWORD 'helix_runtime_test' NOBYPASSRLS;"
+CREATE ROLE
+$ docker exec r7-cleanroom-pg psql -U postgres -c "CREATE DATABASE r7clean;"
+CREATE DATABASE
+$ docker exec r7-cleanroom-pg psql -U postgres -d r7clean -c "CREATE EXTENSION IF NOT EXISTS vector;"
+CREATE EXTENSION
+
+$ DATABASE_URL=postgresql+asyncpg://postgres:pg@127.0.0.1:55433/r7clean TENANT_CONTEXT_HMAC_SECRET=<CI-test-double> .venv/bin/python -m alembic upgrade head
+... Running upgrade c7d8e9f0a1b2 -> 61e1c21fed6f, Add outbox_dispatches_deleted to retention_runs and retention_run_tenants.
+
+$ env ... CI=true MAX_TEST_SKIPS=11 .venv/bin/python -m pytest -q -rs
+===== 6 failed, 1060 passed, 11 skipped, 491 warnings in 247.33s (0:04:07) =====
+```
+
+Skip breakdown:
+```text
+SKIPPED [1] tests/test_embeddings.py:139: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:145: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:156: Ollama provider not running
+SKIPPED [1] tests/test_phase10_provider.py:50: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase10_provider.py:64: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase9_real_provider.py:62: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:72: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:82: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:113: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:125: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:135: no usable real provider in environment
+```
+
+Failures (6): `tests/test_tenant_secret_guard.py` `TestMigrationGuard` tests (`test_generated_secret_is_installed_and_is_not_dev`, `test_dev_secret_database_is_rejected_then_rotated`, `test_downgrade_and_upgrade_cycle`, and 3 others) all failed with `asyncpg.exceptions.InvalidCatalogNameError: database "g15_..." does not exist` while alembic subprocess connected to `0.0.0.0:5432`. Root cause: `tests/test_tenant_secret_guard.py::_db_url` hardcodes `0.0.0.0:5432`; the clean-room PG container was mapped to host 55433 (port 5432 already occupied by r3-verify-pg). The test-created DBs existed on 55433 but alembic connected to 5432. Confirmation: running `pytest -q tests/test_tenant_secret_guard.py` against port 5432 gave `9 passed in 43.05s`. **Classification: environment/fixture-port coupling, not a v0.1.0-rc1 regression.** Still means this local clean-room run is **NOT a clean PASS** under the exact port-mapped setup used.
+
+Earlier R7 local timeout cause: the prior local full-suite attempt ran pytest on `r7_ci` before applying migrations; `test_hmac_tenant_context.py` failed with `schema "app" does not exist` and the run timed out at 2400s with minimal buffered log output. That was a local DB setup error, not evidence against the RC commit.
+
+### 4. E3 runbook (untracked) vs R6 E3 section
+
+`docs/E3_INFRASTRUCTURE_RUNBOOK.md` is untracked (no git history). Diff command: `diff -u <(sed -n '40,85p' docs/closure/R6_EXTERNAL_GATE_RUNBOOKS.md) docs/E3_INFRASTRUCTURE_RUNBOOK.md`.
+
+Key observations:
+- E3 runbook is much longer/more operational (432 lines) than R6 E3 section (46 lines). It adds secrets table, TLS/proxy checklist, DB provisioning SQL, health verification curls, monitoring import/verification steps, rollback procedure, Argon2id benchmark procedure, and detailed checklists.
+- **Stale migration-head reference:** E3 runbook states "Full migration chain to head `c7d8e9f0a1b2`..." and `alembic current  # expect c7d8e9f0a1b2`. Current head is `61e1c21fed6f`. This is stale and must be corrected before use.
+- E3 runbook includes a literal dev HMAC secret hex in text as "compromised example" context; reproducing/publicizing it is undesirable even if already public in git history - merge should avoid reintroducing it in operator runbooks except as a "never use; treat as compromised if ever seen" warning without repeating the value.
+- R6 has stronger G15/G18/G19 owner-decision framing, explicit "do not print secrets", isolated-target restore/E4 linkage, and approval register/GitHub-hardening boundaries. E3 lacks G18/G19 decision framing and R6's "no routine downgrade/overwrite" guardrails.
+
+**Proposed merge (do not commit E3 as-is):** create a reviewed `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` or fold into R6 by (1) updating head to `61e1c21fed6f` and making it dynamic (`alembic heads`/`alembic current`), (2) removing literal dev-secret value, (3) aligning secret names with current compose/templates, (4) adding G18/G19 owner-decision and E4 restore dependencies, (5) keeping R6's "no secret in shell history/command args" and isolated-target rules, (6) marking owner sign-off required. Keep untracked file untouched until owner/author review.
+
+### 5. VoiceStudio/credentials
+
+Not touched. No VoiceStudio, provider, or credential actions performed.
