@@ -61,6 +61,10 @@ REQUIRED_IN_TEMPLATES = {
     "VOICE_PROVIDER_RETENTION_POLICY",
     "VOICE_TRANSCRIPT_RETENTION_DAYS",
     "CHAT_RETENTION_DAYS",
+    "APPROVAL_CONTENT_RETENTION_DAYS",
+    "INTERACTION_CONTENT_RETENTION_DAYS",
+    "AUDIT_DETAILS_SCRUB_ENABLED",
+    "LEGAL_HOLD",
     "VOICE_AUDIO_STORAGE_DIR",
     "RETENTION_WAIVER_REASON",
     # startup probes
@@ -356,6 +360,25 @@ def test_chat_retention_days_default_and_bounds() -> None:
     for bad in (0, -1, 366):
         with pytest.raises(ValidationError, match="CHAT_RETENTION_DAYS"):
             Settings(**{**VALID_PROD, "CHAT_RETENTION_DAYS": bad})
+
+
+@pytest.mark.parametrize(
+    "name", ["APPROVAL_CONTENT_RETENTION_DAYS", "INTERACTION_CONTENT_RETENTION_DAYS"]
+)
+def test_g22_content_retention_days_default_and_bounds(name: str) -> None:
+    """R9-C: both content windows default to 90 and are bounded 1..365."""
+    assert getattr(Settings(**VALID_PROD), name) == 90
+    assert getattr(Settings(**{**VALID_PROD, name: 1}), name) == 1
+    assert getattr(Settings(**{**VALID_PROD, name: 365}), name) == 365
+    for bad in (0, -1, 366):
+        with pytest.raises(ValidationError, match=name):
+            Settings(**{**VALID_PROD, name: bad})
+
+
+def test_g22_opt_in_flags_default_off() -> None:
+    s = Settings(**VALID_PROD)
+    assert s.AUDIT_DETAILS_SCRUB_ENABLED is False
+    assert s.LEGAL_HOLD is False
 
 
 def test_argon2_params_bounded_at_owasp_minimum() -> None:
