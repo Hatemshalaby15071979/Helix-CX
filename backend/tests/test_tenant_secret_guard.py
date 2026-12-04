@@ -56,9 +56,15 @@ def _db_url(db_name: str) -> str:
     base = os.environ.get("TEST_DATABASE_URL", "")
     assert base.startswith("postgresql+asyncpg://"), "TEST_DATABASE_URL must be a PG DSN"
     parts = urlsplit(base)
-    # 0.0.0.0 is non-loopback for the production config guard yet connects locally.
+    host = parts.hostname or "127.0.0.1"
+    # Production config guard rejects loopback hosts; 0.0.0.0 connects locally but
+    # is not treated as loopback by that guard. Preserve a non-loopback host for
+    # loopback-configured test URLs while deriving the port from config.
+    if host in {"127.0.0.1", "localhost", "::1"}:
+        host = "0.0.0.0"
+    port = parts.port or 5432
     userinfo = parts.netloc.rsplit("@", 1)[0] + "@" if "@" in parts.netloc else ""
-    return urlunsplit(("postgresql", f"{userinfo}0.0.0.0:5432", f"/{db_name}", "", ""))
+    return urlunsplit(("postgresql", f"{userinfo}{host}:{port}", f"/{db_name}", "", ""))
 
 
 def _sqlalchemy_db_url(db_name: str) -> str:
