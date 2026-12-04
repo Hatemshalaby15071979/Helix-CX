@@ -35,6 +35,40 @@ It is written for the Arabic that customers actually speak — Egyptian and Gulf
 dialects included — not an English product with an Arabic translation layer
 bolted on.
 
+## Architecture
+
+One FastAPI process serves the agent UI, the API and the voice WebSocket. A
+LangGraph supervisor plans each turn and delegates to bounded specialists
+(knowledge, CRM, customer support, escalation); retrieval runs against
+PostgreSQL with `pgvector` and every answer carries the passages it came from.
+Consequential actions do not execute inline: the approval decision and the
+graph-resume event are committed in one transaction to a durable outbox, which a
+worker claims atomically with `FOR UPDATE SKIP LOCKED` and a lease. Tenant
+identity is not a request parameter — the application mints an HMAC-signed
+tenant context that a `SECURITY DEFINER` database function verifies before
+row-level security returns a row. Speech is optional and disabled by default;
+when enabled it goes through OpenAI-compatible STT/TTS adapters.
+
+```mermaid
+flowchart LR
+  U["Agent / customer<br/>browser · RTL Arabic/English"] -->|HTTPS| API["FastAPI<br/>auth · throttling · CSP"]
+  API --> SUP["LangGraph supervisor<br/>knowledge · CRM · support · escalation"]
+  SUP --> RET["Retrieval<br/>pgvector + citations<br/>answerability gate"]
+  SUP --> APR["Approval engine<br/>durable decision + expiry"]
+  APR --> OUT["Durable resume outbox<br/>idempotent key + lease claim"]
+  API --> DB[("PostgreSQL 16<br/>RLS + HMAC tenant context")]
+  API --> RED[("Redis<br/>sessions · throttling")]
+  SUP --> LLM["Ollama-compatible<br/>chat + embeddings"]
+  API -. optional .-> VOICE["STT / TTS adapters<br/>OpenAI-compatible"]
+  RET --> DB
+  APR --> DB
+  OUT --> DB
+```
+
+The deployment view — reverse proxy, containers, networks and secret injection —
+is in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). It is a reference topology,
+not a live deployment.
+
 ## What it does
 
 - **Answers from your procedures, with citations.** Documents are ingested,
@@ -55,44 +89,84 @@ bolted on.
   over.
 - **Can speak, when you connect a provider.** A voice WebSocket path with
   short-lived single-use tickets, barge-in and retention controls. STT and TTS
-  are **disabled by default**.  The OpenAI-compatible adapters
+  are **disabled by default**. The OpenAI-compatible adapters
   (`VOICE_STT_PROVIDER=openai` / `VOICE_TTS_PROVIDER=openai`) support any
-  endpoint that speaks `/audio/speech` and `/audio/transcriptions` —
-  including a locally running VoiceStudio.  E1: technical evidence collected
-  against VoiceStudio (local); owner sign-off PENDING; not valid for any other
-  provider.  See
-  [`ops/voice-evidence/live_acceptance.py`](ops/voice-evidence/live_acceptance.py)
-  and the S1 entry in
-  [`docs/closure/evidence.md`](docs/closure/evidence.md).
+  endpoint that speaks `/audio/speech` and `/audio/transcriptions`.
 - **Isolates tenants in the database.** PostgreSQL row-level security plus an
   HMAC-signed tenant context, enforced by a runtime role that is
   `NOSUPERUSER` / `NOBYPASSRLS` — not only application-side filters.
 - **Shows supervisors what happened.** Conversation, approval and operational
   views, Prometheus metrics and OpenTelemetry traces.
 
-## Where it stands
+## Key engineering decisions
 
-Status first, because it matters more than the feature list.
+These are the choices that shaped the code. Each one names what was rejected
+and why; the full record is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-- **Engineering acceptance is green** for everything that can legitimately run
-  in this environment: the full PostgreSQL suite, migrations, lint, secret
-  scanning, browser and accessibility automation, and real-PostgreSQL RLS
-  attack tests. The dated, reproducible record is
-  [`docs/closure/evidence.md`](docs/closure/evidence.md); CI is the live status.
-- **Production deployment is NO-GO.** The mandatory external gates remain open:
-  live STT/TTS execution against the operator-chosen production provider
-  (E1: technical evidence collected against VoiceStudio, local; owner
-  sign-off PENDING; not valid for any other provider — see the S1 entry in
-  [`docs/closure/evidence.md`](docs/closure/evidence.md)), a human
-  screen-reader sign-off, provisioned production
-  infrastructure (TLS, proxy, secrets, monitoring), production-equivalent
-  backup/restore, and explicit owner authorization. The approval register is
-  intentionally empty — no name, signature or date has been invented. See
-  [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
-- **No independent external security audit** has been performed. The security
-  work here is engineering evidence, not an assurance certificate.
-- **A green suite is not a deployment authorisation.** The code is honest about
-  the difference; this README is too.
+| Decision | Rejected alternative | Why |
+|---|---|---|
+| **Tenant identity is HMAC-signed and verified inside PostgreSQL.** The app sets `app.tenant_id` and `app.tenant_token`; a `SECURITY DEFINER` function returns the tenant only if the HMAC matches. | Trusting a plain `current_setting('app.tenant_id')` GUC, or application-only `WHERE tenant_id = …` filters. | A mutable GUC is forgeable by anyone who can run SQL under the shared runtime role. The spoofing attack is a permanent regression test, and the runtime role is `NOBYPASSRLS`. |
+| **Production configuration fails closed.** Missing secrets, an unverified signature, an unanswerable question or a non-finite score is a refusal. The public development tenant key is rejected at migration, startup and preflight. | A permissive default so a misconfigured deployment still boots. | A service that starts with a known key is worse than one that refuses to start. |
+| **Passwords are Argon2id; legacy bcrypt rows upgrade on login.** | Keeping bcrypt, or a one-off offline rehash. | Argon2id is the current OWASP recommendation; upgrade-on-login migrates real users without locking anyone out or shipping a migration that cannot know the plaintext. |
+| **Approval → resume is a transactional outbox with an idempotency key.** The decision and the dispatch row commit together; workers claim with `FOR UPDATE SKIP LOCKED` and a lease. | Resuming the graph inline after the HTTP approval, or an in-memory queue. | A crash between "approved" and "resumed" must not lose the action or run it twice. The unique key makes duplicate submissions collapse to one row. |
+| **Retention scrubs content and keeps rows.** Old message/approval content is replaced with `[REDACTED]` and marked `scrubbed_at`; audit rows survive. `LEGAL_HOLD` refuses every delete and scrub. | Deleting whole rows, or leaving content forever. | Deleting destroys the audit trail; keeping it forever creates a data-protection liability. Scrubbing is idempotent and tenant-scoped. |
+
+## Verification story
+
+The gate is a command, not a sentence. CI runs on every push to `main` and on
+pull requests:
+
+- **Lock and lint** — `uv lock --check`, frozen install, an import guard for
+  undeclared dependencies, `ruff check`, `ruff format --check`, and a
+  baseline-scoped `mypy app`.
+- **Schema** — `alembic upgrade head` against a fresh PostgreSQL 16 + `pgvector`
+  service, then an assertion that there is exactly one Alembic head.
+- **Tests** — the full `pytest -q` suite against real PostgreSQL and Redis, with
+  a skip ceiling (`MAX_TEST_SKIPS=11`) that may only go down.
+- **Build** — `docker build` of the backend image.
+- **Supply chain** — a CycloneDX SBOM is generated and uploaded, and an
+  enforcing `pip-audit` allowlist fails the build on an unlisted advisory or an
+  expired entry.
+- **Production boot** — a second job starts the stub-provider compose stack,
+  waits for `Application startup complete`, checks `/api/v1/health`, and proves
+  egress isolation: the API reaches the provider stub, the retention worker does
+  not.
+
+Beyond CI, and recorded with commands and output in
+[`docs/closure/evidence.md`](docs/closure/evidence.md):
+
+- **Secret scanning** — `gitleaks` over the working tree and full history
+  (67 commits, no leaks at the last recorded run). This is a recorded manual
+  step, not a CI job; the allowlist names exact synthetic values, never a
+  blanket ignore.
+- **Clean-room** — a fresh clone of the `v0.1.0-rc1` tag was installed and run
+  against a fresh database. It surfaced a test fixture that hard-coded a
+  database port; the fixture now derives host and port from the test DSN
+  (`R8.1`), and the current suite count is measured, not remembered.
+- **Dated suite counts** — the single source is
+  [`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md). It is updated
+  from a measured run and carries the commit SHA; CI is the live status.
+
+A green suite is engineering evidence. It is not a deployment authorisation.
+
+## Production status
+
+Engineering release candidate v0.1.0-rc1 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
+
+| Gate | State | What closes it |
+|---|---|---|
+| Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
+| E1 — speech provider | **OPEN** | A signed live STT/TTS report for the operator-chosen provider. The evaluation kit and licence/Arabic findings are in [`docs/closure/E1_PROVIDER_SELECTION.md`](docs/closure/E1_PROVIDER_SELECTION.md) and [`ops/voice-evidence/provider_eval/`](ops/voice-evidence/provider_eval/) |
+| E2 — accessibility | **OPEN** | A named human screen-reader sign-off over the 18 workflows in [`docs/PHASE_9_SCREEN_READER_CHECKLIST.md`](docs/PHASE_9_SCREEN_READER_CHECKLIST.md) |
+| E3 — infrastructure | **OPEN** | A provisioned and validated environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
+| E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
+| Independent security assessment | **OPEN** | An external assessment. The preparation pack is in [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/); no audit has been performed |
+| Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty — no name, signature or date has been invented |
+
+The governing record is
+[`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
+The approval register is empty on purpose. This repository does not claim
+production authorisation, and it does not claim to be independently audited.
 
 ## Quick start (development)
 
@@ -163,13 +237,14 @@ Deeper design notes live in
 - **Untrusted input is treated as untrusted.** Prompt-injection scanning,
   retrieval-poisoning checks, output guarding and cross-tenant canaries are part
   of the test suite, not an afterthought.
-- **Secrets stay out of the repository.** Gitleaks runs over history and the
-  working tree; its allowlist names exact synthetic values and paths, never a
-  blanket ignore.
+- **Secrets stay out of the repository.** Gitleaks scans history and the working
+  tree; its allowlist names exact synthetic values and paths, never a blanket
+  ignore.
 
 The governing rules are in [`00_CONSTITUTION.md`](00_CONSTITUTION.md) and
 [`governance.md`](governance.md). Operational detail is in
-[`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md).
+[`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md); the threat model is
+in [`THREAT_MODEL.md`](THREAT_MODEL.md).
 
 ## Repository map
 
@@ -179,7 +254,9 @@ backend/            FastAPI application, agents, migrations, tests
   alembic/          Migration chain
   tests/            PostgreSQL, Redis, browser and security suites
 docs/               Architecture, acceptance, operations and closure records
+  closure/          Dated evidence, plans, test counts, gate preparation packs
 ops/                Reverse-proxy examples and voice evidence fixtures
+  voice-evidence/   Live acceptance scripts and the provider-evaluation kit
 scripts/            Preflight and tenant-secret rotation
 00_CONSTITUTION.md  The rules this repository is held to
 agents.md           Build ledger and activity log
@@ -192,13 +269,19 @@ and data-model reference.
 
 | Document | What it answers |
 |---|---|
+| [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) | One-page overview: problem, architecture, what was built, what was verified, what is open |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | The key design decisions, the alternative rejected and the reason |
 | [`docs/README.md`](docs/README.md) | Index of every document in `docs/` |
 | [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Current release status, external gates and the empty approval register |
+| [`docs/closure/evidence.md`](docs/closure/evidence.md) | Dated closure evidence, commands and results |
+| [`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md) | The single dated source for suite counts |
+| [`docs/closure/E1_PROVIDER_SELECTION.md`](docs/closure/E1_PROVIDER_SELECTION.md) | Speech-provider licence, Arabic support and evaluation framework |
+| [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/) | Scope, rules of engagement and test cases for an external assessment |
+| [`docs/closure/DATA_PROTECTION_NOTES.md`](docs/closure/DATA_PROTECTION_NOTES.md) | Personal-data categories, retention controls and jurisdiction questions |
 | [`docs/PHASE_8_OPERATIONS_RUNBOOK.md`](docs/PHASE_8_OPERATIONS_RUNBOOK.md) | Configuration, migrations, retention, rotation and rollback |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deployment architecture and preflight |
 | [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md) | Security controls and their evidence |
 | [`docs/PHASE_9_SCREEN_READER_CHECKLIST.md`](docs/PHASE_9_SCREEN_READER_CHECKLIST.md) | The 18-workflow human accessibility gate |
-| [`docs/closure/evidence.md`](docs/closure/evidence.md) | Dated closure evidence, commands and results |
 | [`agents.md`](agents.md) | Build ledger: what changed, when, and why |
 
 ## What this is not

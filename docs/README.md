@@ -20,6 +20,8 @@ Three rules matter when reading these files:
 | Document | What it is |
 |---|---|
 | [`../README.md`](../README.md) | Product overview, quick start, honest status |
+| [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) | One-page orientation: problem, architecture, what was built, what was verified, what is open |
+| [`DECISIONS.md`](DECISIONS.md) | Ten design decisions with the rejected alternative and the reason |
 | [`../00_CONSTITUTION.md`](../00_CONSTITUTION.md) | The rules this repository is held to |
 | [`../governance.md`](../governance.md) | Scope, stack and governance invariants |
 | [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Current release status, external gates, empty approval register |
