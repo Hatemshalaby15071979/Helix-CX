@@ -1037,3 +1037,22 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   or weakened — after a CI `TimeoutError`. Full suite: **1087 passed, 11 skipped,
   0 failed**. G22 marked CLOSED (engineering) in the audit and inventory; **G18
   horizon and G19 remain owner-owned**. Verdict remains **NO-GO**.
+- **R9-D (readiness audit update).** `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`:
+  engineering closure is now **SATISFIED (engineering only)** because every G1–G22
+  row has evidence; G22 closed (R9-C). Added a **"Independent security assessment:
+  NOT DONE — required before go-live"** row. E1 row now carries the VoiceStudio
+  suitability findings N4 (`accountEnabled: true`, runtime egress **UNKNOWN**) and
+  N5 (desktop Electron app, no headless/service supervision; concurrency and
+  resources **NOT MEASURED**). Release verdict unchanged: **NO-GO**. G18 horizon
+  and G19 log policy stay owner-owned.
+- **R9-E (speech provider evaluation kit — preparation only).** Added
+  `ops/voice-evidence/provider_eval/` (harness, 60 synthetic phrases, owner-decided
+  `thresholds.yml`, resource sampler, stdlib mock, real-adapter failure injection).
+  Mock self-test: health 200/200, concurrency 1–12 all ok (p95 48–110.7 ms),
+  failure injection **7/7 PASS**, GPU **NOT MEASURED** (not claimed), verdicts
+  **OWNER TO DECIDE**. Added `docs/closure/E1_PROVIDER_SELECTION.md` (candidate
+  framework; verified vs each project's docs, unknowns marked UNKNOWN; XTTS-v2 CPML
+  and MMS CC-BY-NC flagged non-commercial), `docker-compose.speech-eval.yml`
+  (**evaluation only, not started**), and `docs/closure/DATA_PROTECTION_NOTES.md`
+  (Egypt/Saudi/UAE questions marked "local legal advice required"). **E1 remains
+  NOT PASSED; no provider accepted.**

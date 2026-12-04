@@ -1901,3 +1901,32 @@ Evidence:
 - Full suite (fresh PG `helix_r9c`, real Redis 56379, `CI=true MAX_TEST_SKIPS=11`, Python 3.11.16): **1087 passed, 11 skipped, 0 failed, 0 errors in 342.99s**. Skips stayed at 11.
 
 CI flake found and fixed (not weakened): CI on `e86bb38` failed `tests/test_retention.py::test_loop_reentry_when_lock_held_elsewhere` with `TimeoutError`. Root cause: the test's second tick ran a full retention purge against the shared suite database (global engine), which accumulates all suite data and can exceed the 15s timeout on a loaded runner. Fix (commit `ff709bd`): the spy injects the per-test SQLite factory for the purge body, while the advisory lock is still acquired against real PostgreSQL. The 15s timeout and all lock assertions are unchanged; no test was skipped or relaxed. Re-run: `pytest tests/test_retention.py -q` → **27 passed in 27.51s**; full suite above is green.
+
+## R9-D — production-readiness audit update
+
+`docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md` updated (verdict unchanged: NO-GO):
+- Engineering closure: **SATISFIED (engineering only)** — every G1–G22 row now has evidence; G22 closed in R9-C. G18 horizon and G19 log policy remain owner-owned, not engineering gaps.
+- New Go/No-Go row: **Independent security assessment — NOT DONE, required before go-live.**
+- E1 row now carries VoiceStudio suitability findings **N4** (`cloud-switches.json` `accountEnabled: true`; runtime egress/telemetry **UNKNOWN**) and **N5** (Electron desktop app; no headless/service supervision; concurrency and CPU/RAM/GPU **NOT MEASURED**). Source: `docs/closure/E1_VOICESTUDIO_SUITABILITY.md`.
+- Open gates listed: E1, E2, E3, E4, independent security assessment, approval register, G18 horizon, G19 log policy. No gate was marked PASS.
+
+## R9-E — on-premises speech provider evaluation kit (preparation only)
+
+Created `ops/voice-evidence/provider_eval/` (provider-neutral, OpenAI-compatible):
+- `harness.py` — subcommands `health`, `roundtrip`, `concurrency`, `resources`, `failures`, `all`; reuses `app.services.arabic.normalize_arabic` for CER; writes `results_*.json` + `summary_*.md`.
+- `phrases_ar.json` — 20 MSA + 20 Egyptian + 20 Gulf synthetic phrases (60). Synthetic dialect audio is **not** a measure of real-world accuracy.
+- `thresholds.yml` — every value `null` / **OWNER TO DECIDE**; the harness cannot emit pass/fail until the owner sets them.
+- `resource_sampler.py` — `/proc` CPU/RAM + `rocm-smi`/`nvidia-smi` GPU; reports `NOT MEASURED` when no reading.
+- `mock_provider.py` — stdlib OpenAI-compatible mock (ok/empty/truncated/badwav/500/slow).
+- `failure_injection.py` — drives the **real** adapters `OpenAITTSProvider`/`OpenAISTTProvider`.
+
+Proof run (mock, no provider; `cd backend && .venv/bin/python ../ops/voice-evidence/provider_eval/harness.py --mock all`):
+- health: tts 200, stt 200.
+- CER: msa/egyptian/gulf `cer_mean=0.0` (mock echoes; proves plumbing only).
+- concurrency: 1→12 concurrent all ok, p95 48.0 / 86.0 / 90.5 / 91.7 / 110.7 ms, error_rate 0.0.
+- resources: CPU/RAM sampled; **GPU NOT MEASURED** (no `rocm-smi` reading) — not claimed.
+- failure injection: **PASS 7/7** (tts ok emits; empty/truncated/badwav/500 rejected; stt empty→None; stt 500 rejected).
+- verdicts: all **OWNER TO DECIDE** (thresholds null).
+- `ruff check ops/voice-evidence/provider_eval/` → `All checks passed!`; `py_compile` clean.
+
+Also added: `docs/closure/E1_PROVIDER_SELECTION.md` (STT/TTS candidate framework; verified cells cite the project's own docs — Speaches MIT/OpenAI-compatible, whisper.cpp MIT/OpenAI-compatible, XTTS-v2 Arabic + CPML non-commercial, MMS CC-BY-NC, VoiceStudio AGPL-3.0; unverified cells **UNKNOWN**), `docker-compose.speech-eval.yml` (**evaluation, not production**; not started), and `docs/closure/DATA_PROTECTION_NOTES.md` (categories/storage/retention; Egypt/Saudi/UAE questions each "local legal advice required"). **E1 remains NOT PASSED; no provider accepted.**

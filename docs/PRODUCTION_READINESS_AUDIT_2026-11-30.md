@@ -140,22 +140,23 @@ Source: `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`. This re-run corrects overst
 | Dependency audit / SBOM / allowlist | CI steps "Generate CycloneDX SBOM", "Enforce dependency-audit allowlist" | CI green; no known vulnerabilities reported in earlier closure runs | PASS (CI) |
 | Tenant isolation / RLS / secret lifecycle | G15/G20/G21/G16/G17 tests and evidence | Guard tests pass; RLS purge isolation proven | PASS (engineering) |
 | Retention/outbox/audit controls | G7/G16/G17/G18/G20/G21 evidence | Implemented and tested; G18 horizon owner-owned | PASS with owner follow-up (horizon) |
-| E1 Real STT/TTS live provider + owner sign-off | R5 evidence | Technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider. Locality NOT VERIFIED for production/provider claims. | **OPEN / NOT VERIFIED** |
+| E1 Real STT/TTS live provider + owner sign-off | R5 evidence; R9-D VoiceStudio suitability (`docs/closure/E1_VOICESTUDIO_SUITABILITY.md`) | Technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider. Locality NOT VERIFIED for production/provider claims. **Suitability findings:** N4 — `accountEnabled: true` observed in `cloud-switches.json` while runtime telemetry/egress is **UNKNOWN**; N5 — VoiceStudio is an Electron desktop app with **no headless/service supervision** (no systemd unit; container mode documented but not run). Concurrency and CPU/RAM/GPU **NOT MEASURED** (provider stopped). | **OPEN / NOT VERIFIED** |
 | E2 Human screen-reader review (18 workflows) | R6 runbook only | Checklist/runbook prepared; no human SR session/sign-off | **OPEN** |
 | E3 Production infrastructure (secrets/TLS/proxy/monitoring/provisioning) | R6 runbook/checklist | Preparation only; no production provisioning/validation | **OPEN** |
 | E4 Production-equivalent restore with RPO/RTO | R6 restore rehearsal script/runbook | Isolated rehearsal evidence exists historically; production-equivalent restore NOT VERIFIED | **OPEN** |
 | Approval register / deployment authorization | Phase 13 register | Intentionally empty; no names/signatures fabricated | **OPEN** |
+| Independent security assessment | None | No external penetration test / secure code review has been performed. Internal self-assessment is preparation only and does not replace it. | **NOT DONE — required before go-live** |
 
 **Corrections / overstatement guards:** prior "production ready" implications are invalid. A green test suite and CI do not authorize deployment. E1 is technical-evidence-only and not provider-portable. Backup/restore evidence is isolated unless explicitly production-equivalent with owner-approved RPO/RTO. G18 audit horizon and G19 operator log policy remain owner decisions.
 
 ---
 ## 4. Verdict
 
-**Engineering closure:** NOT SATISFIED. G1–G21 and G18 redaction have engineering evidence as recorded above, but G22 (unpurged approval/interaction/checkpoint-protected content) was identified during R7 reconciliation (2026-12-04) and is **OPEN** pending owner policy decision and engineering implementation. G18 retention horizon and G19 log policy remain owner-owned. G9 is closed against the original Phase 0 baseline audit definition.
+**Engineering closure:** SATISFIED (engineering only). G1–G22 and G18 redaction have engineering evidence as recorded above. G22 closed in R9-C: content columns are scrubbed (rows kept) after a configurable window, migration `2f3b4c5d6e7a`, 8 tests, full suite `1087 passed, 11 skipped, 0 failed`. G18 retention horizon and G19 log policy remain owner-owned decisions, not engineering gaps. G9 is closed against the original Phase 0 baseline audit definition. Engineering satisfaction does not authorize deployment.
 
 **Release verdict:** **NO-GO** for production deployment.
 
-**Open owner/external gates:** E1 (live provider + owner sign-off), E2 (human screen-reader), E3 (production infrastructure/TLS/secrets/monitoring), E4 (production-equivalent restore/RPO/RTO), approval register/deployment authorization, G18 horizon decision, G19 operator log policy evidence.
+**Open owner/external gates:** E1 (live provider + owner sign-off; VoiceStudio suitability findings N4/N5 open), E2 (human screen-reader), E3 (production infrastructure/TLS/secrets/monitoring), E4 (production-equivalent restore/RPO/RTO), independent security assessment (**NOT DONE**), approval register/deployment authorization, G18 horizon decision, G19 operator log policy evidence.
 
 **Exact inputs required from owner:**
 1. E1: run live STT/TTS acceptance against the intended production provider (not VoiceStudio-local assumption), capture signed report with latency/transcript/audio/failure/redaction evidence; provide explicit owner sign-off.
