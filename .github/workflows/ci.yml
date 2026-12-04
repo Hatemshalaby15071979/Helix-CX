@@ -104,6 +104,11 @@ jobs:
       - name: Ruff format check
         run: uv run --frozen --no-sync ruff format --check app/ tests/
 
+      # Non-bypassable static typing gate. The baseline is explicitly scoped
+      # per module/code in pyproject.toml and documented in MYPY_BASELINE.md.
+      - name: mypy app (baseline-scoped)
+        run: uv run --frozen --no-sync mypy app
+
       # Test-only RLS role required by the HMAC migration and by the PG
       # integration tests. Production uses helix_runtime; this role never ships.
       - name: Provision test-only RLS role

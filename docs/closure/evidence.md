@@ -1853,3 +1853,12 @@ Key commands and outputs:
 - `pytest backend/tests/test_r9_f3_f4_f5.py -q` → **4 passed**, including a behavioural test that runs the Dockerfile CMD shell with a stub `uvicorn` on PATH and `UVICORN_WORKERS=7`, observing `--workers 7`.
 - `app/core/config.py` stale "not implemented yet" chat-purge comment replaced with the implemented `_purge_chat_tenant` reference.
 - `pytest .../test_compose_network_egress.py -q` → 6 passed; `ruff check` + `ruff format --check` clean.
+
+## R9-B3 — F1 mypy runnable and enforced
+
+- Before: `cd backend && .venv311/bin/mypy app` → `Found 1 error in 1 file (errors prevented further checking)` (duplicate module name `contracts`); no CI step.
+- Configured `explicit_package_bases = true`, `mypy_path = "."` → full check runs: **197 errors in 35 files** (104 source files checked).
+- Narrow baseline: 35 per-module `[[tool.mypy.overrides]]`, 56 code suppressions, each with a reason; full table `docs/closure/MYPY_BASELINE.md`. No `ignore_errors`, no global `disallow_untyped_defs` relaxation.
+- After: `cd backend && .venv311/bin/mypy app` → `Success: no issues found in 104 source files`.
+- `uv lock --check` → `Resolved 128 packages in 1ms` (no dependency change). `ruff check` and `ruff format --check` clean.
+- CI: added non-bypassable step `mypy app (baseline-scoped)` running `uv run --frozen --no-sync mypy app` (no `|| true`).

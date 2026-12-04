@@ -147,3 +147,186 @@ python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
+# Namespace-free package roots: without these, mypy sees app/agents/contracts.py
+# both as `contracts` and `app.agents.contracts` and aborts before checking.
+explicit_package_bases = true
+mypy_path = "."
+
+# R9-B3 narrowly scoped mypy baseline. Each entry names the exact codes and
+# counts observed at commit 990de41; full rationale in docs/closure/MYPY_BASELINE.md.
+# These suppressions are reviewable and must shrink as annotations land.
+# Baseline: arg-type=1 (dynamic SQLAlchemy/LLM payload values; validated at the boundary); no-untyped-def=16 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.agents.checkpointer"
+disable_error_code = ["arg-type", "no-untyped-def"]
+
+# Baseline: return-value=1 (dynamic LangGraph/provider payloads constrained by runtime schemas)
+[[tool.mypy.overrides]]
+module = "app.agents.context"
+disable_error_code = ["return-value"]
+
+# Baseline: arg-type=3 (dynamic SQLAlchemy/LLM payload values; validated at the boundary); attr-defined=7 (SQLAlchemy ResultRow / TypedDict dynamic attributes); index=7 (LangGraph state is a union of dynamic dict shapes); no-untyped-def=22 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest); operator=1 (optional timestamp compared defensively; runtime guard present)
+[[tool.mypy.overrides]]
+module = "app.agents.graph"
+disable_error_code = ["arg-type", "attr-defined", "index", "no-untyped-def", "operator"]
+
+# Baseline: call-overload=1 (SQLAlchemy sessionmaker / Pregel overloads absent from stubs); no-any-return=2 (untyped third-party result; validated at runtime); no-untyped-def=9 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.agents.multi_agent_graph"
+disable_error_code = ["call-overload", "no-any-return", "no-untyped-def"]
+
+# Baseline: no-untyped-def=2 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest); union-attr=1 (optional connection/value guarded at runtime)
+[[tool.mypy.overrides]]
+module = "app.agents.scheduler"
+disable_error_code = ["no-untyped-def", "union-attr"]
+
+# Baseline: arg-type=7 (dynamic SQLAlchemy/LLM payload values; validated at the boundary); call-arg=1 (legacy keyword passed to a Pydantic model; validated at runtime)
+[[tool.mypy.overrides]]
+module = "app.agents.specialists"
+disable_error_code = ["arg-type", "call-arg"]
+
+# Baseline: override=1 (Pydantic BaseModel.model_copy signature differs in installed version)
+[[tool.mypy.overrides]]
+module = "app.agents.state"
+disable_error_code = ["override"]
+
+# Baseline: arg-type=1 (dynamic SQLAlchemy/LLM payload values; validated at the boundary); no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.agents.supervisor"
+disable_error_code = ["arg-type", "no-untyped-def"]
+
+# Baseline: no-untyped-def=7 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest); return-value=14 (dynamic LangGraph/provider payloads constrained by runtime schemas)
+[[tool.mypy.overrides]]
+module = "app.agents.tool_adapters"
+disable_error_code = ["no-untyped-def", "return-value"]
+
+# Baseline: arg-type=2 (dynamic SQLAlchemy/LLM payload values; validated at the boundary)
+[[tool.mypy.overrides]]
+module = "app.api.agents"
+disable_error_code = ["arg-type"]
+
+# Baseline: operator=1 (optional timestamp compared defensively; runtime guard present)
+[[tool.mypy.overrides]]
+module = "app.api.approvals"
+disable_error_code = ["operator"]
+
+# Baseline: no-untyped-def=2 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.api.conversations"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: misc=1 (dynamic typing of optional integrations)
+[[tool.mypy.overrides]]
+module = "app.api.knowledge"
+disable_error_code = ["misc"]
+
+# Baseline: no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.api.tools"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: misc=1 (dynamic typing of optional integrations); no-untyped-def=5 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.api.voice"
+disable_error_code = ["misc", "no-untyped-def"]
+
+# Baseline: no-untyped-def=2 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.core.deps"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: call-overload=1 (SQLAlchemy sessionmaker / Pregel overloads absent from stubs); misc=1 (dynamic typing of optional integrations)
+[[tool.mypy.overrides]]
+module = "app.db"
+disable_error_code = ["call-overload", "misc"]
+
+# Baseline: no-untyped-def=6 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.main"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: import-not-found=1 (optional OTLP gRPC exporter absent; import is guarded at runtime); no-untyped-def=3 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.observability.tracing"
+disable_error_code = ["import-not-found", "no-untyped-def"]
+
+# Baseline: no-any-return=1 (untyped third-party result; validated at runtime)
+[[tool.mypy.overrides]]
+module = "app.services.agent_resume"
+disable_error_code = ["no-any-return"]
+
+# Baseline: no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.answers"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-any-return=1 (untyped third-party result; validated at runtime); operator=1 (optional timestamp compared defensively; runtime guard present); union-attr=1 (optional connection/value guarded at runtime)
+[[tool.mypy.overrides]]
+module = "app.services.approvals"
+disable_error_code = ["no-any-return", "operator", "union-attr"]
+
+# Baseline: no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.arabic"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: arg-type=2 (dynamic SQLAlchemy/LLM payload values; validated at the boundary); attr-defined=2 (SQLAlchemy ResultRow / TypedDict dynamic attributes)
+[[tool.mypy.overrides]]
+module = "app.services.authentication"
+disable_error_code = ["arg-type", "attr-defined"]
+
+# Baseline: no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.chat"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-untyped-def=3 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.embeddings"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-untyped-def=8 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest); return-value=1 (dynamic LangGraph/provider payloads constrained by runtime schemas)
+[[tool.mypy.overrides]]
+module = "app.services.resume_dispatcher"
+disable_error_code = ["no-untyped-def", "return-value"]
+
+# Baseline: attr-defined=3 (SQLAlchemy ResultRow / TypedDict dynamic attributes); index=1 (LangGraph state is a union of dynamic dict shapes)
+[[tool.mypy.overrides]]
+module = "app.services.retention"
+disable_error_code = ["attr-defined", "index"]
+
+# Baseline: assignment=1 (exception subclasses share a variable in a legacy handler); no-untyped-def=3 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest); var-annotated=1 (SQLAlchemy Row list comprehension; annotation deferred)
+[[tool.mypy.overrides]]
+module = "app.services.retrieval"
+disable_error_code = ["assignment", "no-untyped-def", "var-annotated"]
+
+# Baseline: no-untyped-def=1 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.temporal"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-untyped-def=9 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.services.tool_handlers"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: assignment=3 (exception subclasses share a variable in a legacy handler)
+[[tool.mypy.overrides]]
+module = "app.services.tool_registry"
+disable_error_code = ["assignment"]
+
+# Baseline: no-untyped-def=3 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.voice.providers"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-untyped-def=3 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.web"
+disable_error_code = ["no-untyped-def"]
+
+# Baseline: no-untyped-def=14 (legacy callbacks/FastAPI deps; annotations deferred, runtime behaviour covered by pytest)
+[[tool.mypy.overrides]]
+module = "app.web_enterprise"
+disable_error_code = ["no-untyped-def"]
+
