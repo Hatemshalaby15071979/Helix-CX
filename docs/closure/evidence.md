@@ -1716,3 +1716,109 @@ Key observations:
 ### 5. VoiceStudio/credentials
 
 Not touched. No VoiceStudio, provider, or credential actions performed.
+
+## R8 (owner-directed) — fixture port fix, G22 inventory, E1 suitability, E3 merge (2026-12-04)
+
+Baseline HEAD: `32a965e`. Fixture-fix commit: `4ee9109`
+(`test(closure): derive alembic host/port from TEST_DATABASE_URL (G15)`).
+No secret was read, printed, or written. VoiceStudio was not started, stopped,
+or reconfigured.
+
+### R8.1 Fixture fix — `_db_url()` derives host/port from the test DSN
+
+**Finding re-verified:** `tests/test_tenant_secret_guard.py::_db_url` hardcoded
+`0.0.0.0:5432`, so when the clean-room PostgreSQL was mapped to host port 55433
+the alembic subprocess connected to 5432 and the throwaway database created on
+55433 did not exist (`InvalidCatalogNameError`). Fixed in `4ee9109`: host and
+port are parsed from `TEST_DATABASE_URL` and passed to the alembic subprocess
+through `DATABASE_URL`. A loopback host is mapped to `0.0.0.0` only because the
+production config guard rejects loopback DSNs; the configured port is preserved.
+No test was skipped or weakened.
+
+**Clean-room setup (rule 7):** fresh clone of `4ee9109`;
+`uv sync --frozen --extra dev --python 3.11` → Python 3.11.16; PostgreSQL 16 +
+pgvector on host port **55433**; Redis 7 on **6380**; `helix_runtime_test` role
+`NOSUPERUSER NOBYPASSRLS`; fresh `aiccp` database; `alembic upgrade head` →
+`61e1c21fed6f (head)`.
+
+**9 fixture tests on port 55433:**
+
+```text
+$ TEST_DATABASE_URL=postgresql+asyncpg://postgres:pg@localhost:55433/aiccp \
+    .venv/bin/python -m pytest tests/test_tenant_secret_guard.py -q
+collected 9 items
+tests/test_tenant_secret_guard.py .........                              [100%]
+============================== 9 passed in 44.93s ==============================
+```
+
+**Full clean-room suite on the same port (CI-equivalent env: `CI=true`,
+`MAX_TEST_SKIPS=11`, `TEST_*_DATABASE_URL` on 55433, `REDIS_URL_TEST` on 6380):**
+
+```text
+========== 1066 passed, 11 skipped, 491 warnings in 286.74s (0:04:46) ==========
+```
+
+Skip breakdown (all real-provider skips; no skips introduced by this change):
+
+```text
+SKIPPED [1] tests/test_embeddings.py:139: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:145: Ollama provider not running
+SKIPPED [1] tests/test_embeddings.py:156: Ollama provider not running
+SKIPPED [1] tests/test_phase10_provider.py:50: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase10_provider.py:64: real Ollama provider unavailable
+SKIPPED [1] tests/test_phase9_real_provider.py:62: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:72: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:82: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:113: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:125: no usable real provider in environment
+SKIPPED [1] tests/test_phase9_real_provider.py:135: no usable real provider in environment
+```
+
+**Result:** 0 failed, 11 skipped. PASS under the exact non-default-port setup.
+The earlier 6-failure record above is now closed by this run; the passed count
+differs from the older CI comment (903) only because the suite has grown, and the
+skip ceiling (`11`) still matches.
+
+### R8.2 G22 — unpurged content-bearing columns (recorded, not implemented)
+
+Verified against the models and `app/services/retention.py`. The retention job
+deletes conversations, messages, chat/voice checkpoints and outbox rows, but
+`_delete_chat_conversations` explicitly leaves audit history, approvals, support
+cases and tool records in place (`retention.py:403-458`), and checkpoints for
+conversations still referenced by an in-flight approval/outbox row are left
+alone (`retention.py:270-284`). The following columns therefore survive all
+retention passes:
+
+| # | Table.column | Content risk | Current purge | (a) Purge/scrub after configurable window | (b) Retain by documented policy | Recommendation |
+|---|---|---|---|---|---|---|
+| G22-1 | `approvals.action_description` (NOT NULL text) | Human-readable action summary; may embed customer identifiers | None | Replace with a fixed marker after window (cannot be NULL); ~0.5 d + tests | Keep as part of the approval decision record | **(a)** scrub free text after window; keep structured decision fields |
+| G22-2 | `approvals.action_details` (JSON) | Arbitrary action context | None | Null/`{}` after window; ~0.5 d | Retain for investigation | **(a)** |
+| G22-3 | `approvals.tool_parameters` (JSON) | Exact payload that will run; customer PII | None | Null/`{}` after window; ~0.5 d | Retain for replay evidence | **(a)** scrub payload; keep `action_fingerprint` |
+| G22-4 | `approvals.before_state`, `approvals.after_state` (JSON) | Full record snapshots | None | Null after window; ~0.5 d | Retain for audit reconstruction | **(a)** |
+| G22-5 | `approvals.approver_notes` (text) | Free text | None | Null after window; ~0.25 d | Retain | **(a)** |
+| G22-6 | `interactions.tool_parameters` (JSON) | Tool input payload | None | Null/`{}` after window; ~0.5 d | Retain | **(a)** |
+| G22-7 | `interactions.result` (JSON) | Tool output; may contain customer data | None | Null after window; ~0.5 d | Retain | **(a)** |
+| G22-8 | `interactions.error_message` (text) | May embed PII or internal detail | None | Null after window; ~0.25 d | Retain | **(a)** |
+| G22-9 | LangGraph `checkpoints`/`checkpoint_writes`/`checkpoint_blobs` for **protected** conversations | Full graph state, including conversation content | Deferred while protected | Delete once protection clears + window; ~1 d | Retain | **(a)** purge after protection clears + window |
+| G22-10 | `audit_events.details`, `description`, `description_ar` (pre-G18) | Details may embed PII | None (G18 open) | Scrub `details` after horizon; ~1 d | Retain under legal hold with redaction | **(b)** retain by documented policy; scrub PII in `details` per the G18 decision |
+
+Effort totals (estimates, one engineer): approvals ~2.25 d, interactions ~1.25 d,
+protected checkpoints ~1 d, audit ~1 d, plus ~1 d shared retention/RLS tests.
+Not implemented. Owner decision required.
+
+### R8.3 E1 VoiceStudio production-suitability assessment
+
+Produced `docs/closure/E1_VOICESTUDIO_SUITABILITY.md` (read-only). VoiceStudio
+was **not running** (`pgrep -ix VoiceStudio` empty; no listener on 3900), so
+concurrency and resource use are **NOT MEASURED**; it was not started. E1
+remains **NOT PASSED**; production use needs an owner decision.
+
+### R8.4 E3 runbook merge
+
+Reviewed `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` created from the untracked
+`docs/E3_INFRASTRUCTURE_RUNBOOK.md`, with: dynamic `alembic heads` (no hardcoded
+revision), the literal dev HMAC value removed, G18/G19 owner decisions, E4
+dependency, no-secrets-in-shell-history rule, on-premises topology (TLS/internal
+CA, secret storage without a cloud manager, backup location, time sync, voice-host
+firewall), and the Argon2id re-benchmark. R6 E3 now references it. The untracked
+original is left in place, unmodified.

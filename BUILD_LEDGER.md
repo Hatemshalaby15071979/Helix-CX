@@ -981,3 +981,25 @@ and pasted verification are in [`docs/closure/evidence.md`](docs/closure/evidenc
 Phase 13 remains **NO-GO** with E1–E4 and owner authorization open. G9 is
 **CLOSED** against `docs/BASELINE_AUDIT.md` and its original missing/stale-document
 findings; see the R4-close evidence. R0–R4 are recorded as completed with pushed CI evidence.
+
+## R8 — owner-directed closure work (2026-12-04)
+
+- **R8.1 Fixture fix (commit `4ee9109`).** `tests/test_tenant_secret_guard.py::_db_url`
+  now derives host and port from `TEST_DATABASE_URL` and passes them to the alembic
+  subprocess; the previous hard-coded `0.0.0.0:5432` is removed. Proven in a fresh
+  clone on Python 3.11 against PostgreSQL on non-default port **55433**:
+  `9 passed in 44.93s`; full clean-room suite on the same port:
+  `1066 passed, 11 skipped, 0 failed in 286.74s`. No skips added.
+- **R8.2 G22 recorded, not implemented.** The unpurged content-bearing columns are
+  inventoried in `docs/closure/evidence.md` (approvals, interactions, protected
+  LangGraph checkpoints, pre-G18 audit details) with two options and effort
+  estimates each and a recommendation per item. Owner decision required.
+- **R8.3 E1 suitability.** `docs/closure/E1_VOICESTUDIO_SUITABILITY.md` records the
+  read-only on-premises assessment. VoiceStudio was not running, so concurrency and
+  resources are **NOT MEASURED**; E1 remains **NOT PASSED**.
+- **R8.4 E3 merge.** Reviewed `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` created and
+  referenced by R6 E3; the untracked original is left in place. Head is read from
+  `alembic heads`; the literal dev HMAC value is removed; G18/G19, E4, on-premises
+  secret/TLS/backup/time-sync/firewall specifics added.
+- **No secret read or printed. No VoiceStudio configuration changed. No gate closed.
+  Verdict remains NO-GO.**

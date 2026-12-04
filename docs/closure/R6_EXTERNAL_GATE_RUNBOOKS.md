@@ -29,6 +29,8 @@ Before running the acceptance command, inject `VOICE_PROVIDER_API_KEY` directly 
 
 **Current evidence wording:** E1: technical evidence collected against VoiceStudio (local); owner sign-off PENDING; not valid for any other provider. `VOICE_DATA_REGION` remains unclaimed until capture is clean and provider documentation/settings confirm it.
 
+**Suitability assessment:** `docs/closure/E1_VOICESTUDIO_SUITABILITY.md` records the read-only on-premises assessment (desktop application; concurrency/resources NOT MEASURED; AGPL-3.0 obligations). E1 remains NOT PASSED.
+
 ## E2 — human screen-reader review (18 workflows)
 
 **Prerequisites:** reviewer independent of implementation, supported screen reader/browser pair agreed by accessibility owner, staging build identified by SHA, test account with synthetic data, keyboard-only alternative, and the authoritative 18-workflow checklist in `docs/PHASE_10_ACCESSIBILITY_ACCEPTANCE.md`.
@@ -38,6 +40,8 @@ Before running the acceptance command, inject `VOICE_PROVIDER_API_KEY` directly 
 **Pass:** all 18 workflows pass the human criteria approved by the accessibility owner; no blocking or critical assistive-technology defect remains; reviewer signs dated results. **Fail/rollback:** keep release gated; revert a regression to the last accessible build or disable the affected flow; retain defect records and repeat the human review after fixes.
 
 ## E3 — infrastructure, TLS, secrets, monitoring, retention
+
+**Detailed reviewed procedure:** `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` (on-premises topology, dynamic `alembic heads`, G18/G19 owner decisions, E4 dependency, no-secrets-in-shell-history, internal-CA TLS, secret storage without a cloud manager, backup location, time sync, voice-host firewall, Argon2 re-benchmark). This section remains the concise gate summary; the reviewed file does not close E3.
 
 **Prerequisites:** isolated production-equivalent hosts; private network; current `backend/docker-compose.prod.yml`; PG16+pgvector and Redis; TLS certificate and proxy; DNS; secret manager; monitoring/alert receiver; named infrastructure and security owners. Confirm `git rev-parse HEAD`, `alembic heads` (one head), and render config with placeholders before provisioning:
 
