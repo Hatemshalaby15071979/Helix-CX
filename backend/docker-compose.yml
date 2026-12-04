@@ -15,7 +15,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-arabic_ecc}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+      # F3: no dead ./init-scripts mount; Alembic creates vector/pgcrypto.
     ports:
       - "5432:5432"
     healthcheck:

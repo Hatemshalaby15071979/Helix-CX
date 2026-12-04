@@ -1845,3 +1845,11 @@ Key commands and outputs:
 - `pytest backend/tests/test_compose_network_egress.py -q` → **6 passed** (compose-config invariants incl. DB/Redis never on egress).
 - Smoke stack real connectivity check: `docker compose -f backend/docker-compose.smoke.yml up --build -d`, then `api → http://egress-probe:18099` HTTP 200 (exit 0); `retention → egress-probe` failed as required; `curl http://127.0.0.1:18000/api/v1/health` → 200. Stack torn down after.
 - Operator firewall rules written in `docs/NETWORK_EGRESS.md`; placeholders added to both `.env.example` files. No real host IP or credential used.
+
+## R9-B2 — F3/F4/F5 fixes
+
+- `grep -n init-scripts backend/docker-compose.yml backend/docker-compose.prod.yml` → no mount lines remain; Alembic revisions `801251257afd` (vector) and `f4d2a1e6b3c8` (pgcrypto) create extensions.
+- `backend/Dockerfile` CMD now `sh -c 'exec uvicorn … --workers "${UVICORN_WORKERS:-2}" --threads "${UVICORN_THREADS:-4}"'`; no hard-coded worker count.
+- `pytest backend/tests/test_r9_f3_f4_f5.py -q` → **4 passed**, including a behavioural test that runs the Dockerfile CMD shell with a stub `uvicorn` on PATH and `UVICORN_WORKERS=7`, observing `--workers 7`.
+- `app/core/config.py` stale "not implemented yet" chat-purge comment replaced with the implemented `_purge_chat_tenant` reference.
+- `pytest .../test_compose_network_egress.py -q` → 6 passed; `ruff check` + `ruff format --check` clean.

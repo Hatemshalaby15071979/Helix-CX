@@ -625,9 +625,9 @@ class Settings(BaseSettings):
             )
 
         # G16: non-voice chat messages and conversations are NOT purged by the
-        # voice-retention job (only channel=='voice' OR is_transcribed). This
-        # bounded CHAT_RETENTION_DAYS setting is the prerequisite for a separate
-        # chat purge under the same per-tenant RLS; the purge is not implemented yet.
+        # voice-retention job (only channel=='voice' OR is_transcribed). The
+        # separate chat purge is implemented in app.services.retention under
+        # the same advisory lock and per-tenant RLS; CHAT_RETENTION_DAYS bounds it.
         if self.CHAT_RETENTION_DAYS < 1 or self.CHAT_RETENTION_DAYS > MAX_RETENTION_DAYS:
             raise ValueError("CHAT_RETENTION_DAYS must be >= 1 and <= MAX_RETENTION_DAYS")
 

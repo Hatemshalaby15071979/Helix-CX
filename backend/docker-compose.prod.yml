@@ -41,7 +41,8 @@ services:
     volumes:
       # NEW PostgreSQL-16 volume. Do NOT reuse a PostgreSQL-15 `postgres_data`.
       - postgres16_data:/var/lib/postgresql/data
-      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+      # F3: no ./init-scripts mount — that source directory never existed.
+      # Extensions (vector, pgcrypto) are created by Alembic on the single chain.
     # No published host port: db reachable only on the internal network.
     networks: [ecc-network]
     restart: unless-stopped
