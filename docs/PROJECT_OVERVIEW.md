@@ -2,7 +2,7 @@
 
 **Helix-CX — Arabic Enterprise Contact Centre AI Platform.** A bilingual
 assistant for contact-centre agents, built to run on infrastructure the operator
-owns. Current state: engineering release candidate `v0.1.0-rc1`, not deployed.
+owns. Current state: engineering release candidate `v0.1.0-rc2`, not deployed.
 This page is a one-page orientation; the dated evidence is in
 [`closure/evidence.md`](closure/evidence.md) and the live status is CI.
 
@@ -71,7 +71,7 @@ Eighteen Alembic revisions form one chain; the current head is whatever
 | The API can reach a provider while the retention worker cannot | Compose network-isolation probe across `ecc-network` and `ecc-egress` | CI `smoke` job |
 | Dependencies carry no unlisted advisory | CycloneDX SBOM plus an enforcing `pip-audit` allowlist | CI artifacts `sbom-audit-<sha>` |
 | No secret is committed | `gitleaks` over the working tree and full history (67 commits, no leaks at the last recorded run) | [`closure/evidence.md`](closure/evidence.md) — recorded manual step, not a CI job |
-| A fresh clone installs and runs | Clean-room clone of the `v0.1.0-rc1` tag against a fresh database | [`closure/evidence.md`](closure/evidence.md); it exposed a port-coupled fixture, fixed in R8.1 |
+| A fresh clone installs and runs | Clean-room clone of the exact `v0.1.0-rc2` commit through the D4 release checks | [`closure/evidence.md`](closure/evidence.md); the earlier rc1 run exposed a port-coupled fixture, fixed in R8.1 |
 
 Automated browser and accessibility checks also run in the suite. They do not
 substitute for the human screen-reader review below.

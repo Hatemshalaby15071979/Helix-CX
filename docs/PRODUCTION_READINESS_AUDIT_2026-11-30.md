@@ -152,6 +152,9 @@ Source: `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`. This re-run corrects overst
 ---
 ## 4. Verdict
 
+**Current release candidate:** `v0.1.0-rc2` (engineering; NO-GO). `v0.1.0-rc1` is
+kept as history.
+
 **Engineering closure:** SATISFIED (engineering only). G1–G22 and G18 redaction have engineering evidence as recorded above. G22 closed in R9-C: content columns are scrubbed (rows kept) after a configurable window, migration `2f3b4c5d6e7a`, 8 tests, full suite `1087 passed, 11 skipped, 0 failed`. G18 retention horizon and G19 log policy remain owner-owned decisions, not engineering gaps. G9 is closed against the original Phase 0 baseline audit definition. Engineering satisfaction does not authorize deployment.
 
 **Release verdict:** **NO-GO** for production deployment.

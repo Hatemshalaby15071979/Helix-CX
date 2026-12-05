@@ -139,10 +139,11 @@ Beyond CI, and recorded with commands and output in
   (67 commits, no leaks at the last recorded run). This is a recorded manual
   step, not a CI job; the allowlist names exact synthetic values, never a
   blanket ignore.
-- **Clean-room** — a fresh clone of the `v0.1.0-rc1` tag was installed and run
-  against a fresh database. It surfaced a test fixture that hard-coded a
-  database port; the fixture now derives host and port from the test DSN
-  (`R8.1`), and the current suite count is measured, not remembered.
+- **Clean-room** — the `v0.1.0-rc2` tag is created only after a fresh clone of
+  the exact commit is installed and run through the D4 release checks. The
+  earlier `v0.1.0-rc1` run surfaced a test fixture that hard-coded a database
+  port; the fixture now derives host and port from the test DSN (`R8.1`). The
+  current suite count is measured, not remembered.
 - **Dated suite counts** — the single source is
   [`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md). It is updated
   from a measured run and carries the commit SHA; CI is the live status.
@@ -151,7 +152,7 @@ A green suite is engineering evidence. It is not a deployment authorisation.
 
 ## Production status
 
-Engineering release candidate v0.1.0-rc1 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
+Engineering release candidate v0.1.0-rc2 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
 
 | Gate | State | What closes it |
 |---|---|---|
@@ -271,6 +272,7 @@ and data-model reference.
 |---|---|
 | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) | One-page overview: problem, architecture, what was built, what was verified, what is open |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | The key design decisions, the alternative rejected and the reason |
+| [`docs/RELEASE_NOTES_v0.1.0-rc2.md`](docs/RELEASE_NOTES_v0.1.0-rc2.md) | What the current engineering candidate contains and does not authorize |
 | [`docs/README.md`](docs/README.md) | Index of every document in `docs/` |
 | [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Current release status, external gates and the empty approval register |
 | [`docs/closure/evidence.md`](docs/closure/evidence.md) | Dated closure evidence, commands and results |

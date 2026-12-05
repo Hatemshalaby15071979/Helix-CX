@@ -1,5 +1,8 @@
 # Release Notes — v0.1.0-rc1
 
+> **Historical:** superseded as the current engineering candidate by
+> [`v0.1.0-rc2`](RELEASE_NOTES_v0.1.0-rc2.md). Kept unchanged for traceability.
+
 **Date:** 2026-12-04  
 **Verdict:** **NO-GO for production deployment** (engineering RC; owner/external gates open)
 
