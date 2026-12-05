@@ -107,3 +107,63 @@ Still required before a real E1 run:
 | Chosen candidate + accepted licence | Blocks any acceptance. |
 
 **E1 remains NOT PASSED. No provider is accepted by this document.**
+
+---
+
+## R10-D candidate plan (measurement only — NOTHING downloaded or installed)
+
+**Status:** plan only. **No model was downloaded and nothing was installed.**
+This section lists 3 self-hosted STT and 3 self-hosted TTS candidates, verified
+from each project's own repository / model card / configuration docs on
+**2026-12-05**. Every cell that could not be confirmed from those sources is
+marked **UNKNOWN**. A blank or UNKNOWN is **not** support.
+
+**Acceptance set (owner-provided):** MSA baseline plus Egyptian and Gulf, **20
+synthetic phrases each**, equal weight for Egyptian and Gulf. **Pilot
+concurrency target 8**; the harness tests **1, 2, 4, 8, 12**. Synthetic audio is
+a smoke test, not a dialect-accuracy measure (see the consent protocol above).
+
+### STT candidates
+
+| Candidate | Arabic / dialect | OpenAI-compatible API | Hardware (RX 6700 XT) | Auth | Headless | Licence (commercial/server) | Model download |
+|---|---|---|---|---|---|---|---|
+| **Speaches** (faster-whisper) | Arabic via Whisper `large-v3`; dialects depend on the model — **verify per dialect** | **Yes** — OpenAI-compatible audio API, streaming via SSE | CPU or GPU; **ROCm UNKNOWN** (docs show CPU + CUDA images) | **Yes** — `api_key` env; when set, required for all API requests except `/health`, `/docs`, `/openapi.json`, UI | **Yes** — Docker/Compose | **MIT** | `Systran/faster-whisper-large-v3` `model.bin` = **2944.3 MiB** |
+| **whisper.cpp server** | Whisper multilingual; the server page does **not** list languages — **model-level, verify** | **OAI-like**, but only `/inference` is documented; `/v1/audio/transcriptions` **UNKNOWN** | CPU yes; CUDA, Vulkan, **HIP/ROCm** (`-DGGML_HIP=1`, `-DAMDGPU_TARGETS`); RX 6700 XT is `gfx1030` — **verify** | **UNKNOWN** — no `--api-key` documented | **Yes** — `whisper-server` binary / Docker | **MIT** | `ggml-large-v3.bin` = **2951.7 MiB** |
+| **Vosk** | **Yes** — README lists Arabic among 20+ languages; models published | **No** — own protocol; needs an adapter | CPU (scales from Raspberry Pi to clusters); standard models are CPU | **UNKNOWN** — no auth documented | **Yes** — library + server examples | **Apache-2.0** (COPYING header: "Apache License Version 2.0") | **UNKNOWN** — the model server did not return `Content-Length`; check the Vosk models page before download |
+
+### TTS candidates
+
+| Candidate | Arabic | OpenAI-compatible API | Hardware (RX 6700 XT) | Auth | Headless | Licence (commercial/server) | Model download |
+|---|---|---|---|---|---|---|---|
+| **Piper** (maintained fork) | **Yes** — 3 `ar_JO` voices in the catalogue | **No** — CLI/own server; needs an adapter (Speaches can front it) | CPU-friendly; GPU **UNKNOWN** | **UNKNOWN** | **Yes** — CLI | Code split: archived `rhasspy/piper` is **MIT**; the maintained `OHF-Voice/piper1-gpl` is **GPL-3.0** (sidebar label "GPL-3.0 license"; exact clause in `COPYING`, **not fetched**). Voice models: `ar_JO-clartts-medium` dataset **CC-BY-4.0**; `ar_JO-kareem-low/medium` dataset license **"See URL" → NOT FOUND, owner must check** | ~**60.3 MiB** per Arabic voice (`.onnx`) |
+| **Coqui XTTS-v2** | **Yes** — Arabic (`ar`) among 17 languages | **No** — Python library | GPU recommended; CPU slow | n/a | Library | **CPML** — model card: "This model is licensed under Coqui Public Model License." **Non-commercial**; separate commercial licence required (Coqui ceased operation — current path **NOT FOUND, owner must check**) | `model.pth` = **1781.4 MiB** |
+| **Meta MMS-TTS (Arabic)** | **Yes** — `facebook/mms-tts-ara` | **No** — Transformers library | CPU/GPU (VITS) | n/a | Library | **CC-BY-NC 4.0** — model card: "The model is licensed as CC-BY-NC 4.0." **Non-commercial** | `model.safetensors` = **138.5 MiB** |
+
+Sizes above were obtained from `Content-Length` HEAD responses or the Piper
+`voices.json` (metadata only; **no model bytes were downloaded**).
+
+### What this means for the choice
+
+- **STT:** **Speaches** has the lowest integration cost — MIT, a documented
+  OpenAI-compatible API, API-key auth, and the app's `openai` adapter already
+  targets that API. Its AMD/ROCm path is **UNKNOWN**, so plan to measure CPU
+  first, then CUDA/ROCm only if available. `whisper.cpp` is the fallback if a
+  native binary is preferred; Vosk is the CPU-only, adapter-required fallback.
+- **TTS:** **there is no verified permissive Arabic TTS path yet.**
+  - **Piper**: the *voice* `ar_JO-clartts-medium` is CC-BY-4.0, but the
+    *maintained engine* is GPL-3.0 — owner/legal must accept the copyleft terms
+    (or pin the archived MIT engine, which is unmaintained). The `kareem` voices
+    have no confirmed licence.
+  - **XTTS-v2** (CPML) and **MMS-TTS** (CC-BY-NC 4.0) are **non-commercial**;
+    using them in a commercial pilot needs a licence (XTTS) or is disallowed
+    (MMS).
+  - A practical route is **Speaches for TTS** (MIT server) over a permissively
+    licensed Piper voice, but the voice licence and the Piper-engine licence must
+    both be cleared first.
+
+### STOP — awaiting the owner's candidate choice
+
+Per the R10-D instruction, **nothing is downloaded or installed** until the owner
+names the STT and TTS candidate (and accepts the licence). The harness
+(`ops/voice-evidence/provider_eval/harness.py`) is ready to run against the chosen
+OpenAI-compatible endpoint. **E1 remains NOT PASSED; no provider is accepted.**

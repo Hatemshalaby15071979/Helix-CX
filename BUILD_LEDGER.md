@@ -1116,3 +1116,13 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   named group/ACL). Updated `DATA_PROTECTION_NOTES.md`, the E3 runbook §9, the
   audit's G18/G19 rows, and evidence. No code change needed (no auto-delete;
   log retention is an operator setting). Verdict **NO-GO**.
+- **R10-D (speech candidate plan — plan only).** Added "R10-D candidate plan" to
+  `docs/closure/E1_PROVIDER_SELECTION.md`: 3 STT (Speaches, whisper.cpp, Vosk)
+  and 3 TTS (Piper, XTTS-v2, MMS-TTS) candidates, each cell verified from its own
+  docs or marked UNKNOWN, with download sizes (Speaches large-v3 **2944.3 MiB**,
+  whisper.cpp large-v3 **2951.7 MiB**, Piper Arabic voice **~60.3 MiB**, XTTS-v2
+  **1781.4 MiB**, MMS-ara **138.5 MiB**) and licences (Speaches/whisper.cpp MIT;
+  Vosk Apache-2.0; Piper maintained fork **GPL-3.0**; XTTS **CPML
+  non-commercial**; MMS **CC-BY-NC 4.0**). **Nothing downloaded or installed.**
+  Stopped for the owner's candidate choice. **E1 remains NOT PASSED.** Verdict
+  **NO-GO**.

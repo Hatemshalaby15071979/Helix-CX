@@ -2196,3 +2196,35 @@ config. G18/G19 remain **open** (owner confirmation + local legal advice).
 30-day log-expiry test on the target sink; an actual archive/prune rehearsal.
 
 Verdict remains **NO-GO**; no gate closed; approval register empty.
+
+## R10-D — speech candidate plan (plan only; nothing downloaded or installed)
+
+The plan is in `docs/closure/E1_PROVIDER_SELECTION.md` §"R10-D candidate plan".
+Candidates were verified from each project's own repo / model card / config docs
+on 2026-12-05. **No model was downloaded and nothing was installed.**
+
+Verified facts (quoted/observed):
+
+- **Speaches** — OpenAI-compatible audio API; `api_key` config: "If set, the API
+  key will be required for all API requests" (except `/health`, `/docs`,
+  `/openapi.json`, UI); MIT; CPU/CUDA images (**ROCm UNKNOWN**); large-v3
+  `model.bin` = **2944.3 MiB** (HEAD `Content-Length`).
+- **whisper.cpp server** — "OAI-like" server; only `/inference` documented
+  (`/v1/audio/transcriptions` UNKNOWN); auth UNKNOWN; MIT; HIP/ROCm build
+  (`-DGGML_HIP=1`); `ggml-large-v3.bin` = **2951.7 MiB**.
+- **Vosk** — Arabic among 20+ languages; own protocol (adapter needed); Apache-2.0
+  (COPYING header); Arabic model size UNKNOWN (no `Content-Length`).
+- **Piper** — 3 `ar_JO` voices (`clartts-medium` ~60.3 MiB, dataset CC-BY-4.0;
+  `kareem-low/medium` ~60.3 MiB, dataset licence "See URL" → **NOT FOUND, owner
+  must check**); archived engine MIT, maintained `OHF-Voice/piper1-gpl`
+  **GPL-3.0**.
+- **XTTS-v2** — Arabic `ar`; CPML ("This model is licensed under Coqui Public
+  Model License"), **non-commercial**; `model.pth` = **1781.4 MiB**.
+- **MMS-TTS Arabic** — `facebook/mms-tts-ara`; CC-BY-NC 4.0 ("The model is
+  licensed as CC-BY-NC 4.0"), **non-commercial**; `model.safetensors` =
+  **138.5 MiB**.
+
+**STOP:** awaiting the owner's STT and TTS candidate choice and licence
+acceptance before any download, install or run. **E1 remains NOT PASSED.**
+
+Verdict remains **NO-GO**; no gate closed; approval register empty.
