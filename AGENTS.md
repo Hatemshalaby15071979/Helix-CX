@@ -181,6 +181,7 @@ Before you stop:
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
+| R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | IN PROGRESS | `main` | 2026-12-05T22:20Z | — | — |
 
 ### Entry template (copy verbatim)
 
@@ -206,6 +207,36 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T22:20:56Z — R12-H honesty audit and correction — Claude (GLM via CodeBuddy, agent A)
+
+- **Agent / client:** CodeBuddy CLI / claude-glm-5.3-flash (agent A, integrator)
+- **Sign-in (UTC):** 2026-12-05T22:20:56Z
+- **Scope:** Honesty audit and correction of R12-A…R12-G claims: verify each
+  gate state against what command output actually proves; re-run the E4
+  restore rehearsal in a throwaway container; run the E3 runbook §15 items
+  item-by-item; re-run the E1 harness on a fresh unpatched pinned stack ×3;
+  fill `thresholds.yml` with D6 values (R11-B); create
+  `docs/closure/E1_ACCEPTANCE_PACK.md` (R11-D); correct `AGENTS.md` §1/§4/§5
+  and `PLAN.md` §2 drift; append §R12-H to `docs/closure/evidence.md` with
+  Correction notes. Verdict stays NO-GO.
+- **Baseline HEAD:** `fc0c192`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `PLAN.md`,
+  `docs/closure/evidence.md`, `docs/closure/E1_ACCEPTANCE_PACK.md`,
+  `ops/voice-evidence/provider_eval/thresholds.yml`,
+  `docs/closure/SELF_ASSESSMENT_SUMMARY.md`, `docs/README.md`.
+- **Do NOT touch:** `backend/app/**`, `backend/tests/**`,
+  `backend/alembic/**`, `.github/workflows/**`, any credential,
+  `CONSTITUTION.md`, r3-* containers.
+- **Dependencies / blocked by:** none (audit of existing stages).
+- **Sign-out (UTC):** pending
+- **Result:** IN PROGRESS
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** pending — will be `docs/closure/evidence.md` §R12-H
+- **Next:** R11-E / R11-G / R11-H; owner books E2 reviewer and names E3 host;
+  agent C (Copilot) independent re-verification per PLAN D13.
 
 ### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
 
