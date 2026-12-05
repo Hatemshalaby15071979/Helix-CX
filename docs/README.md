@@ -63,6 +63,7 @@ not reviewed by a lawyer."** Every legal citation is `UNVERIFIED` — see
 | [`compliance/RISK_ACCEPTANCE.md`](compliance/RISK_ACCEPTANCE.md) | Owner risk acceptance for a Tier 1 pilot (signature blank) |
 | [`closure/verification/COMPLIANCE_ATTACK_BRIEF.md`](closure/verification/COMPLIANCE_ATTACK_BRIEF.md) | The ten objections a reviewer would raise |
 | [`closure/verification/SECURITY_ATTACK_BRIEF.md`](closure/verification/SECURITY_ATTACK_BRIEF.md) | Brief for an independent second-agent security pass (no prior findings disclosed) |
+| [`closure/E2_SELF_TEST_GUIDE.md`](closure/E2_SELF_TEST_GUIDE.md) | Owner script for the 18-workflow Orca screen-reader self-test |
 
 The tools are operator CLI only: `python -m app.services.dsr export|erase|consent`.
 

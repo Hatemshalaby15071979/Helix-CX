@@ -2683,3 +2683,56 @@ The independent security assessment remains **OPEN**, not `SELF-ASSESSED`:
 four required tool classes did not run and the second-agent pass has not
 reported. See `docs/closure/PENTEST_PACK/REMEDIATION_TRACKING.md` §R12-C.
 Verdict stays **NO-GO**.
+
+---
+
+## R12-D — accessibility self-test (automated pass + owner guide)
+
+**Stage:** R12-D. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
+**Baseline HEAD:** `b27411a`. **Date:** 2026-12-05.
+
+### Command and output
+
+```
+$ cd backend && pytest tests/test_phase8_accessibility.py tests/test_browser_e2e.py -q
+collected 23 items
+tests/test_phase8_accessibility.py .......                               [ 30%]
+tests/test_browser_e2e.py ................                               [100%]
+23 passed in 127.38s (0:02:07)
+```
+
+Real Chrome, real login, real cookies and CSRF, real HTMX. axe-core runs on
+`/workspace`, `/approvals`, `/supervisor`, `/voice` and `/admin`; the suite also
+asserts keyboard-only login and navigation, accessible names in the AX tree,
+focus visibility and order, live regions, RTL/LTR layout, text scaling and
+reduced motion.
+
+### Environment verified
+
+| Item | Value |
+|---|---|
+| Orca | 50.3, AT-SPI2 2.60.4, Wayland session |
+| Orca log flags | `--debug-file FILE`, `--debug`, `-r` — read from `orca --help` on this machine |
+| Browser for the manual pass | Firefox (`/usr/bin/firefox`) |
+| Chrome for the automated pass | `/usr/bin/google-chrome` |
+| Recording | GNOME `Ctrl+Alt+Shift+R` (Wayland) and `ffmpeg -f pulse`; both present |
+
+### What was produced
+
+`docs/closure/E2_SELF_TEST_GUIDE.md`: the 18 workflows, expected spoken output
+per step, an empty result table, recording instructions and the Orca log
+command. **The result table is deliberately empty** — an agent may not fill in a
+human's screen-reader test.
+
+### NOT RUN
+
+- `pa11y` — not installed.
+- The manual Orca pass — requires the owner at the keyboard.
+- An independent screen-reader review — requires a named human.
+
+### Gate effect
+
+E2 stays **OPEN**. It becomes `SELF-ASSESSED` only when the owner's filled table
+and recording exist. The automated 23-test pass is evidence of the markup, not
+of what a person hears. Verdict stays **NO-GO**.
+

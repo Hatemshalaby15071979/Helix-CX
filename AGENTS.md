@@ -170,6 +170,7 @@ Before you stop:
 | R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T16:20Z | 2026-12-05T18:40Z | `docs/closure/evidence.md` §R12-A (CI `47541518091`) |
 | R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T18:45Z | 2026-12-05T19:30Z | `docs/closure/evidence.md` §R12-B |
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T19:00Z | 2026-12-05T19:40Z | `docs/closure/evidence.md` §R12-C |
+| R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (owner table pending) | `main` | 2026-12-05T20:00Z | 2026-12-05T20:25Z | `docs/closure/evidence.md` §R12-D |
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
@@ -200,6 +201,27 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T20:00:00Z — R12-D accessibility self-test — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T20:00:00Z
+- **Scope:** Replace the unavailable screen-reader reviewer with an automated
+  axe/keyboard/RTL pass plus a complete owner script for Orca on this machine.
+  The result table stays empty: only a human can fill it.
+- **Baseline HEAD:** `b27411a`
+- **Branch:** `main`
+- **Files owned:** `docs/closure/E2_SELF_TEST_GUIDE.md`,
+  `docs/closure/evidence.md`, `docs/README.md`, `AGENTS.md`, `PLAN.md`.
+- **Do NOT touch:** `backend/app/`, `backend/tests/`, templates, any credential.
+- **Sign-out (UTC):** 2026-12-05T20:25:00Z
+- **Result:** COMPLETE for the automated half. 23 passed (7 a11y + 16 browser)
+  in 2m07s. 18 workflows scripted; Orca 50.3 flags verified from `orca --help`.
+  `pa11y` NOT RUN (not installed). E2 stays **OPEN** until the owner's table.
+- **Commits:** pending.
+- **CI run:** pending.
+- **Evidence:** `docs/closure/evidence.md` §R12-D.
+- **Next:** R12-E (speech cross-check).
 
 ### 2026-12-05T19:00:00Z — R12-C automated security assessment — CodeBuddy (DeepSeek-V4.1-Flash)
 

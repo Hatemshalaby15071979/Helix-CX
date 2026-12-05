@@ -366,7 +366,7 @@ R11-D needs B and C. R11-H is last.
 | R12-A Status vocabulary and tiers | A | **DONE** (CI `47541518091`) | `docs/closure/evidence.md` §R12-A |
 | R12-B Compliance-as-code | A | **DONE** | `docs/closure/evidence.md` §R12-B; `docs/compliance/` |
 | R12-C Automated security assessment | A | **DONE** (gate stays OPEN — tool classes not run) | `docs/closure/evidence.md` §R12-C |
-| R12-D Accessibility self-test | A | TODO | `docs/closure/E2_SELF_TEST_GUIDE.md` |
+| R12-D Accessibility self-test | A | **DONE** (automated; E2 OPEN pending owner table) | `docs/closure/evidence.md` §R12-D; `docs/closure/E2_SELF_TEST_GUIDE.md` |
 | R12-E Speech cross-check | A | TODO | `docs/closure/evidence.md` §R12-E |
 | R12-F Self-hosted pilot substitute | A | TODO | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | A | TODO | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` |
