@@ -2592,3 +2592,95 @@ root Markdown set: PASS (AGENTS.md, CONSTITUTION.md, README.md, PLAN.md)
 
 None. The compliance pack is a **self-assessment**. It does not change E1–E4,
 the security assessment, G18/G19 or owner authorisation. Verdict stays **NO-GO**.
+
+---
+
+## R12-C — automated security self-assessment (not independent)
+
+**Stage:** R12-C. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
+**Baseline HEAD:** `9b672b7`. **Date:** 2026-12-05. **Localhost only.**
+
+### Commands and output
+
+```
+$ cd backend && bandit -r app -q -f json > /tmp/bandit_r12c.json
+$ python3 -c "... count by severity ..."
+counts {'MEDIUM': 3, 'LOW': 7} total 10
+MEDIUM B104 app/core/config.py 302 Possible binding to all interfaces.
+MEDIUM B608 app/services/retention.py 487 Possible SQL injection vector ...
+MEDIUM B608 app/services/retention.py 832 Possible SQL injection vector ...
+
+$ gitleaks dir . --no-banner -v
+INF scanned ~290051065 bytes (290.05 MB) in 992ms
+INF no leaks found
+# one file skipped: ops/voice-evidence/artifacts/cer_02.wav (stale NFS handle)
+
+$ uv export --frozen --no-hashes --format requirements-txt -o /tmp/r12c_req.txt
+$ pip-audit -r /tmp/r12c_req.txt
+No known vulnerabilities found
+Name               Skip Reason
+arabic-ecc-backend Dependency not found on PyPI and could not be audited
+
+$ pytest tests/test_jwt_security.py tests/test_prompt_injection.py \
+    tests/test_tenant_context.py tests/test_tool_security.py \
+    tests/test_phase3e_security.py tests/test_voice_security.py \
+    tests/test_ai_tenant_isolation.py tests/test_rag_security.py \
+    tests/test_answerability_security.py tests/test_cross_tenant_matrix.py -q
+235 passed, 7 skipped in 1.48s
+
+$ pytest tests/test_cross_tenant_matrix.py -q
+72 passed in 0.93s
+```
+
+### Coverage matrix
+
+`backend/tests/test_cross_tenant_matrix.py` enumerates the OpenAPI schema
+(68 paths) and every table with a `tenant_id` column (17 tables) at run time.
+It fails when a route is unclassified, when a tenant group names no
+cross-tenant test, when a tenant table has no declared proof, or when a named
+proof test is renamed. This is the CI-level "a new route cannot ship uncovered"
+control.
+
+### Tools NOT RUN
+
+ZAP (container image ≈ 1 GB), Semgrep (≈ 50–100 MB), Trivy (≈ 60 MB),
+Schemathesis (≈ 10 MB) are not installed. Per the owner's rule, nothing was
+installed without approval. Sizes are estimates; measure before downloading.
+The live header check and the second-agent pass also did not run.
+
+### Local full-suite caveat (recorded, not hidden)
+
+A full local run without the CI database gave **925 passed, 123 skipped,
+14 failed, 43 errors**. Every failure and error is in a PostgreSQL-dependent
+suite (`test_rls_integration.py`, `test_tenant_secret_guard.py`,
+`test_retention.py::test_loop_reentry_when_lock_held_elsewhere`) because this
+host's `backend/.env` points at `localhost:5433/helix`, which does not exist.
+None is in a module touched by R12-B. CI, which provisions its own database, is
+the referee for those suites.
+
+### Findings
+
+| ID | Finding | Severity | Status |
+|---|---|---|---|
+| — | No new finding from the tools that ran | — | — |
+
+Inherited and unchanged: B104 (container bind), B608 ×2 (fixed table-name
+constant, bound parameters), B105 ×3, B311 ×2, B101 ×2 — all reviewed as false
+positives in R9-F.
+
+### Observations (not findings)
+
+- `bandit` on this host runs under Python 3.14, not the project venv; it parses
+  source, so the result is still valid, but CI does not run bandit.
+- `gitleaks` skipped one binary artefact because of a stale NFS handle. The
+  artefact is a `.wav`, not source, and is not tracked.
+- `pip-audit` cannot audit the local package `arabic-ecc-backend` because it is
+  not on PyPI.
+
+### Gate effect
+
+The independent security assessment remains **OPEN**, not `SELF-ASSESSED`:
+four required tool classes did not run and the second-agent pass has not
+reported. See `docs/closure/PENTEST_PACK/REMEDIATION_TRACKING.md` §R12-C.
+Verdict stays **NO-GO**.
+

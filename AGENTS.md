@@ -168,7 +168,8 @@ Before you stop:
 | R11-G Security assessment engagement | unclaimed | TODO | — | — | — | — |
 | R11-H Final gate consolidation | unclaimed | TODO | — | — | — | — |
 | R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T16:20Z | 2026-12-05T18:40Z | `docs/closure/evidence.md` §R12-A (CI `47541518091`) |
-| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | IN PROGRESS | `main` | 2026-12-05T18:45Z | — | `docs/closure/evidence.md` §R12-B |
+| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T18:45Z | 2026-12-05T19:30Z | `docs/closure/evidence.md` §R12-B |
+| R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T19:00Z | 2026-12-05T19:40Z | `docs/closure/evidence.md` §R12-C |
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
@@ -199,6 +200,32 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T19:00:00Z — R12-C automated security assessment — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T19:00:00Z
+- **Scope:** Replace the unavailable pentest firm with a local, automated
+  self-assessment: bandit, gitleaks, pip-audit, the existing security suites, a
+  new cross-tenant route/table coverage matrix, a NOT RUN list with sizes, and
+  an independent second-agent brief. No system-wide install.
+- **Baseline HEAD:** `9b672b7`
+- **Branch:** `main`
+- **Files owned:** `backend/tests/test_cross_tenant_matrix.py`,
+  `docs/closure/verification/SECURITY_ATTACK_BRIEF.md`,
+  `docs/closure/PENTEST_PACK/REMEDIATION_TRACKING.md`, `docs/README.md`,
+  `docs/closure/evidence.md`, `AGENTS.md`, `PLAN.md`.
+- **Do NOT touch:** `backend/app/`, migrations, existing security tests, any
+  credential, any host outside localhost.
+- **Sign-out (UTC):** 2026-12-05T19:40:00Z
+- **Result:** COMPLETE. 235 security tests passed (7 skipped); 72 matrix tests
+  passed; bandit 3 MEDIUM / 7 LOW all inherited and reviewed; gitleaks clean;
+  pip-audit clean. ZAP, Semgrep, Trivy and Schemathesis NOT RUN (not installed;
+  sizes recorded). Security gate stays **OPEN**, not `SELF-ASSESSED`.
+- **Commits:** pending.
+- **CI run:** pending.
+- **Evidence:** `docs/closure/evidence.md` §R12-C.
+- **Next:** R12-D (accessibility self-test).
 
 ### 2026-12-05T18:45:00Z — R12-B compliance-as-code — CodeBuddy (DeepSeek-V4.1-Flash)
 
