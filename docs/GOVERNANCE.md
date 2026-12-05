@@ -3,13 +3,14 @@
 ## Product Identity
 
 - **Product:** Helix-CX — Arabic Enterprise Contact Centre AI Platform
-- **Version:** v0.1.0 (engineering acceptance; production deployment is NO-GO)
+- **Version:** v0.1.0-rc2 (engineering acceptance; production deployment is NO-GO)
 - **Repository:** Hatemshalaby15071979/Helix-CX
 - **License:** MIT
 
-See the root [`README.md`](README.md) for the product overview and current
-status, and [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
-for the external gates that block deployment.
+See the root [`README.md`](../README.md) for the product overview and current
+status, and [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
+for the external gates that block deployment. The active plan is
+[`../PLAN.md`](../PLAN.md).
 
 ## Scope
 
@@ -22,7 +23,7 @@ This project implements an enterprise-grade AI platform for Arabic contact centr
 5. Tenant isolation and audit trails
 6. Supervisor dashboards with real metrics
 
-## Inherited Invariants (from 00_CONSTITUTION.md)
+## Inherited Invariants (from ../CONSTITUTION.md)
 
 All 19 rules apply, including:
 - Identity precedes implementation

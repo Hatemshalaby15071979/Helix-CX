@@ -1,3 +1,204 @@
+# AGENTS.md — Helix-CX agent operating manual and activity ledger
+
+**Repository:** Hatemshalaby15071979/Helix-CX
+**Product:** Helix-CX — Arabic Enterprise Contact Centre AI Platform
+**Owner:** Hatem Shalaby
+**This file is the single entry point for every agent.** If you were told only
+"read AGENTS.md", this file must be enough to know the current truth, the rules,
+the active plan, what the last agent did, and what you are allowed to touch.
+
+---
+
+## 0. Read in this order (first ten minutes)
+
+1. [`CONSTITUTION.md`](CONSTITUTION.md) — the rules that bind the code and you.
+2. [`PLAN.md`](PLAN.md) — the active, executable stage plan. Follow it; do not
+   follow anything under `docs/archive/`.
+3. [`README.md`](README.md) — the product and the current public status.
+4. This file — the status snapshot (§1), the documentation map (§3), and the
+   sign-in/out protocol (§4).
+5. Before any code change: `git fetch origin && git pull --rebase origin main`,
+   then `bash scripts/dev_check.sh`.
+
+Do not create a new root-level Markdown file. The root document set is exactly
+`AGENTS.md`, `CONSTITUTION.md`, `README.md`, `PLAN.md` (plus `LICENSE`).
+
+---
+
+## 1. Current status snapshot (authoritative)
+
+**Last updated:** 2026-12-05 (R11-A documentation hygiene).
+**Release identity:** engineering release candidate **v0.1.0-rc2**; tag
+`v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
+**Engineering:** CI green on `main`; last measured full suite **1087 passed,
+11 skipped, 0 failed** (see [`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md)).
+**Verdict: NO-GO.** Engineering items are satisfied; owner-owned gates and the
+independent security assessment are open; the approval register is empty.
+
+| Gate | State | What closes it |
+|---|---|---|
+| Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
+| E1 — speech provider | **NOT PASSED** | Owner-signed live STT/TTS acceptance for the chosen provider, with thresholds and licence position. Measured evidence exists (R10-F); signature does not |
+| E2 — accessibility | **OPEN** | A named human screen-reader sign-off over the 18 workflows |
+| E3 — infrastructure | **OPEN** | A provisioned, validated pilot environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
+| E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
+| Independent security assessment | **OPEN** | An external assessment; the preparation pack is [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/). No audit has been performed |
+| G18 / G19 | **PROVISIONAL** | Owner confirmation + local legal advice (365-day audit archive; 30-day named-operator logs) |
+| Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
+
+**Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
+`Systran/faster-whisper-small` STT; Piper `ar_JO-clartts-medium` TTS through
+Speaches (voice CC-BY-4.0; engine GPL-3.0 — finding **N6**). CPU-only run:
+CER mean MSA 0.0907 / Egyptian 0.2094 / Gulf 0.1423; p95 round-trip 10.3 s at
+n=2, 41.2 s at n=8, 60.2 s at n=12; peak RSS 1902 MiB; GPU **NOT MEASURED**
+(finding **N7**); the image ships without the tashkeel model (finding **N8**).
+All thresholds remain **OWNER TO DECIDE** unless `thresholds.yml` has been
+filled in.
+
+**Open findings:** N6 (no permissive verified Arabic TTS path; maintained Piper
+fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
+image missing the tashkeel phonemizer model).
+
+**Next action:** [`PLAN.md`](PLAN.md) stage **R11-B** (E1 threshold decision and
+measurement record). The owner-delegated decisions are in `PLAN.md` §3.
+
+---
+
+## 2. Non-negotiable rules (summary; the constitution is authoritative)
+
+1. **Evidence over assertion.** No PASS/CLOSED/SATISFIED without a command you
+   ran and its output pasted into `docs/closure/evidence.md`.
+2. **Never claim production.** Verdict stays **NO-GO** while any owner gate is
+   open. Never sign the approval register.
+3. **Small commits:** `type(scope): summary (Gx)`. Explicit `git add <paths>`.
+   No force-push, no reset, no amend of pushed history, no history rewrite.
+4. **Push and verify CI after each task.** Wait for the run on the exact commit.
+5. **No secrets.** Placeholders only; never echo a secret value. `gitleaks`
+   stays clean.
+6. **Never weaken tests, lint, guardrails, or the skip ceiling**
+   (`MAX_TEST_SKIPS=11`, may only go down).
+7. **Schema changes** are a new Alembic revision on the single linear chain;
+   test fresh, upgrade, and downgrade/upgrade.
+8. **Synthetic data only** in tests. No real customer data.
+9. **External gates are owner-owned.** Agents collect technical evidence and
+   prepare runbooks; they never mark E1–E4 or the security assessment complete.
+10. **Documentation hygiene:** every session updates this file; user-facing
+    status changes update `README.md`; plan changes update `PLAN.md`; all other
+    documents live under `docs/` and superseded ones move to `docs/archive/`.
+
+---
+
+## 3. Documentation authority map
+
+| Path | Role | Who updates it | Authority |
+|---|---|---|---|
+| [`AGENTS.md`](AGENTS.md) | Agent entry point, status snapshot, live activity log | **Every agent, every session** | **Authoritative for current status and last work** |
+| [`CONSTITUTION.md`](CONSTITUTION.md) | Rules and invariants | Owner; agents only with explicit instruction | **Authoritative for rules** |
+| [`README.md`](README.md) | Product overview and public status | The agent that changes user-facing status | Authoritative for the public statement |
+| [`PLAN.md`](PLAN.md) | Active executable stage plan | The agent that changes the plan, with owner approval | **Authoritative for what to do next** |
+| [`docs/README.md`](docs/README.md) | Index of every live document | Any agent that adds/moves a doc | Navigation only |
+| [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) | Scope, stack, governance detail | Owner/agent with instruction | Supporting |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security policy and reporting | Owner/agent with instruction | Supporting (GitHub discovers it in `docs/`) |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Threat model | Security-relevant changes | Supporting |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Release history | Release work | Historical |
+| [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Release governance and gates | Release work | Supporting; must agree with §1 |
+| [`docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`](docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md) | Gap closure record G1–G22 | Closure work | Supporting; must agree with §1 |
+| [`docs/closure/evidence.md`](docs/closure/evidence.md) | Append-only dated evidence | Every agent that claims a result | **Authoritative for evidence** |
+| [`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md) | Single dated suite-count source | Whoever measures a suite | Authoritative for counts |
+| [`docs/archive/`](docs/archive/README.md) | Historical documents | Nobody (banner only) | **Not authoritative; never follow** |
+
+**Conflict rule:** if §1 and another document disagree, §1 wins and the other
+document is corrected in the same commit. If §1 is stale, correct §1 first.
+
+---
+
+## 4. Sign-in / sign-out protocol (mandatory)
+
+Before touching a file:
+
+1. Run `git fetch origin && git pull --rebase origin main` and confirm a clean
+   tree. If the tree is dirty, stop and report it; do not commit another agent's
+   work.
+2. Claim the stage in the table below and add a **sign-in** entry to §5 with the
+   UTC time, your agent/client name, the scope, the baseline HEAD, the branch,
+   the files you own, and what must not be touched.
+3. Work only inside the claimed scope. One writer per file. If you must touch a
+   file owned by another agent, stop and coordinate in the log.
+
+Before you stop:
+
+4. Append a **sign-out** entry to §5 with the UTC time, result, commits, CI run
+   ID, evidence path, and the next action. Update §1 if the status changed.
+5. Push and wait for CI on the exact commit. A red CI means the task is not
+   finished.
+
+### Stage claim table
+
+| Stage | Owner | Status | Branch | Started (UTC) | Finished (UTC) | Evidence |
+|---|---|---|---|---|---|---|
+| R11-A Documentation hygiene | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T14:50Z | 2026-12-05T15:10Z | `docs/closure/evidence.md` §R11-A |
+| R11-B E1 threshold + measurement record | unclaimed | TODO | — | — | — | — |
+| R11-C GPU feasibility (N7) | unclaimed | TODO | — | — | — | — |
+| R11-D E1 owner sign-off pack | unclaimed | TODO | — | — | — | — |
+| R11-E E2 reviewer pack | unclaimed | TODO | — | — | — | — |
+| R11-F E3/E4 rehearsal | unclaimed | TODO | — | — | — | — |
+| R11-G Security assessment engagement | unclaimed | TODO | — | — | — | — |
+| R11-H Final gate consolidation | unclaimed | TODO | — | — | — | — |
+
+### Entry template (copy verbatim)
+
+```markdown
+### YYYY-MM-DDTHH:MM:SSZ — <stage> — <agent> (<model/client>)
+
+- **Agent / client:**
+- **Sign-in (UTC):**
+- **Scope:**
+- **Baseline HEAD:**
+- **Branch:**
+- **Files owned:**
+- **Do NOT touch:**
+- **Dependencies / blocked by:**
+- **Sign-out (UTC):**
+- **Result:** COMPLETE / PARTIAL / BLOCKED
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
+```
+
+---
+
+## 5. Live activity log (newest first)
+
+### 2026-12-05T14:50:00Z — R11-A documentation hygiene — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T14:50:00Z
+- **Scope:** Make the repository self-describing for concurrent agents. Root
+  document set reduced to `AGENTS.md`, `CONSTITUTION.md`, `README.md`,
+  `PLAN.md`. All other root documents moved into `docs/` (live) or
+  `docs/archive/` (historical). Added the archive index, the agent protocol,
+  the live log, the documentation authority map, and the active R11 plan.
+- **Baseline HEAD:** `a702f64`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `CONSTITUTION.md`, `README.md`, `PLAN.md`,
+  `docs/README.md`, `docs/GOVERNANCE.md`, `docs/SECURITY.md`,
+  `docs/THREAT_MODEL.md`, `docs/CHANGELOG.md`, `docs/archive/**`,
+  `docs/PROJECT_OVERVIEW.md`, `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`,
+  `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`, `docs/closure/evidence.md`,
+  `scripts/check_docs_links.py`, `scripts/agent_preflight.sh`.
+- **Do NOT touch:** `backend/`, `ops/`, `security/`, `.github/workflows/`,
+  `docker-compose*.yml`, the speech evaluation results, any credential.
+- **Sign-out (UTC):** 2026-12-05T15:10:00Z
+- **Result:** COMPLETE (pending CI confirmation in the follow-up entry).
+- **Commits:** `docs(governance): canonical root docs and agent protocol (R11-A)`
+- **CI run:** recorded in the follow-up entry after the push.
+- **Evidence:** `docs/closure/evidence.md` §R11-A.
+- **Next:** R11-B (E1 threshold decision and measurement record) in `PLAN.md`.
+
+---
+
+## 6. Historical build ledger (Phase 0–9; preserved)
 # AICCP (Arabic Enterprise Contact Centre AI Platform) - Build Ledger
 
 **Repository:** Hatemshalaby15071979/Helix-CX  
@@ -157,11 +358,10 @@
 
 ---
 
-## Agent Activity Log
+## 6b. Historical activity log (2026-11-29 → 2026-12-02; preserved)
 
-> Coordination log so concurrent agents can see who is working on what and
-> avoid duplicate work. Add one entry per session: sign-in (scope), and update
-> it on sign-out (result / status). Keep entries short.
+> The entries below are preserved exactly as written at the time. File names such
+> as `agents.md` refer to this file before the 2026-12-05 rename.
 
 ### 2026-11-29 - Phase 3G completion (AI security hardening)
 
@@ -353,7 +553,7 @@
   gate closed.
 
 
-## Authoritative status as of 2026-12-03 (supersedes the initial Phase 4–9 roadmap labels above)
+## 7. Authoritative status crosswalk (2026-12-03; paths updated 2026-12-05)
 
 The historical phase entries above are preserved. Current implementation and release status are indexed here; dated acceptance evidence lives in `docs/closure/evidence.md`.
 
@@ -372,3 +572,17 @@ The historical phase entries above are preserved. Current implementation and rel
 | G16–G21 | Code findings closed with tests; owner horizons and production deployment remain separate | `docs/closure/transcript_inventory.md`; R3 evidence in `docs/closure/evidence.md`. G18 audit retention horizon and G19 operator log controls remain owner-owned. |
 
 Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalaby). Release decision remains NO-GO until the owner gates are accepted.
+
+---
+
+## 8. Archive and supersession
+
+- [`docs/archive/`](docs/archive/README.md) holds documents that are historical
+  only. The active plan is [`PLAN.md`](PLAN.md); the live ledger is this file.
+- `docs/archive/PLAN_2026-11-27_ORIGINAL.md`, `docs/archive/PLAN_R0_R8.md`, and
+  `docs/archive/PLAN_R9.md` are **not** to be followed.
+- `docs/archive/BUILD_LEDGER.md` and `docs/archive/IMPLEMENTATION_STATUS.md` are
+  historical snapshots through Phase 3G.1; their current-status statements are
+  superseded by §1.
+- Moved root documents and their new locations are listed in
+  [`docs/archive/README.md`](docs/archive/README.md).

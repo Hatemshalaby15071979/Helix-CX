@@ -64,7 +64,8 @@ uv run --frozen pytest -q
 The suite reads `TEST_DATABASE_URL` and `REDIS_URL_TEST`; when they are unset it
 falls back to SQLite for the unit tests and skips the live-service tests. To run
 the full suite against real services, point those variables at a PostgreSQL 16
-(with `pgvector`) and a Redis, as CI does — see `docs/closure/PLAN.md` §7
+(with `pgvector`) and a Redis, as CI does — see `docs/PHASE_8_OPERATIONS_RUNBOOK.md`
+and the dated commands in `docs/closure/evidence.md`
 (clean-room) for the exact role and database setup.
 
 ## What drift looks like

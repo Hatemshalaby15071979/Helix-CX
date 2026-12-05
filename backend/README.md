@@ -114,8 +114,8 @@ Skipped tests are the real-provider/Ollama cases; they are not silently passed.
 
 ## Current state
 
-Phases 0–13 are recorded in [`../agents.md`](../agents.md) and
-[`../BUILD_LEDGER.md`](../BUILD_LEDGER.md); the dated gate results are in
+Phases 0–13 are recorded in [`../AGENTS.md`](../AGENTS.md) and
+[`../docs/archive/BUILD_LEDGER.md`](../docs/archive/BUILD_LEDGER.md); the dated gate results are in
 [`../docs/closure/evidence.md`](../docs/closure/evidence.md). A green suite is
 not a deployment authorisation: live speech providers, human screen-reader
 sign-off, production infrastructure and owner authorization are still open.

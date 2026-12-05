@@ -1,3 +1,7 @@
+> **ARCHIVED 2026-12-05 (R11-A).** This is the R0–R8 closure stage plan,
+> preserved as evidence of what was executed. It is **superseded** by the
+> active plan at [`../../PLAN.md`](../../PLAN.md). Do not follow this file.
+
 CONTEXT RESET. Your earlier inputs lost the stage plan. Here it is in full. FIRST ACTION: save this entire message verbatim to docs/closure/PLAN.md, commit it ("docs(closure): persist stage plan"), push, and re-read it at the start of every stage. Existing labels: keep your corrected labels (S0a, S0b, S1 = ignore/secret scan, E1 = live voice evidence). The stages below are authoritative; your earlier work stays DONE where evidence exists.
 
 === RULES ===

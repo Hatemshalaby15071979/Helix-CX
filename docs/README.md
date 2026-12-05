@@ -3,8 +3,12 @@
 This index points at every document under `docs/`. The product overview and
 current status are in the root [`README.md`](../README.md).
 
-Three rules matter when reading these files:
+Four rules matter when reading these files:
 
+- **The root document set is exactly four files.** [`../AGENTS.md`](../AGENTS.md)
+  (agent entry point and live status), [`../CONSTITUTION.md`](../CONSTITUTION.md)
+  (rules), [`../README.md`](../README.md) (product and public status), and
+  [`../PLAN.md`](../PLAN.md) (the only active plan). Everything else lives here.
 - **Phase reports are dated evidence, not a live dashboard.** A completion
   report describes the state at the commit and date it names. Do not read an
   old green result as the current one.
@@ -14,21 +18,28 @@ Three rules matter when reading these files:
   production**, pending external gates.
 - **Migration heads named in older reports are historical.** The current head
   is whatever `alembic heads` prints; this repository requires exactly one.
+- **Nothing in [`archive/`](archive/README.md) is authoritative.** Archived
+  plans and status snapshots are history; never follow them.
 
 ## Start here
 
 | Document | What it is |
 |---|---|
+| [`../AGENTS.md`](../AGENTS.md) | Agent entry point: current status, rules, documentation map, sign-in/out, activity log |
+| [`../PLAN.md`](../PLAN.md) | The only active execution plan: stages, owners, commands, gates |
 | [`../README.md`](../README.md) | Product overview, quick start, honest status |
 | [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) | One-page orientation: problem, architecture, what was built, what was verified, what is open |
 | [`DECISIONS.md`](DECISIONS.md) | Ten design decisions with the rejected alternative and the reason |
 | [`DEV_SETUP.md`](DEV_SETUP.md) | The single development bootstrap (Python 3.11, `uv sync --frozen`) and drift checks |
-| [`../00_CONSTITUTION.md`](../00_CONSTITUTION.md) | The rules this repository is held to |
-| [`../governance.md`](../governance.md) | Scope, stack and governance invariants |
+| [`../CONSTITUTION.md`](../CONSTITUTION.md) | The rules this repository is held to |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | Scope, stack and governance invariants |
 | [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md) | Current release status, external gates, empty approval register |
 | [`closure/evidence.md`](closure/evidence.md) | Append-only, dated closure evidence with commands and results |
 | [`PHASE_8_OPERATIONS_RUNBOOK.md`](PHASE_8_OPERATIONS_RUNBOOK.md) | Operator procedures: config, migrations, retention, rotation, rollback |
 | [`SECURITY_HARDENING.md`](SECURITY_HARDENING.md) | Security controls and their evidence |
+| [`SECURITY.md`](SECURITY.md) | Vulnerability reporting and supported deployment boundary |
+| [`THREAT_MODEL.md`](THREAT_MODEL.md) | Threat model derived from the real code |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history, including rc1 and rc2 |
 
 ## Architecture
 
@@ -102,8 +113,11 @@ been rewritten.
 
 ## Repository-level records
 
-- [`../agents.md`](../agents.md) — build ledger and activity log
-- [`../BUILD_LEDGER.md`](../BUILD_LEDGER.md) — detailed build entries
-- [`../IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md) — implementation status by phase
-- [`../plan.md`](../plan.md) — original implementation plan
+- [`../AGENTS.md`](../AGENTS.md) — agent entry point, current status, activity log
+- [`../PLAN.md`](../PLAN.md) — the only active execution plan
+- [`../CONSTITUTION.md`](../CONSTITUTION.md) — the rules
+- [`archive/README.md`](archive/README.md) — historical documents (not authoritative)
+- [`archive/BUILD_LEDGER.md`](archive/BUILD_LEDGER.md) — historical build entries
+- [`archive/IMPLEMENTATION_STATUS.md`](archive/IMPLEMENTATION_STATUS.md) — historical status snapshot
+- [`archive/PLAN_2026-11-27_ORIGINAL.md`](archive/PLAN_2026-11-27_ORIGINAL.md) — original implementation plan
 - [`../backend/REPO_STRUCTURE.md`](../backend/REPO_STRUCTURE.md) — file and data-model reference

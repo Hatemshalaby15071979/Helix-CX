@@ -72,6 +72,7 @@ Eighteen Alembic revisions form one chain; the current head is whatever
 | Dependencies carry no unlisted advisory | CycloneDX SBOM plus an enforcing `pip-audit` allowlist | CI artifacts `sbom-audit-<sha>` |
 | No secret is committed | `gitleaks` over the working tree and full history (67 commits, no leaks at the last recorded run) | [`closure/evidence.md`](closure/evidence.md) — recorded manual step, not a CI job |
 | A fresh clone installs and runs | Clean-room clone of the exact `v0.1.0-rc2` commit through the D4 release checks | [`closure/evidence.md`](closure/evidence.md); the earlier rc1 run exposed a port-coupled fixture, fixed in R8.1 |
+| The chosen speech stack runs and is measured (synthetic) | Speaches + `Systran/faster-whisper-small` STT and Piper `ar_JO-clartts-medium` TTS, full harness on CPU | [`closure/evidence.md`](closure/evidence.md) §R10-F: 60/60 round-trip, CER 0.0907/0.2094/0.1423, p95 10.3 s @ n=2, 41.2 s @ n=8, GPU NOT MEASURED |
 
 Automated browser and accessibility checks also run in the suite. They do not
 substitute for the human screen-reader review below.
@@ -80,7 +81,7 @@ substitute for the human screen-reader review below.
 
 | Gate | Why it is open | Who closes it |
 |---|---|---|
-| E1 — speech provider | No production provider has been chosen or accepted. The evaluation kit exists and was proved against a mock; real hardware, dialects and load have not been measured. Some candidate models carry non-commercial licences. | Owner selects a provider; runs [`ops/voice-evidence/provider_eval/`](../ops/voice-evidence/provider_eval/) and signs the report |
+| E1 — speech provider | The stack is measured (R10-F) but not accepted: the owner has not set thresholds or accepted the GPL-3.0 engine position, and the real-time/GPU path is unmeasured. Synthetic audio is not real-world accuracy. | Owner sets thresholds and licence position, then signs the E1 pack in [`../PLAN.md`](../PLAN.md) R11-D |
 | E2 — screen-reader review | Automated accessibility checks cannot sign off a human workflow. The 18-workflow checklist has not been executed by a person. | A named accessibility reviewer |
 | E3 — infrastructure | No production environment, TLS certificate, secret store or monitoring target has been provisioned. The runbook is a procedure, not a result. | The infrastructure operator |
 | E4 — restore rehearsal | A production-equivalent backup target and RPO/RTO have not been agreed, so a meaningful rehearsal cannot be run. | The operator, with the service owner |
@@ -97,10 +98,12 @@ and [`closure/evidence.md`](closure/evidence.md).
 
 ## Reading order
 
-1. [`../README.md`](../README.md) — what it is and its honest status.
-2. [`DECISIONS.md`](DECISIONS.md) — the choices behind the code.
-3. [`closure/evidence.md`](closure/evidence.md) — commands and pasted results.
-4. [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
+1. [`../AGENTS.md`](../AGENTS.md) — current status, rules, activity log.
+2. [`../PLAN.md`](../PLAN.md) — the only active execution plan.
+3. [`../README.md`](../README.md) — what it is and its honest status.
+4. [`DECISIONS.md`](DECISIONS.md) — the choices behind the code.
+5. [`closure/evidence.md`](closure/evidence.md) — commands and pasted results.
+6. [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
    — gates and the approval register.
-5. [`PHASE_8_OPERATIONS_RUNBOOK.md`](PHASE_8_OPERATIONS_RUNBOOK.md) — how to
+7. [`PHASE_8_OPERATIONS_RUNBOOK.md`](PHASE_8_OPERATIONS_RUNBOOK.md) — how to
    operate it.

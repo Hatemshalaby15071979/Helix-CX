@@ -1,3 +1,7 @@
+> **ARCHIVED 2026-12-05 (R11-A).** This is the original Phase 0–9 implementation
+> plan, preserved for traceability. It is **not** the active plan. The active,
+> executable plan is [`../../PLAN.md`](../../PLAN.md). Do not follow this file.
+
 # Arabic Enterprise Contactcenter AI Platform - Implementation Plan
 
 ## Executive Summary

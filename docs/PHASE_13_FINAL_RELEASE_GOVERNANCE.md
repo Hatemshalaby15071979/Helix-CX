@@ -1,5 +1,12 @@
 # Phase 13 — Final External Handoff, Acceptance Governance & Production Go/No-Go
 
+> **Document locations (R11-A, 2026-12-05).** The repository constitution is
+> [`../CONSTITUTION.md`](../CONSTITUTION.md); governance, security policy,
+> threat model and changelog live under `docs/`; the historical
+> `BUILD_LEDGER.md` and `IMPLEMENTATION_STATUS.md` are in
+> [`archive/`](archive/README.md). The current truth is
+> [`../AGENTS.md`](../AGENTS.md) §1; the active plan is [`../PLAN.md`](../PLAN.md).
+
 **Current decision: CONDITIONALLY QUALIFIED — EXTERNAL ACCEPTANCE REQUIRED.**
 **Current Go/No-Go: NO-GO for production deployment.**
 This document is a governance and handoff package. It does not authorize deployment, and no

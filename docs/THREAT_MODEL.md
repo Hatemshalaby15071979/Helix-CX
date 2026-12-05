@@ -93,7 +93,7 @@ enabled), and old terminal outbox rows have documented purge paths and tests.
 The outbox stores identifiers and scheduling state, no message payload. Audit
 details are redacted at write time and audit rows are retained indefinitely until
 the owner sets a horizon. Operator log retention and legal holds are external
-deployment responsibilities. See [`docs/closure/transcript_inventory.md`](docs/closure/transcript_inventory.md).
+deployment responsibilities. See [`closure/transcript_inventory.md`](closure/transcript_inventory.md).
 
 ### Supply chain and deployment
 

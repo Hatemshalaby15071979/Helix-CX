@@ -1,9 +1,11 @@
 # Build Ledger
 
-> **Historical build record (entries 001–016, through Phase 3G.1).** Later
-> phases are recorded in [`agents.md`](agents.md); the current release status is
-> in [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
-> Date-stamped gate results are in [`docs/closure/evidence.md`](docs/closure/evidence.md).
+> **ARCHIVED 2026-12-05 (R11-A). Historical build record (entries 001–016,
+> through Phase 3G.1).** This file is preserved for traceability and is not
+> updated. The live ledger is [`../../AGENTS.md`](../../AGENTS.md); the current
+> release status is in
+> [`../PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](../PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
+> Date-stamped gate results are in [`../closure/evidence.md`](../closure/evidence.md).
 
 ## Entry 001: Phase 1 Test Suite SQLite Compatibility
 **Date**: 2026-11-28
@@ -976,8 +978,8 @@ Last updated: 2026-11-29
 
 Entries 000–016 remain an immutable historical build record through Phase 3G.1.
 The initial status markers in the older `agents.md` Phase 4–9 outline are superseded
-by the authoritative crosswalk in [`agents.md`](agents.md). Current closure status
-and pasted verification are in [`docs/closure/evidence.md`](docs/closure/evidence.md);
+by the authoritative crosswalk in [`../../AGENTS.md`](../../AGENTS.md). Current closure status
+and pasted verification are in [`../closure/evidence.md`](../closure/evidence.md);
 Phase 13 remains **NO-GO** with E1–E4 and owner authorization open. G9 is
 **CLOSED** against `docs/BASELINE_AUDIT.md` and its original missing/stale-document
 findings; see the R4-close evidence. R0–R4 are recorded as completed with pushed CI evidence.

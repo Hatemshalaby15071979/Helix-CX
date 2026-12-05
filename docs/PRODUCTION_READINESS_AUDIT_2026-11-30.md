@@ -1,5 +1,13 @@
 # Helix-CX — Production Readiness Audit (2026-11-30) + Closure Record
 
+> **Document locations (R11-A, 2026-12-05).** The repository constitution is
+> [`../CONSTITUTION.md`](../CONSTITUTION.md); governance, security policy,
+> threat model and changelog live under `docs/`; the historical
+> `BUILD_LEDGER.md` and `IMPLEMENTATION_STATUS.md` are in
+> [`archive/`](archive/README.md). The §1 baseline table below is preserved as
+> history and names the old root paths on purpose. The current truth is
+> [`../AGENTS.md`](../AGENTS.md) §1; the active plan is [`../PLAN.md`](../PLAN.md).
+
 **Status: NO-GO for production deployment.**
 Engineering closure evidence is recorded below for the identified closure gaps; external owner gates E1–E4 and owner approval remain OPEN. No deployment authorization is granted by this document.
 

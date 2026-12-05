@@ -2,7 +2,8 @@
 
 Base: `main` at `f8fce38` (post-R8), plus the persisted-plan commit `6a865bb` (docs only, no code changes). Python 3.14 venv drift ("623 collected / 36 errors") is ignored as instructed; all checks below use the pinned Python 3.11 environment or repo files.
 
-**Source limitation (stated, not invented):** the document containing F1–F11 is not present in the repository. `grep -rIn --exclude-dir=.git --exclude-dir=.venv --exclude-dir=.venv311 -E '\bF(1|2|...|11)\b' docs backend/*.md README* .github` returned only `docs/closure/PLAN_R9.md`. Smart memory search (`claude_mem_search` for "second repo audit F1 F11 findings Helix-CX R8") returned "No observations found". F1, F2, F3, F4, F5, F6, F8 and F10 are reproduced from the descriptions written verbatim in `docs/closure/PLAN_R9.md`. F7, F9 and F11 have no description available; they are marked NOT VERIFIED (source unavailable), not guessed.
+**Source limitation (stated, not invented):** the document containing F1–F11 is not present in the repository. `grep -rIn --exclude-dir=.git --exclude-dir=.venv --exclude-dir=.venv311 -E '\bF(1|2|...|11)\b' docs backend/*.md README* .github` returned only `docs/closure/PLAN_R9.md` (now archived as
+`docs/archive/PLAN_R9.md`). Smart memory search (`claude_mem_search` for "second repo audit F1 F11 findings Helix-CX R8") returned "No observations found". F1, F2, F3, F4, F5, F6, F8 and F10 are reproduced from the descriptions written verbatim in `docs/closure/PLAN_R9.md`. F7, F9 and F11 have no description available; they are marked NOT VERIFIED (source unavailable), not guessed.
 
 | ID | Finding (as described in PLAN_R9) | Status | Command run | Output / evidence |
 | --- | --- | --- | --- | --- |

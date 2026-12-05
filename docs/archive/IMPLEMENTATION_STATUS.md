@@ -1,11 +1,12 @@
 # Implementation Status
 
-> **Historical snapshot (last updated 2026-11-29).** This file covers Phases 1
-> through 3G.1 only and is kept for traceability; it is not the current status.
-> Current release status is in
-> [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
-> and the dated gate results are in [`docs/closure/evidence.md`](docs/closure/evidence.md).
-> See also [`docs/README.md`](docs/README.md) for the full document index.
+> **ARCHIVED 2026-12-05 (R11-A). Historical snapshot (last updated 2026-11-29).**
+> This file covers Phases 1 through 3G.1 only and is kept for traceability; it is
+> not the current status and is not updated. The live ledger is
+> [`../../AGENTS.md`](../../AGENTS.md); current release status is in
+> [`../PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](../PHASE_13_FINAL_RELEASE_GOVERNANCE.md)
+> and the dated gate results are in [`../closure/evidence.md`](../closure/evidence.md).
+> See also [`../README.md`](../README.md) for the full document index.
 
 ## Phase 1: Test Suite SQLite Compatibility - COMPLETED
 
@@ -787,8 +788,8 @@ Last updated: 2026-11-29
 
 This file's Phase 1–3G.1 implementation narrative is historical and preserved.
 For Phases 4–13 and all closure work, use the dated authoritative crosswalk in
-[`agents.md`](agents.md), the Phase 4–13 reports under `docs/`, and append-only
-[`docs/closure/evidence.md`](docs/closure/evidence.md). R0–R4 have pushed commits
+[`../../AGENTS.md`](../../AGENTS.md), the Phase 4–13 reports under `docs/`, and append-only
+[`../closure/evidence.md`](../closure/evidence.md). R0–R4 have pushed commits
 and recorded verification. G9 is **CLOSED** against the original Phase 0 audit definition in
 `docs/BASELINE_AUDIT.md`; see the R4-close evidence.
 G16–G21 have code/test closure evidence in the transcript inventory and closure

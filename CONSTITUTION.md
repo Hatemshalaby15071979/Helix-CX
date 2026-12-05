@@ -1,5 +1,10 @@
 # Constitution 000 — AICCP Workspace
 
+> Renamed from `00_CONSTITUTION.md` to `CONSTITUTION.md` on 2026-12-05 (R11-A).
+> This is the repository constitution. The workspace constitution remains the
+> external file at `../../00_CONSTITUTION.md`; where the two differ, the
+> workspace text wins.
+
 This repository inherits the workspace constitution (`../../00_CONSTITUTION.md`) and restates the rules that bind its own code. Where the two differ, the workspace text wins.
 
 ## What we believe
@@ -22,7 +27,7 @@ This repository inherits the workspace constitution (`../../00_CONSTITUTION.md`)
 4. **A threshold is a tenant calibration, not a shipped constant.** The default margin is a starting point.
 5. **No silent telemetry loss.** A queue that cannot send says so; it never reports delivery it did not achieve.
 6. **Secrets never enter the tree.** Environment files are local, ignored and rotated by the owner.
-7. **Every completed step updates `agents.md`.** An unrecorded change did not happen.
+7. **Every completed step updates `AGENTS.md`.** An unrecorded change did not happen.
 8. **Never claim production.** A readiness statement names its scope, its evidence and its open gates.
 
 ## What this means in practice

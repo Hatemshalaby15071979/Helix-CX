@@ -25,6 +25,10 @@
 
 ## What it is
 
+> **AI agents:** read [`AGENTS.md`](AGENTS.md) first, then [`PLAN.md`](PLAN.md).
+> `AGENTS.md` carries the current status and the activity log; `PLAN.md` is the
+> only active stage plan.
+
 Helix-CX is a bilingual Arabic/English assistant for contact-centre agents. It
 searches the company's own procedures, answers with citations, asks a named
 person to approve anything consequential, and keeps an audit record of what
@@ -154,12 +158,21 @@ A green suite is engineering evidence. It is not a deployment authorisation.
 
 Engineering release candidate v0.1.0-rc2 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
 
+**Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
+`Systran/faster-whisper-small` STT and Piper `ar_JO-clartts-medium` TTS through
+Speaches. CPU-only, synthetic audio: CER mean MSA 0.0907 / Egyptian 0.2094 /
+Gulf 0.1423; p95 round-trip 10.3 s at 2 concurrent calls, 41.2 s at 8, 60.2 s
+at 12; peak RSS 1902 MiB. **GPU was not measured (N7).** E1 is **NOT PASSED**:
+the owner has not yet set thresholds or accepted the licence position. The
+assisted-voice pilot tier and the real-time target are defined in
+[`PLAN.md`](PLAN.md) §3 (D5–D7).
+
 **Engineering items: satisfied.** **Owner-owned items and independent security assessment: open.** **Verdict: NO-GO.**
 
 | Gate | State | What closes it |
 |---|---|---|
 | Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
-| E1 — speech provider | **OPEN** | A signed live STT/TTS report for the operator-chosen provider. The evaluation kit and licence/Arabic findings are in [`docs/closure/E1_PROVIDER_SELECTION.md`](docs/closure/E1_PROVIDER_SELECTION.md) and [`ops/voice-evidence/provider_eval/`](ops/voice-evidence/provider_eval/) |
+| E1 — speech provider | **NOT PASSED** | A signed live STT/TTS report for the operator-chosen provider, with thresholds and a licence position. Measured R10-F evidence and the licence/Arabic findings are in [`docs/closure/E1_PROVIDER_SELECTION.md`](docs/closure/E1_PROVIDER_SELECTION.md) and [`ops/voice-evidence/provider_eval/`](ops/voice-evidence/provider_eval/); the next steps are in [`PLAN.md`](PLAN.md) §5 |
 | E2 — accessibility | **OPEN** | A named human screen-reader sign-off over the 18 workflows in [`docs/PHASE_9_SCREEN_READER_CHECKLIST.md`](docs/PHASE_9_SCREEN_READER_CHECKLIST.md) |
 | E3 — infrastructure | **OPEN** | A provisioned and validated environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
 | E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
@@ -247,10 +260,10 @@ Deeper design notes live in
   tree; its allowlist names exact synthetic values and paths, never a blanket
   ignore.
 
-The governing rules are in [`00_CONSTITUTION.md`](00_CONSTITUTION.md) and
-[`governance.md`](governance.md). Operational detail is in
+The governing rules are in [`CONSTITUTION.md`](CONSTITUTION.md) and
+[`docs/GOVERNANCE.md`](docs/GOVERNANCE.md). Operational detail is in
 [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md); the threat model is
-in [`THREAT_MODEL.md`](THREAT_MODEL.md).
+in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 
 ## Repository map
 
@@ -261,11 +274,13 @@ backend/            FastAPI application, agents, migrations, tests
   tests/            PostgreSQL, Redis, browser and security suites
 docs/               Architecture, acceptance, operations and closure records
   closure/          Dated evidence, plans, test counts, gate preparation packs
+  archive/          Historical documents; never authoritative
 ops/                Reverse-proxy examples and voice evidence fixtures
   voice-evidence/   Live acceptance scripts and the provider-evaluation kit
-scripts/            Preflight and tenant-secret rotation
-00_CONSTITUTION.md  The rules this repository is held to
-agents.md           Build ledger and activity log
+scripts/            Preflight, tenant-secret rotation, restore rehearsal, agent preflight
+CONSTITUTION.md     The rules this repository is held to
+AGENTS.md           Agent entry point, current status, activity log
+PLAN.md             The only active execution plan
 ```
 
 [`backend/REPO_STRUCTURE.md`](backend/REPO_STRUCTURE.md) is the detailed file
@@ -276,6 +291,8 @@ and data-model reference.
 | Document | What it answers |
 |---|---|
 | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) | One-page overview: problem, architecture, what was built, what was verified, what is open |
+| [`AGENTS.md`](AGENTS.md) | Agent entry point: current status, rules, documentation map, activity log |
+| [`PLAN.md`](PLAN.md) | The only active execution plan: stages, owners, commands, gates |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | The key design decisions, the alternative rejected and the reason |
 | [`docs/RELEASE_NOTES_v0.1.0-rc2.md`](docs/RELEASE_NOTES_v0.1.0-rc2.md) | What the current engineering candidate contains and does not authorize |
 | [`docs/README.md`](docs/README.md) | Index of every document in `docs/` |
@@ -289,7 +306,7 @@ and data-model reference.
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deployment architecture and preflight |
 | [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md) | Security controls and their evidence |
 | [`docs/PHASE_9_SCREEN_READER_CHECKLIST.md`](docs/PHASE_9_SCREEN_READER_CHECKLIST.md) | The 18-workflow human accessibility gate |
-| [`agents.md`](agents.md) | Build ledger: what changed, when, and why |
+| [`docs/archive/README.md`](docs/archive/README.md) | Archive index: historical documents that must not be followed |
 
 ## What this is not
 

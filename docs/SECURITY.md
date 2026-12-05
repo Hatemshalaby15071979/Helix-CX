@@ -14,8 +14,8 @@ against systems or data you do not own or have written authorization to assess.
 
 This repository contains application code and deployment templates; it does not
 represent an authorized or verified production deployment. See
-[`THREAT_MODEL.md`](THREAT_MODEL.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md),
-and [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
+[`THREAT_MODEL.md`](THREAT_MODEL.md), [`DEPLOYMENT.md`](DEPLOYMENT.md),
+and [`PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
 The current release decision is **NO-GO** while owner-owned gates remain open.
 
 ## Security controls and limitations

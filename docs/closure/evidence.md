@@ -2356,3 +2356,72 @@ Only the approved artefacts were downloaded; no other candidate was touched.
 Verdict remains **NO-GO**; no gate closed; approval register empty; E1 remains **NOT PASSED**
 (pending owner decision + legal confirmation of the GPL-3.0 engine terms); `thresholds.yml`
 untouched; no production wiring started; `VOICE_*` production defaults unchanged.
+
+## R11-A — documentation hygiene and the agent operating manual (2026-12-05)
+
+**What changed.** The root document set is now exactly `AGENTS.md`,
+`CONSTITUTION.md`, `README.md` and `PLAN.md`. Every other root document moved:
+live documents into `docs/` (`GOVERNANCE.md`, `SECURITY.md`, `THREAT_MODEL.md`,
+`CHANGELOG.md`), historical documents into `docs/archive/`
+(`PLAN_2026-11-27_ORIGINAL.md`, `PLAN_R0_R8.md`, `PLAN_R9.md`,
+`BUILD_LEDGER.md`, `IMPLEMENTATION_STATUS.md`). `AGENTS.md` was rewritten as the
+single entry point with a current-status snapshot, documentation authority map,
+sign-in/out protocol and live activity log; the historical ledger and activity
+entries are preserved below it. `PLAN.md` is the only active plan and carries
+the R11 stages, owner-delegated decisions D5–D13, the multi-agent claim/branch
+protocol and the claude-mem enablement steps. Added
+`scripts/check_docs_links.py` and `scripts/agent_preflight.sh`.
+
+**Commands and output.**
+
+```
+$ git mv 00_CONSTITUTION.md CONSTITUTION.md
+$ git mv agents.md AGENTS.md
+$ git mv plan.md docs/archive/PLAN_2026-11-27_ORIGINAL.md
+$ git mv BUILD_LEDGER.md docs/archive/BUILD_LEDGER.md
+$ git mv IMPLEMENTATION_STATUS.md docs/archive/IMPLEMENTATION_STATUS.md
+$ git mv governance.md docs/GOVERNANCE.md
+$ git mv CHANGELOG.md docs/CHANGELOG.md
+$ git mv SECURITY.md docs/SECURITY.md
+$ git mv THREAT_MODEL.md docs/THREAT_MODEL.md
+$ git mv docs/closure/PLAN.md docs/archive/PLAN_R0_R8.md
+$ git mv docs/closure/PLAN_R9.md docs/archive/PLAN_R9.md
+# all renames tracked as R in git status
+
+$ ls *.md
+AGENTS.md  CONSTITUTION.md  PLAN.md  README.md
+
+$ python3 scripts/check_docs_links.py
+documentation links: PASS (95 files checked)
+root Markdown set: PASS (AGENTS.md, CONSTITUTION.md, README.md, PLAN.md)
+
+$ bash -n scripts/agent_preflight.sh
+preflight syntax: OK
+
+$ python3 -m py_compile scripts/check_docs_links.py
+check_docs_links compile: OK
+```
+
+**Acceptance.**
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Root Markdown set is exactly four files | `ls *.md` | `AGENTS.md CONSTITUTION.md PLAN.md README.md` | PASS |
+| Every relative doc link resolves | `python3 scripts/check_docs_links.py` | `PASS (95 files checked)` | PASS |
+| Archive plans cannot be followed | banner at the top of each archived plan | `ARCHIVED ... superseded by ../../PLAN.md` | PASS |
+| Agent entry point carries status, rules, protocol and log | `AGENTS.md` §0–§5 | present | PASS |
+| One active plan | `PLAN.md` header | `Status: ACTIVE`, supersedes list | PASS |
+| Preflight script is syntactically valid | `bash -n scripts/agent_preflight.sh` | `preflight syntax: OK` | PASS |
+| Link checker is syntactically valid | `python3 -m py_compile scripts/check_docs_links.py` | compile OK | PASS |
+| CI on the R11-A commit | GitHub Actions `verify` | recorded in the follow-up entry | PENDING |
+
+**New findings.** None.
+
+**NOT VERIFIED.** The hosted CI result on the R11-A commit is recorded in the
+follow-up entry after the push. The claude-mem CodeBuddy transcript schema in
+`PLAN.md` §8.4 is optional and was not applied to the global config.
+
+**Verdict.** NO-GO unchanged; no gate closed; approval register empty; E1
+remains **NOT PASSED**. Documentation is now consistent with the current truth:
+engineering satisfied, owner-owned gates and the independent security
+assessment open.

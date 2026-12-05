@@ -1,3 +1,7 @@
+> **ARCHIVED 2026-12-05 (R11-A).** This is the R9 stage plan, preserved as
+> evidence of what was executed. It is **superseded** by the active plan at
+> [`../../PLAN.md`](../../PLAN.md). Do not follow this file.
+
 Re-read docs/closure/PLAN.md. FIRST ACTION: save this entire message verbatim to docs/closure/PLAN_R9.md, commit, push. Same rules as PLAN.md (evidence over assertion, small commits, no secrets, no weakened tests, CI green on the exact commit after each push, MAX_TEST_SKIPS may only go down, never touch VoiceStudio or credentials, external gates stay owner-owned, verdict stays NO-GO while any gate is open). Base everything on current HEAD (post-R8). Stop and ask only for the standard stop conditions. Otherwise continue automatically through R9-A to R9-H, pushing and checking CI after each task.
 
 R9-A (report only): re-verify F1-F11 from the second repo audit against current HEAD. Mark each REPRODUCED / ALREADY FIXED / NOT A FINDING with the command run. Ignore the "623 collected / 36 errors" figure (Python 3.14 venv drift). Paste the table.
