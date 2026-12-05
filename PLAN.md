@@ -119,6 +119,7 @@ production gate process; self-assessed; NOT deployed; independent sign-offs open
 | p95 round-trip (CPU) | 10.3 s @ n=2 · 41.2 s @ n=8 · 60.2 s @ n=12 |
 | Peak RSS | 1902 MiB |
 | GPU | **NOT MEASURED** (N7) |
+| R12-E cross-check (2026-12-05) | Same pinned stack re-measured: CER MSA 0.121 · Egyptian 0.1907 · Gulf 0.1583; p95 @ n=12 56.5 s; GPU NOT MEASURED confirmed. **Drift vs R10-F (dated 2026-12-05): CER −0.03/+0.0176/−0.016 (dialects differ run-to-run within synthetic variance); p95 @ n=12 −3.7 s. Both runs synthetic TTS→STT loops; treat CER deltas as run variance, not quality change.** |
 | E1 | **SELF-ASSESSED** — technical evidence measured (R10-F); owner signature pending; not independent. Gate not **PASSED** until signed |
 | E2 / E3 / E4 | **OPEN** → **SELF-ASSESSED** path pending (R12-D / R12-F); not yet done |
 | Independent security assessment | **OPEN** — not performed |

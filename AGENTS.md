@@ -85,10 +85,10 @@ image missing the tashkeel phonemizer model).
 5. Independent security assessment: External firm conducts assessment
 6. G18/G19 — Legal confirmation: Owner confirms provisional decisions after local legal advice
 7. Owner authorization: Named, signed entry in the approval register
-R12-F complete: E3 and E4 have technical evidence (SELF-ASSESSED); E1 speech
-SELF-ASSESSED; E2 accessibility OPEN; security assessment OPEN; G18/G19 OPEN;
-owner authorization OPEN. Consolidate all R12 evidence into
-`SELF_ASSESSMENT_SUMMARY.md`.
+
+Consolidated self-assessment evidence: `docs/closure/SELF_ASSESSMENT_SUMMARY.md`
+(R12-G). Honesty audit of all R12 claims: R12-H (in progress), see
+`docs/closure/evidence.md` §R12-H.
 
 ---
 
@@ -165,21 +165,19 @@ Before you stop:
 | Stage | Owner | Status | Branch | Started (UTC) | Finished (UTC) | Evidence |
 |---|---|---|---|---|---|---|
 | R11-A Documentation hygiene | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T14:50Z | 2026-12-05T15:10Z | `docs/closure/evidence.md` §R11-A |
-| R11-B E1 threshold + measurement record | unclaimed | TODO | — | — | — | — |
-| R11-C GPU feasibility (N7) | unclaimed | TODO | — | — | — | — |
-| R11-D E1 owner sign-off pack | unclaimed | TODO | — | — | — | — |
-| R11-E E2 reviewer pack | unclaimed | TODO | — | — | — | — |
-| R11-F E3/E4 rehearsal | unclaimed | TODO | — | — | — | — |
-| R11-G Security assessment engagement | unclaimed | TODO | — | — | — | — |
-| R11-H Final gate consolidation | unclaimed | TODO | — | — | — | — |
-| R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T16:20Z | 2026-12-05T18:40Z | `docs/closure/evidence.md` §R12-A (CI `47541518091`) |
-| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T18:45Z | 2026-12-05T19:30Z | `docs/closure/evidence.md` §R12-B |
-| R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI pending) | `main` | 2026-12-05T19:00Z | 2026-12-05T19:40Z | `docs/closure/evidence.md` §R12-C |
-| R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (owner table pending) | `main` | 2026-12-05T20:00Z | 2026-12-05T20:25Z | `docs/closure/evidence.md` §R12-D |
-| R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
-| R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
-| R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
-| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
+| R11-B E1 threshold + measurement record | Claude (GLM via CodeBuddy, agent A) | DONE in R12-H | `main` | 2026-12-05T22:20Z | (in R12-H) | `ops/voice-evidence/provider_eval/thresholds.yml` + `docs/closure/evidence.md` §R12-H |
+| R11-C GPU feasibility (N7) | unclaimed (agent B) | TODO | — | — | — | — |
+| R11-D E1 owner sign-off pack | Claude (GLM via CodeBuddy, agent A) | DONE in R12-H (signature block EMPTY; owner must sign) | `main` | 2026-12-05T22:20Z | (in R12-H) | `docs/closure/E1_ACCEPTANCE_PACK.md` |
+| R11-E E2 reviewer pack | unclaimed (agent C + A) | TODO | — | — | — | — |
+| R11-F E3/E4 rehearsal | unclaimed (agent B; owner provides pilot target) | TODO | — | — | — | — |
+| R11-G Security assessment engagement | unclaimed (agent C + owner) | TODO | — | — | — | — |
+| R11-H Final gate consolidation | unclaimed (agent A) | TODO | — | — | — | — |
+| R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T16:20Z | 2026-12-05T18:40Z | `docs/closure/evidence.md` §R12-A; commit `93dd3c6`; CI `47541518091` success |
+| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI: own run cancelled, superseded; first green CI on a later commit) | `main` | 2026-12-05T18:45Z | 2026-12-05T19:30Z | `docs/closure/evidence.md` §R12-B; commit `9b672b7`; CI `47543988645` cancelled |
+| R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI: own run cancelled, superseded; first green CI on a later commit) | `main` | 2026-12-05T19:00Z | 2026-12-05T19:40Z | `docs/closure/evidence.md` §R12-C; commits `03e001e`, `b27411a`; CI `47544664279` cancelled |
+| R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (owner result table still empty) | `main` | 2026-12-05T20:00Z | 2026-12-05T20:25Z | `docs/closure/evidence.md` §R12-D; commits `d71de9f`, `c75e184`; CI `47545108840` success |
+| R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
+| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | IN PROGRESS | `main` | 2026-12-05T22:20Z | — | — |
 
@@ -268,8 +266,8 @@ Before you stop:
 - **Dependencies / blocked by:** R10-F evidence exists; provider stack must be healthy.
 - **Sign-out (UTC):** 2026-12-05T21:00:00Z
 - **Result:** COMPLETE. Cross-check complete; measurements consistent with R10-F within synthetic variance. CER MSA 0.121 / Egyptian 0.1907 / Gulf 0.1583; p95 round-trip @ n=12 56.5 s; GPU NOT MEASURED confirmed. E1 stays SELF-ASSESSED. All thresholds OWNER TO DECIDE.
-- **Commits:** pending
-- **CI run:** pending
+- **Commits:** none of its own; §R12-E evidence batched in `c0f657d` (R12-G)
+- **CI run:** none of its own; first CI containing this evidence is `47571181446` — **success** on `c0f657d` (verified retroactively in R12-H)
 - **Evidence:** `docs/closure/evidence.md` §R12-E
 - **Next:** R12-F (self-hosted pilot substitute)
 
@@ -284,9 +282,9 @@ Before you stop:
 - **Do NOT touch:** `backend/app/`, `backend/tests/`, production compose, any credential, any live service.
 - **Dependencies / blocked by:** E3_INFRASTRUCTURE_RUNBOOK.md §1-§8, §15; docker-compose.prod.yml template; restore_rehearsal.sh; Speaches stack running.
 - **Sign-out (UTC):** 2026-12-05T22:15:00Z
-- **Result:** COMPLETE. E3 infrastructure validation: migration head 3a4b5c6d7e8f, 20 tenant tables RLS=t, helix_runtime NOSUPERUSER/NOBYPASSRLS, compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms target, documented). E4 restore rehearsal: pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS (messages correctly via FK), helix_runtime least-privilege. Both gates have technical evidence; both remain OPEN pending operator sign-off.
-- **Commits:** pending
-- **CI run:** pending
+- **Result:** COMPLETE. E3 infrastructure validation: migration head 3a4b5c6d7e8f, 20 tenant tables RLS=t, helix_runtime NOSUPERUSER/NOBYPASSRLS, compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms target, documented). E4 restore rehearsal: pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS (messages correctly via FK), helix_runtime least-privilege. Both gates moved to SELF-ASSESSED (technical evidence); INDEPENDENTLY_SIGNED still requires operator sign-off. [Corrected in R12-H: the original text said "OPEN pending operator sign-off", which disagreed with §1; the intended state was SELF-ASSESSED — and R12-H re-ran the underlying checks, see §R12-H.]
+- **Commits:** none of its own; §R12-F evidence batched in `c0f657d` (R12-G)
+- **CI run:** none of its own; first CI containing this evidence is `47571181446` — **success** on `c0f657d` (verified retroactively in R12-H)
 - **Evidence:** `docs/closure/evidence.md` §R12-F
 - **Next:** R12-G (consolidation)
 
@@ -306,8 +304,8 @@ Before you stop:
 - **Result:** COMPLETE for the automated half. 23 passed (7 a11y + 16 browser)
   in 2m07s. 18 workflows scripted; Orca 50.3 flags verified from `orca --help`.
   `pa11y` NOT RUN (not installed). E2 stays **OPEN** until the owner's table.
-- **Commits:** pending.
-- **CI run:** pending.
+- **Commits:** `d71de9f` — `docs(a11y): E2 owner self-test guide and automated pass (R12-D)`; `c75e184` — `style(docs): trim trailing blank line (R12-D)`
+- **CI run:** `47545108840` — **success** (verified retroactively in R12-H).
 - **Evidence:** `docs/closure/evidence.md` §R12-D.
 - **Next:** R12-E (speech cross-check).
 
@@ -332,8 +330,10 @@ Before you stop:
   passed; bandit 3 MEDIUM / 7 LOW all inherited and reviewed; gitleaks clean;
   pip-audit clean. ZAP, Semgrep, Trivy and Schemathesis NOT RUN (not installed;
   sizes recorded). Security gate stays **OPEN**, not `SELF-ASSESSED`.
-- **Commits:** pending.
-- **CI run:** pending.
+- **Commits:** `03e001e` — `test(security): cross-tenant coverage matrix and attack brief (R12-C)`; `b27411a` — `style(docs): trim trailing blank lines (R12-C)`
+- **CI run:** `47544664279` — **cancelled** (superseded by the next push before
+  completion; first green CI containing this work is on a later commit —
+  verified retroactively in R12-H).
 - **Evidence:** `docs/closure/evidence.md` §R12-C.
 - **Next:** R12-D (accessibility self-test).
 
@@ -357,10 +357,12 @@ Before you stop:
 - **Do NOT touch:** existing migrations below `3a4b5c6d7e8f`, `backend/app/api/`,
   the retention worker, any credential, any live service, the owner's approval
   register.
-- **Sign-out (UTC):** pending.
-- **Result:** IN PROGRESS.
-- **Commits:** pending.
-- **CI run:** pending.
+- **Sign-out (UTC):** 2026-12-05T19:30:00Z
+- **Result:** COMPLETE.
+- **Commits:** `9b672b7` — `feat(compliance): data-subject tools and obligations matrix (R12-B)`
+- **CI run:** `47543988645` — **cancelled** (superseded by the next push before
+  completion; first green CI containing this work is on a later commit —
+  verified retroactively in R12-H).
 - **Evidence:** `docs/closure/evidence.md` §R12-B.
 - **Next:** R12-C (automated security self-assessment).
 
@@ -381,10 +383,10 @@ Before you stop:
   `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`, `docs/closure/evidence.md`.
 - **Do NOT touch:** `backend/`, `ops/`, `security/`, `.github/workflows/`,
   any credential, any live service.
-- **Sign-out (UTC):** pending.
-- **Result:** IN PROGRESS.
-- **Commits:** pending.
-- **CI run:** pending.
+- **Sign-out (UTC):** 2026-12-05T18:40:00Z
+- **Result:** COMPLETE.
+- **Commits:** `93dd3c6` — `docs(governance): add R12 gate vocabulary and tiers (R12-A)`
+- **CI run:** `47541518091` — **success** (filled retroactively in R12-H).
 - **Evidence:** `docs/closure/evidence.md` §R12-A.
 - **Next:** R12-B (compliance-as-code).
 
