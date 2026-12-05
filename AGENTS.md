@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-05 (R12-F self-hosted pilot substitute complete).
+**Last updated:** 2026-12-05 (R12-G consolidation complete; all R12 stages A–G done).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -77,7 +77,14 @@ tashkeel model (finding **N8**). All thresholds remain **OWNER TO DECIDE**.
 fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
 image missing the tashkeel phonemizer model).
 
-**Next action:** [`PLAN.md`](PLAN.md) stage **R12-G** (consolidation).
+**Next action:** All R12 self-assessment stages (A–G) complete. Next steps are owner-only gates requiring outside parties:
+1. E1 — Owner speech acceptance: Sign E1_ACCEPTANCE_PACK.md with thresholds and licence position
+2. E2 — Human accessibility review: Named screen-reader reviewer completes E2_SELF_TEST_GUIDE.md
+3. E3 — Provisioned pilot: Hosting provider provisions validated pilot (TLS, secrets, firewall, monitoring)
+4. E4 — Production restore rehearsal: Operator executes production-equivalent restore with measured RPO/RTO
+5. Independent security assessment: External firm conducts assessment
+6. G18/G19 — Legal confirmation: Owner confirms provisional decisions after local legal advice
+7. Owner authorization: Named, signed entry in the approval register
 R12-F complete: E3 and E4 have technical evidence (SELF-ASSESSED); E1 speech
 SELF-ASSESSED; E2 accessibility OPEN; security assessment OPEN; G18/G19 OPEN;
 owner authorization OPEN. Consolidate all R12 evidence into
@@ -173,7 +180,7 @@ Before you stop:
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
-| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`) |
+| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 
 ### Entry template (copy verbatim)
 
@@ -212,9 +219,9 @@ Before you stop:
 - **Dependencies / blocked by:** R12-A through R12-F evidence complete in `docs/closure/evidence.md`.
 - **Sign-out (UTC):** 2026-12-05T22:45:00Z
 - **Result:** COMPLETE. `SELF_ASSESSMENT_SUMMARY.md` created with gate state summary, tier status, evidence index, open findings, honest gaps, reproducibility commands, and owner-only next actions. All R12 stages (A–G) complete. E1, E3, E4 now SELF-ASSESSED (technical evidence); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN.
-- **Commits:** `c0f657d` — `docs(consolidation): R12-G self-assessment summary and doc index update (R12-G)`
-- **CI run:** `47571181446` — **success**
-- **CI verified (UTC):** 2026-12-05T21:56:30Z
+- **Commits:** `c0f657d` — `docs(consolidation): R12-G self-assessment summary and doc index update (R12-G)`; `8323dc9` — `docs(agents): finalize R12-G sign-out with commit and CI (R12-G)`
+- **CI run:** `47571181446` — **success**; `47572715682` — **success** (both jobs: `Lock, lint, migrate, test, build, audit` 6m37s, `Stub-provider production boot` SUCCESS)
+- **CI verified (UTC):** 2026-12-05T21:56:30Z (run 47571181446); 2026-12-05T23:05:00Z (run 47572715682)
 - **Evidence:** `docs/closure/SELF_ASSESSMENT_SUMMARY.md`, `docs/closure/evidence.md` §R12-F
 - **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization)
 
