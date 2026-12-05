@@ -2005,3 +2005,75 @@ rehearsal; independent security assessment.
 
 Verdict: **NO-GO** (unchanged). Engineering closure is **SATISFIED (engineering
 only)**; owner and external gates remain open.
+
+## R10-A — version docs and the rc2 clean-room gate
+
+**What changed.** `CHANGELOG.md` gained a `v0.1.0-rc2` section (schema head
+`2f3b4c5d6e7a`, versus `61e1c21fed6f` at rc1); `docs/RELEASE_NOTES_v0.1.0-rc2.md`
+was added; `README.md`, `docs/PROJECT_OVERVIEW.md` and
+`docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md` now cite rc2 where they describe
+current state; rc1 stays documented as history (`docs/RELEASE_NOTES_v0.1.0-rc1.md`
+carries a historical banner only). The rc1 tag was not moved or deleted. Commit
+`4261846`.
+
+**Clean-room on the exact commit `4261846` (fresh clone, `uv sync --frozen
+--extra dev`, Python 3.11.16, PG16+pgvector, real Redis, fresh DB).**
+
+```
+$ git rev-parse HEAD
+42618466507364749fad51411a9ae1a75f3021f6     # SHA_MATCH=yes, tree clean
+
+$ uv lock --check
+Resolved 128 packages in 1ms                  # exit 0
+$ uv run ruff check app tests
+All checks passed!
+$ uv run ruff format --check app tests
+190 files already formatted
+$ uv run mypy app
+Success: no issues found in 104 source files
+
+$ alembic upgrade head                        # fresh DB, production roles
+Running upgrade 61e1c21fed6f -> 2f3b4c5d6e7a, G22: mark approval and interaction rows as content-scrubbed.
+$ python - <<'PY' (single-head assert)
+Alembic head: 2f3b4c5d6e7a
+$ alembic downgrade -1 && alembic upgrade head
+Running downgrade 2f3b4c5d6e7a -> 61e1c21fed6f
+Running upgrade 61e1c21fed6f -> 2f3b4c5d6e7a
+$ alembic current
+2f3b4c5d6e7a (head)
+
+$ pytest -q
+1087 passed, 11 skipped, 498 warnings in 327.31s (0:05:27)
+
+$ docker build -f backend/Dockerfile -t helix-cx:r10clean backend
+Successfully tagged helix-cx:r10clean
+$ docker run --rm --entrypoint python helix-cx:r10clean -c "import app.main; ..."
+app.main import OK; uid 1000                  # image user appuser, non-root
+
+$ docker compose -f docker-compose.prod.yml config     # stub env
+CONFIG_EXIT=0  (services: api db redis retention ecc-egress ecc-network ...)
+
+$ docker compose -f docker-compose.smoke.yml up -d --build
+api-1 | INFO: Application startup complete.
+retention-1 | [retention] loop mode: interval=3600s jitter=+/-10%
+retention-1 | [retention] run b38926fd-... completed: {... 'failures': 0}
+retention heartbeat: {"last_successful_run": ..., "status": "completed", "retention_days": 30}
+$ curl /api/v1/health/ready
+200 {"status":"ready","dependencies":{"database":{"status":"healthy"},"redis":{"status":"healthy"},"provider":{"status":"healthy"}}}
+
+$ uvx --from pip-audit==2.10.1 pip-audit -r requirements.txt --format json
+No known vulnerabilities found.
+audit-allowlist: 0 finding(s), 0 allowlist entry(s) -> PASS
+SBOM (CycloneDX): 91 components
+```
+
+**CI on `4261846`:** run `47509717299` — completed **success**.
+
+**Tag.** `v0.1.0-rc2` created as an annotated tag on `4261846` and pushed by name:
+
+```
+$ git push origin refs/tags/v0.1.0-rc2
+ * [new tag]         v0.1.0-rc2 -> v0.1.0-rc2
+```
+
+Verdict remains **NO-GO**; no gate closed; approval register empty.

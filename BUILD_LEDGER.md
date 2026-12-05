@@ -1075,3 +1075,20 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   indexed both in `docs/README.md`. Checks: exact sentence grep = 1; no
   "production ready" match; all relative links resolve; `git diff --check` = 0.
   Commit `a282354`. No gate closed; verdict **NO-GO**.
+
+## R10
+
+- **R10-A (version docs + rc2 tag).** Added a `v0.1.0-rc2` section to
+  `CHANGELOG.md` (schema head `2f3b4c5d6e7a`, vs `61e1c21fed6f` at rc1) and
+  `docs/RELEASE_NOTES_v0.1.0-rc2.md`; updated `README.md`,
+  `docs/PROJECT_OVERVIEW.md` and `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`
+  to cite rc2 as current; rc1 kept as history. Commit `4261846`, CI run
+  `47509717299` **success**. D4 clean-room on the exact commit from a fresh
+  clone (Python 3.11.16, PG16+pgvector, real Redis, fresh DB): `uv lock --check`
+  0; ruff check/format clean; mypy clean (104 files); alembic fresh upgrade →
+  `2f3b4c5d6e7a` single head + downgrade/upgrade cycle; **1087 passed, 11
+  skipped, 0 failed** (327.31 s); image build + `import app.main` as non-root
+  (uid 1000); prod compose `config` exit 0; smoke stack boots with retention loop
+  and `/api/v1/health/ready` 200 (db/redis/provider healthy); pip-audit no known
+  vulns; allowlist PASS; SBOM 91 components. Annotated tag `v0.1.0-rc2` created
+  on `4261846` and pushed by name; rc1 tag untouched. Verdict **NO-GO**.
