@@ -2735,4 +2735,3 @@ human's screen-reader test.
 E2 stays **OPEN**. It becomes `SELF-ASSESSED` only when the owner's filled table
 and recording exist. The automated 23-test pass is evidence of the markup, not
 of what a person hears. Verdict stays **NO-GO**.
-
