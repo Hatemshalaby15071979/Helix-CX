@@ -167,3 +167,56 @@ Per the R10-D instruction, **nothing is downloaded or installed** until the owne
 names the STT and TTS candidate (and accepts the licence). The harness
 (`ops/voice-evidence/provider_eval/harness.py`) is ready to run against the chosen
 OpenAI-compatible endpoint. **E1 remains NOT PASSED; no provider is accepted.**
+
+## R10-D technical evaluation — licence record (2026-12-05)
+
+**Status: licence facts recorded from the candidates' own repositories /
+model cards / release metadata during the R10-D technical evaluation run. This is
+a record of evidence, NOT an acceptance. E1 remains NOT PASSED.**
+
+The owner-approved candidate set (R10-D) for the technical evaluation was:
+**STT = Speaches (MIT) with `Systran/faster-whisper-small`; TTS = Piper
+`ar_JO-clartts-medium` served through Speaches.**
+
+### Licence record — evaluated stack (2026-12-05)
+
+- **Speaches server (STT + TTS front-end): MIT.** Confirmed from the
+  `speaches-ai/speaches` repository (`LICENSE`) during the candidate plan phase
+  and re-verified during the evaluation run. Commercial/server use permitted
+  subject to the MIT notice conditions.
+- **`Systran/faster-whisper-small` (STT model): MIT.** Model + code licence from
+  the `Systran/faster-whisper` repository (`LICENSE`).
+- **Piper engine — maintained fork `OHF-Voice/piper1-gpl`: GPL-3.0.**
+  Confirmed from the fork's repository metadata (sidebar label "GPL-3.0
+  license"; licence text in the repository `COPYING` file was **not fetched** in
+  this session, so the exact clause wording is **NOT FOUND here — owner/legal must
+  check**). Archived upstream `rhasspy/piper` is **MIT** but unmaintained.
+- **GPL-3.0 — separate-service use requires legal confirmation.** The evaluated
+  architecture runs the GPL-3.0 Piper engine inside the MIT-licensed Speaches
+  server as a separate service. The server is MIT, but the engine copyleft
+  applies to the combined serving arrangement; owner/legal must accept the
+  copyleft terms for this deployment shape or pin the archived MIT engine (with
+  the owner's acknowledgement that it is unmaintained).
+- **Piper voice `ar_JO-clartts-medium: CC-BY-4.0 (Attribution 4.0).**
+  Dataset licence confirmed via the `rhasspy/piper-voices` release metadata
+  (`voices.json`) during the evaluation run. Voice: Classical Arabic audiobook,
+  Jordanian single male speaker; finetuned from an CC0 base plus MRD/SDP data.
+
+### CC-BY-4.0 attribution text to display (for the `ar_JO-clartts-medium` voice)
+
+> This voice evaluation uses the `ar_JO-clartts-medium` text-to-speech voice
+> (Classical Arabic audiobook, single male speaker, Jordanian Arabic).
+> Voice data: CC BY 4.0. Source: https://www.clartts.com/ . Engine:
+> Piper (OHF-Voice/piper1-gpl, GPL-3.0) / Speaches (MIT).
+
+Attribution fields that were **not fully confirmed** from primary sources in this
+session (owner/legal to verify): the dataset author/creator name and any
+third-party contributions. The licence type (CC-BY-4.0) itself is confirmed.
+
+### Licence implications for the owner decision
+
+- If the owner accepts the GPL-3.0 separate-service terms (or replaces the
+  engine), the Speaches + clartts stack is licence-clear for evaluation.
+- If the owner does not accept the GPL-3.0 terms, the TTS candidate changes
+  (e.g., VoiceStudio AGPL or a commercially-licensed alternative) — the
+  evaluation cannot proceed on the GPL-3.0 engine without legal sign-off.

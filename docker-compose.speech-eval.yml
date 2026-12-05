@@ -13,16 +13,22 @@
 name: helix-speech-eval
 
 services:
-  # Candidate: Speaches (MIT, OpenAI-compatible STT+TTS). Pick the tag that
-  # matches your CPU/GPU; the CPU image is shown. Expose on loopback only.
+  # Candidate: Speaches (MIT, OpenAI-compatible STT+TTS). Pinned by digest for
+  # the R10-F technical evaluation (owner decision 2026-12-05: STT = Speaches,
+  # TTS = Piper ar_JO-clartts-medium). amd64 manifest digest verified 2026-12-05.
   speaches:
-    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    image: ghcr.io/speaches-ai/speaches@sha256:1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6
     profiles: ["speaches"]
     ports:
       - "127.0.0.1:18001:8000"
     environment:
-      # Empty by default; the harness passes a bearer only if you set one.
+      # Dummy eval key only. Never commit a real key; real deployments use the
+      # secret manager. Empty default = auth disabled.
       API_KEY: ${SPEECH_EVAL_API_KEY:-}
+      ENABLE_UI: "false"
+      LOG_LEVEL: "info"
+      UVICORN_HOST: "0.0.0.0"
+      UVICORN_PORT: "8000"
     volumes:
       - speech-eval-models:/home/ubuntu/.cache/huggingface
     restart: "no"

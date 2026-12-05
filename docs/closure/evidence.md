@@ -2255,6 +2255,7 @@ pending)**; no gap was closed.
 | 13 | CI on `4eb8e9f` | `gh run view 47515293178` | completed **success** | PASS |
 | 14 | R10-E wording | README/audit grep | "Engineering items: satisfied… Verdict: NO-GO" | PASS |
 | 15 | CI on the R10-E commit | final run | verified green before the final report | PASS |
+| 16 | R10-F technical evaluation run | harness `all` (real Speaches, CPU) | health/roundtrip/concurrency/resources/failures PASS; CER + p95 recorded; thresholds OWNER TO DECIDE | PASS |
 
 ### New findings
 
@@ -2280,3 +2281,77 @@ pending)**; no gap was closed.
   empty.
 
 Verdict remains **NO-GO**; no gate closed.
+
+## R10-F — technical evaluation run — Speaches STT + Piper `ar_JO-clartts-medium` TTS (2026-12-05)
+
+The owner's **R10-D** decision (2026-12-05) was executed on **2026-12-05**:
+
+- **STT = Speaches (MIT) with `Systran/faster-whisper-small`.**
+- **TTS = Piper `ar_JO-clartts-medium` served through Speaches (dataset CC-BY-4.0; engine
+  GPL-3.0 per finding N6).**
+
+Only the approved artefacts were downloaded; no other candidate was touched.
+
+### Evaluated stack — exact pinned artefacts
+
+- **Speaches server image:** `ghcr.io/speaches-ai/speaches@sha256:1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6`
+  (amd64; digest pin added to `docker-compose.speech-eval.yml` for this run; verified 2026-12-05).
+- **STT model:** `Systran/faster-whisper-small` (MIT; `Systran/faster-whisper` repository).
+- **TTS voice:** `ar_JO-clartts-medium` (Piper; dataset licence CC-BY-4.0; engine fork
+  `OHF-Voice/piper1-gpl` GPL-3.0 — finding N6).
+  - Model: `ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx` — 63,221,984 bytes; md5
+    `015df36143e7a9dc74d9623477cdbe2b`; sha256 (lfs) `51b34b7b88800a6c76ec6e7ea9a6f968b7c8a76803ca7cf4410b0fc801bc8a09`.
+  - Config: `ar_JO-clartts-medium.onnx.json` — md5 `40b1cbcc7a8694547df49ebdbe2e5e25`;
+    piper_version 1.5.0, noise_scale 0.5, noise_w 0.333, num_speakers 1, sample_rate 22050.
+  - Tashkeel phonemizer: `libtashkeel_model.ort` — md5 `f0f21a44d226cd86430ddeaecea13125`.
+
+### Run method (2026-12-05)
+
+- `docker-compose.speech-eval.yml` (repo root, profile `speaches`, compose project
+  `helix-speech-eval`) started the Speaches stack; published on **loopback only**
+  (`127.0.0.1:18001:8000`); dummy eval API key `eval-speaches-2026-12-05` (never a real
+  key; real deployments use the secret manager); `ENABLE_UI: "false"`.
+- Kept separate from the smoke stack; no production wiring started; `VOICE_*` production
+  defaults untouched.
+- STT model registered through the Speaches API (`POST /v1/models/Systran/faster-whisper-small`,
+  HTTP 200 downloaded).
+- Piper `ar_JO-clartts-medium` served by seeding the Speaches Hugging Face cache
+  (repo `speaches-ai/piper-ar_JO-clartts-medium`; snapshot sha
+  `97d1657b965436cdbf65da236e62fb85607c287c`; `refs/main` = snapshot dir name without
+  trailing newline); tashkeel model copied into the Speaches venv (missing in image).
+- Full battery via `ops/voice-evidence/provider_eval/harness.py` (backend venv) on the real
+  provider.
+
+### Results — full battery `all` (2026-12-05; result JSON
+`ops/voice-evidence/provider_eval/results/results_20261205T125634Z.json`)
+
+| Check | Detail | Result |
+|---|---|---|
+| Health | TTS + STT `GET /models` → 200, healthy (auth: 200/403 verified with dummy key) | PASS |
+| Roundtrip | 3 dialects × 20 synthetic phrases; all 60 ok | PASS |
+| CER (normalised, synthetic) | msa: mean 0.0907, max 0.2903; egyptian: mean 0.2094, max 0.4783; gulf: mean 0.1423, max 0.4118 | — |
+| Concurrency | n=1/2/4/8/12 ok, error rate 0.0; p95 5339.6 / 10257.9 / 20767.6 / 41211.1 / 60185.4 ms | PASS |
+| Resources | peak RSS 1902.2 MiB; GPU: NOT MEASURED (deferred) | — |
+| Failures (real adapters) | PASS 7/7 (TTS emit/empty/truncated/badwav/500; STT empty/500) | PASS |
+| Verdicts vs `thresholds.yml` | CER msa 0.0907 / egyptian 0.2094 / gulf 0.1423; p95 latency 60185.4 ms — all thresholds null | **OWNER TO DECIDE** |
+
+### New findings
+
+- **N8 — Speaches image ships without the tashkeel phonemizer model** (`RuntimeError: Invalid
+  fd was supplied: -1`) which blocked TTS synthesis until the model file was copied from the
+  `piper-phonemize` release tarball into the Speaches virtualenv. Eval-time fix; not a
+  provider-behaviour verdict.
+
+### NOT VERIFIED
+
+- GPU: AMD ROCm path on the RX 6700 XT was **not measured** (no `rocm-smi` reading) — deferred.
+- Real-world accuracy: synthetic dialect audio is **not real-world accuracy** (stated plainly);
+  a consent-based real-recording protocol is still required.
+- Owner decisions: all `thresholds.yml` values remain **OWNER TO DECIDE**; CER and latency
+  numbers recorded above await the owner's thresholds.
+
+### Verdict
+
+Verdict remains **NO-GO**; no gate closed; approval register empty; E1 remains **NOT PASSED**
+(pending owner decision + legal confirmation of the GPL-3.0 engine terms); `thresholds.yml`
+untouched; no production wiring started; `VOICE_*` production defaults unchanged.

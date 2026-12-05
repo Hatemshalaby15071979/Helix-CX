@@ -1135,3 +1135,15 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   `47515293178`. New findings **N6** (no permissive verified Arabic TTS path;
   maintained Piper is GPL-3.0; two Arabic voices unlicensed) and **N7** (AMD
   ROCm path unverified for RX 6700 XT). Verdict **NO-GO**.
+- **R10-F (technical evaluation run executed).** The owner's R10-D decision was executed
+  2026-12-05: **STT = Speaches (MIT) + `Systran/faster-whisper-small`; TTS = Piper
+  `ar_JO-clartts-medium` served through Speaches (CC-BY-4.0 voice; GPL-3.0 engine — N6)**.
+  Only the approved artefacts downloaded; digest-pinned image
+  `ghcr.io/speaches-ai/speaches@sha256:1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6`;
+  STT ~460.8 MiB; clartts voice + tashkeel seeded into the Speaches HF cache. Full harness
+  `all` battery on CPU: health/roundtrip/concurrency/resources/failures PASS; CER msa
+  0.0907 / egyptian 0.2094 / gulf 0.1423; p95 latency 60185.4 ms; peak RSS 1902.2 MiB; GPU
+  **NOT MEASURED**. Findings: **N8** (Speaches image missing tashkeel model → TTS blocked
+  until manual seed). All verdicts vs `thresholds.yml` **OWNER TO DECIDE**. E1 remains
+  **NOT PASSED**; verdict **NO-GO**; no gate closed; approval register empty. CI on this
+  commit pending final report.
