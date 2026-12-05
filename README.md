@@ -177,10 +177,7 @@ in `backend/.env.example`). Voice is optional and off by default.
 
 ```bash
 cd backend
-
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --frozen --extra dev --python 3.11   # the single supported bootstrap
 
 cp .env.example .env
 # Fill DATABASE_URL and REDIS_URL, then generate the secrets:
@@ -192,6 +189,10 @@ docker compose up -d db redis      # or point DATABASE_URL/REDIS_URL at your own
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
+
+The full bootstrap, the Python-3.11 requirement and the drift checks are in
+[`docs/DEV_SETUP.md`](docs/DEV_SETUP.md); run `scripts/dev_check.sh` to confirm
+the environment before you start.
 
 Open `http://127.0.0.1:8000`. The interactive API docs are at `/docs`; liveness
 is `/api/v1/health`.

@@ -2077,3 +2077,100 @@ $ git push origin refs/tags/v0.1.0-rc2
 ```
 
 Verdict remains **NO-GO**; no gate closed; approval register empty.
+
+## R10-B — F7, F9, F11 re-checked against current HEAD
+
+### F7 — the untracked E3 runbook (report only; nothing deleted)
+
+```
+$ git status --short
+?? docs/E3_INFRASTRUCTURE_RUNBOOK.md
+
+$ ls -l docs/E3_INFRASTRUCTURE_RUNBOOK.md docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md
+-rw-rw-r-- 1 ... 16287 Dec  3 01:30 docs/E3_INFRASTRUCTURE_RUNBOOK.md        # untracked, old
+-rw-rw-r-- 1 ... 14871 Dec  4 21:38 docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md # tracked, reviewed
+$ diff -q docs/E3_INFRASTRUCTURE_RUNBOOK.md docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md
+Files ... differ
+```
+
+The untracked copy is stale and unsafe:
+
+- line 16 / 77 / 411 hard-code the **old** migration head `c7d8e9f0a1b2`
+  (current head is `2f3b4c5d6e7a`; the reviewed copy says "expect exactly ONE
+  head; do not hard-code the id");
+- line 156 embeds the **literal public development tenant-HMAC key** (the same
+  value G15 exists to keep out of the tree and treats as compromised).
+
+The tracked reviewed copy `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` contains
+neither: no `c7d8e9f0a1b2` head and no 32+ hex literal (grep returned nothing).
+
+**Proposal (owner action; nothing deleted here):**
+1. Keep `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` as the single source of truth.
+2. Delete the local untracked `docs/E3_INFRASTRUCTURE_RUNBOOK.md` manually once
+   you have confirmed the reviewed copy (it was never committed or pushed, so it
+   is not in remote history).
+3. If you prefer to keep it on disk, never `git add` it; the reviewed copy is the
+   one to edit. (No `.gitignore` change was made for this file, so its presence
+   stays visible to you.)
+
+### F9 — single bootstrap and drift check
+
+Drift observed on this host:
+
+```
+$ backend/.venv/bin/python --version      -> Python 3.14.4   (wrong, missing deps)
+$ backend/.venv311/bin/python --version   -> Python 3.11.16  (correct)
+```
+
+Added `scripts/dev_check.sh` and `docs/DEV_SETUP.md`; README Quick start now uses
+`uv sync --frozen --extra dev --python 3.11` and links `DEV_SETUP.md`; root
+`.gitignore` gained `.venv*/` and `venv*/` so stray venvs are ignored at any
+depth.
+
+```
+$ ./scripts/dev_check.sh            # before bootstrap (drifted)
+dev_check: uv 0.13.1 found
+dev_check: ERROR: backend/.venv is Python 3.14, expected 3.11 (delete backend/.venv and resync)
+dev_check: fix with: cd backend && uv sync --frozen --extra dev --python 3.11
+EXIT=1
+
+$ cd backend && uv sync --frozen --extra dev --python 3.11
+$ backend/.venv/bin/python --version
+Python 3.11.16
+
+$ ./scripts/dev_check.sh            # after bootstrap
+dev_check: uv 0.13.1 found
+dev_check: python 3.11 at backend/.venv
+dev_check: uv.lock in sync
+dev_check: runtime and dev dependencies present
+dev_check: OK: environment ready. Run tests with: cd backend && uv run --frozen pytest -q
+EXIT=0
+
+$ printf '.venv311/\nvenv_foo/\n' | git check-ignore -v --stdin
+.gitignore:32:.venv*/   .venv311/
+.gitignore:34:venv*/    venv_foo/
+```
+
+### F11 — topology limits, pilot tier, HA/RPO/RTO and Redis transport
+
+```
+$ grep -nE '^  [a-z][a-z0-9_-]*:$' backend/docker-compose.prod.yml
+33:  db:      55:  api:      165:  retention:      206:  redis:      222:  ollama:
+$ grep -nA3 '^  redis:' backend/docker-compose.prod.yml
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD} ...
+    # No published host port.
+    networks: [ecc-network]          # ecc-network: internal: true
+```
+
+`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` gained §1.1 (single-node limits and
+the owner-provided pilot tier), §1.2 (HA options and RPO/RTO; explicitly **not
+built**), and §1.3 (Redis transport security: authenticated internal-only is
+already in place; TLS evaluated with effort and residual risk). No HA was built;
+no Redis change was made.
+
+**NOT VERIFIED:** actual pilot throughput/HA behaviour (no HA exists); RPO/RTO
+(owner decision, proven in E4); Redis-TLS deployment (evaluated only).
+
+Verdict remains **NO-GO**; no gate closed; approval register empty.

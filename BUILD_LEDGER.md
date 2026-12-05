@@ -1092,3 +1092,17 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   and `/api/v1/health/ready` 200 (db/redis/provider healthy); pip-audit no known
   vulns; allowlist PASS; SBOM 91 components. Annotated tag `v0.1.0-rc2` created
   on `4261846` and pushed by name; rc1 tag untouched. Verdict **NO-GO**.
+- **R10-B (F7/F9/F11 re-checked).** **F7:** the untracked
+  `docs/E3_INFRASTRUCTURE_RUNBOOK.md` is stale (head `c7d8e9f0a1b2`) and embeds
+  the literal public dev tenant-HMAC key; the tracked reviewed copy
+  `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` has neither. Proposal recorded
+  (keep reviewed copy; delete the untracked file manually; never `git add` it);
+  **nothing deleted**. **F9:** added `scripts/dev_check.sh` (fails clearly on
+  non-3.11 venv / out-of-sync lock / missing deps) and `docs/DEV_SETUP.md`;
+  README Quick start now uses `uv sync --frozen --extra dev --python 3.11`;
+  `.gitignore` gained `.venv*/` and `venv*/`. Demonstrated: `dev_check` failed on
+  the 3.14 venv, the bootstrap fixed it to 3.11.16, `dev_check` then passed.
+  **F11:** added §1.1 (single-node limits + pilot tier), §1.2 (HA/RPO/RTO
+  options; **not built**) and §1.3 (Redis transport: authenticated internal-only
+  already in place; TLS effort/risk evaluated) to the reviewed E3 runbook. No HA
+  built; no Redis change. Verdict **NO-GO**.

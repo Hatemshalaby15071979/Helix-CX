@@ -44,6 +44,84 @@ PostgreSQL 16 + pgvector compatibility; a single linear migration chain; runtime
 role least privilege and RLS attack tests; production config guardrails; frozen
 `uv.lock`; non-root image; monitoring artifacts present.
 
+### 1.1 Topology limits (single node) and the pilot tier
+
+The production compose is deliberately **single-node**. It runs exactly one of
+each stateful/stateless service:
+
+- one `api` container (multiple uvicorn workers, but one host),
+- one PostgreSQL 16 + pgvector instance (single primary, no replica),
+- one Redis 7 instance (AOF persistence, password-authenticated),
+- one `retention` worker in loop mode (advisory-locked),
+- one reverse proxy terminating TLS.
+
+These are limits, stated so they are not mistaken for guarantees:
+
+- **No HA.** A host, database, Redis or proxy failure is an outage. There is no
+  failover, no replica promotion, and no leader election beyond the retention
+  advisory lock.
+- **Redis is authenticated and internal-only, but not TLS.** `redis-server`
+  runs with `--requirepass`; it publishes no host port and sits on
+  `ecc-network`, which is declared `internal: true`. Traffic between `api` /
+  `retention` and `redis` crosses the Docker bridge in plaintext. On a single
+  host with an internal bridge and a strong password the exposure is the host
+  itself — not zero, but bounded. See §1.3 for the TLS evaluation.
+- **One retention worker.** `restart: unless-stopped` restarts it after a crash;
+  the heartbeat healthcheck surfaces a stall. A second worker would be safe (the
+  advisory lock serialises runs) but none is provisioned.
+- **RPO/RTO are not yet defined.** They are an owner decision proven in E4 (see
+  §10 and §1.2). Until then backup cadence and restore time are unapproved, not
+  zero.
+- **No cross-host replication, quorum or split-brain handling.** Scaling beyond
+  one host requires one of the options in §1.2.
+
+**Pilot tier (owner-provided).** The pilot host is a single development/pilot
+machine: MSI MS-7D08, Intel i7-10700, 16 GiB RAM, AMD RX 6700 XT 12 GB,
+Ubuntu 26.04 / kernel 7.0. Pilot concurrency target is **8** (the evaluation
+harness tests 1/2/4/8/12). This tier is explicitly **not** a production HA tier;
+it is sized for evaluation and a small pilot and has no redundancy.
+
+### 1.2 HA options and RPO/RTO (options only — NOT built)
+
+**Decision: HA is not built in this repository.** The options below are recorded
+so the owner's choice is explicit rather than implicit. Choosing one is a new
+infrastructure project, not a configuration change.
+
+| Concern | Option A — pilot (current) | Option B — warm standby | Option C — managed/HA |
+|---|---|---|---|
+| PostgreSQL | single primary, dump backups | streaming replica + promotion (Patroni/repmgr) | managed multi-AZ (only if the no-cloud constraint is relaxed) |
+| Redis | single instance, AOF | Redis Sentinel (3 nodes) or Cluster | managed Redis with replication |
+| API | one host, N workers | 2+ hosts behind the proxy, shared DB/Redis | autoscaled behind a load balancer |
+| Proxy | single instance | 2 proxies + VIP/keepalived | managed load balancer |
+| Retention | one loop worker (advisory lock) | same worker on each host; the lock makes it safe | same |
+| RPO | = last successful backup (cadence to be approved) | seconds–minutes (replica lag) | provider-defined |
+| RTO | = restore time (measure in E4) | minutes (promotion) | provider SLA |
+
+- Option B is a separate project: replica provisioning, failover automation,
+  split-brain guards, monitoring, and an E4 failover/restore rehearsal.
+- Option C is listed only if the owner relaxes the on-premises/no-cloud
+  assumption stated at the top of this runbook.
+- **RPO/RTO must be chosen by the owner** and then proven in E4. Until then they
+  are **UNKNOWN**, never "zero".
+
+### 1.3 Redis transport security (evaluated, not changed in R10)
+
+Current production compose: `redis-server --requirepass ${REDIS_PASSWORD} …`, no
+published host port, on `ecc-network` (`internal: true`). The **authenticated
+internal-only** posture is therefore already implemented. The open question is
+TLS on the wire.
+
+| Option | Effort | Residual risk / notes |
+|---|---|---|
+| Keep authenticated internal-only (status quo) | none | plaintext on the host bridge; any host process that can reach the bridge and knows the password can read/write. Acceptable for a single-host pilot; not for multi-host or an untrusted network. |
+| Redis TLS (`--tls-port`, `--tls-cert-file`, `--tls-key-file`, `--tls-ca-cert-file`) | moderate | generate/rotate certs (internal CA); switch `REDIS_URL` from `redis://` to `rediss://`; update the healthcheck to `redis-cli --tls`; add a test. Code + config change requiring a change record and a test update. |
+| Redis on a unix socket / loopback only | low–moderate | removes the network path but changes the compose topology and the client URL. Not chosen. |
+
+**Recommendation:** for the pilot tier, the authenticated internal-only Redis is
+sufficient and is what ships. For any **multi-host or shared-network**
+deployment, enable Redis TLS (or a managed Redis with TLS) as part of E3 before
+sign-off. No Redis change is made in R10.
+
 ---
 
 ## 2. Secrets — on-premises storage without a cloud secret manager
