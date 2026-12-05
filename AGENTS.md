@@ -173,7 +173,7 @@ Before you stop:
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
-| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` |
+| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`) |
 
 ### Entry template (copy verbatim)
 
@@ -212,8 +212,9 @@ Before you stop:
 - **Dependencies / blocked by:** R12-A through R12-F evidence complete in `docs/closure/evidence.md`.
 - **Sign-out (UTC):** 2026-12-05T22:45:00Z
 - **Result:** COMPLETE. `SELF_ASSESSMENT_SUMMARY.md` created with gate state summary, tier status, evidence index, open findings, honest gaps, reproducibility commands, and owner-only next actions. All R12 stages (A–G) complete. E1, E3, E4 now SELF-ASSESSED (technical evidence); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN.
-- **Commits:** pending
-- **CI run:** pending
+- **Commits:** `c0f657d` — `docs(consolidation): R12-G self-assessment summary and doc index update (R12-G)`
+- **CI run:** `47571181446` — **success**
+- **CI verified (UTC):** 2026-12-05T21:56:30Z
 - **Evidence:** `docs/closure/SELF_ASSESSMENT_SUMMARY.md`, `docs/closure/evidence.md` §R12-F
 - **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization)
 
