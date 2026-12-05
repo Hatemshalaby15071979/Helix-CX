@@ -261,13 +261,21 @@ Default deny inbound; allow only:
 - `CHAT_RETENTION_DAYS` ≥ 1; `OUTBOX_RETENTION_DAYS` ≥ 1.
 - The retention worker runs in loop mode with an advisory lock and a heartbeat
   healthcheck; mount the same audio storage root if `VOICE_STORE_AUDIO=true`.
-- **G18 (audit horizon/legal hold):** the audit-retention owner must choose the
-  horizon, legal-hold behaviour, deletion authority and evidence policy. Until
-  then, audit rows are retained indefinitely by application logic. This is not
-  owner approval.
-- **G19 (log policy):** the logging owner must set retention, redaction, access,
-  encryption, residency, deletion and incident-hold policy for each log sink, and
-  verify it with the actual on-prem configuration and a deletion/expiry test.
+- **G18 (audit horizon/legal hold) — PROVISIONAL (R10-C):** audit details are
+  kept **365 days online, then archived; never deleted automatically.** The
+  application never deletes `audit_events`; archival is an operator export to
+  the approved archive store, and any prune is a separate approved procedure.
+  `AUDIT_DETAILS_SCRUB_ENABLED` stays `false` by default and `LEGAL_HOLD=true`
+  blocks scrubs. **provisional decision recorded, owner confirmation pending;
+  local legal advice required.** This is not owner approval.
+- **G19 (log policy) — PROVISIONAL (R10-C):** operator logs are kept **30 days**,
+  accessible to **named operators only**, with **redaction on by default**.
+  Configure it at the sink, not in the app:
+  - systemd-journald: `MaxRetentionSec=30d` (with a matching `SystemMaxUse`);
+  - or logrotate: `daily`, `rotate 30`, `maxage 30`, `compress`.
+  Restrict read access to a named group/ACL (e.g. a `helix-ops` group) and verify
+  with a deletion/expiry test on the real sink. **provisional decision recorded,
+  owner confirmation pending; local legal advice required.**
 - Unpurged content-bearing columns are recorded in `docs/closure/evidence.md`
   (G22). Do not assume retention removes them.
 

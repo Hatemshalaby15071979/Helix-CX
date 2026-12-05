@@ -1106,3 +1106,13 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   options; **not built**) and §1.3 (Redis transport: authenticated internal-only
   already in place; TLS effort/risk evaluated) to the reviewed E3 runbook. No HA
   built; no Redis change. Verdict **NO-GO**.
+- **R10-C (provisional G18/G19 owner decisions).** Recorded **provisional**
+  decisions (owner confirmation pending; local legal advice required; G18/G19
+  remain open): **G18** audit details **365 days online then archive, never
+  auto-deleted** (app never deletes `audit_events`; archive/prune is a separate
+  approved operator procedure; scrub stays opt-in and `LEGAL_HOLD` blocks it);
+  **G19** operator logs **30 days, named operators only, redaction on by
+  default** (journald `MaxRetentionSec=30d` or logrotate `rotate 30`/`maxage 30`;
+  named group/ACL). Updated `DATA_PROTECTION_NOTES.md`, the E3 runbook §9, the
+  audit's G18/G19 rows, and evidence. No code change needed (no auto-delete;
+  log retention is an operator setting). Verdict **NO-GO**.

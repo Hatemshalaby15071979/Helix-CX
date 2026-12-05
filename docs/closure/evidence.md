@@ -2174,3 +2174,25 @@ no Redis change was made.
 (owner decision, proven in E4); Redis-TLS deployment (evaluated only).
 
 Verdict remains **NO-GO**; no gate closed; approval register empty.
+
+## R10-C — provisional owner decisions for G18 and G19
+
+Recorded **2026-12-05** as **provisional** owner decisions. They are **not
+approvals** and **do not close** G18 or G19. Status: **provisional decision
+recorded, owner confirmation pending; local legal advice required.**
+
+| Gap | Provisional decision | Control point |
+|---|---|---|
+| G18 | Audit details: **365 days online, then archive; never deleted automatically.** | The application never deletes `audit_events`; archival is an operator export to the approved archive store, and any prune is a separate approved procedure. `AUDIT_DETAILS_SCRUB_ENABLED` stays `false` by default; `LEGAL_HOLD=true` blocks scrubs. |
+| G19 | Operator logs: **30 days; access limited to named operators; redaction on by default.** | Operator setting at the sink: journald `MaxRetentionSec=30d` or logrotate `daily`/`rotate 30`/`maxage 30`; named group/ACL for read access; app redacts by default. |
+
+Recorded in `docs/closure/DATA_PROTECTION_NOTES.md` (rows + "Provisional owner
+decisions" section), `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` §9, and the
+audit's G18/G19 rows. No code change was required: audit rows are never deleted
+by the application, and log retention is an operator setting, not application
+config. G18/G19 remain **open** (owner confirmation + local legal advice).
+
+**NOT VERIFIED:** owner confirmation; counsel review for Egypt/Gulf; an actual
+30-day log-expiry test on the target sink; an actual archive/prune rehearsal.
+
+Verdict remains **NO-GO**; no gate closed; approval register empty.
