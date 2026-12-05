@@ -10,6 +10,9 @@ request to make the remaining path executable by several agents in parallel.
 **Read order:** [`CONSTITUTION.md`](CONSTITUTION.md) → this file →
 [`AGENTS.md`](AGENTS.md) → [`README.md`](README.md).
 
+**R12 pointer:** the owner's self-assessment instruction is saved in
+[`docs/archive/PLAN_R12_SELF_ASSESSMENT.md`](docs/archive/PLAN_R12_SELF_ASSESSMENT.md).
+
 ---
 
 ## 0. How to use this file (every agent, every session)
@@ -50,9 +53,57 @@ the verdict is **NO-GO**, whatever the engineering suite says.
 | 9 | The release tag is created **after** 1–8 | Annotated tag + CI |
 
 **Never** write "production ready". The permitted sentence is: "Engineering
-release candidate v0.1.0-rc2 with a documented production gate process. NOT
-deployed. Production gates open: E1, E2, E3, E4, independent security
-assessment, owner authorization."
+release candidate with a documented production gate process; self-assessed;
+NOT deployed; independent sign-offs open."
+
+**R12 scope boundary.** The R12 stages can move a gate from OPEN to
+SELF-ASSESSED. They can never move it to INDEPENDENTLY_SIGNED. The definition
+of done above still requires the outside signature; a green self-assessment is
+evidence for Tier 0 (and, when complete, Tier 1), not a licence for Tier 2.
+
+### R12-1. Status vocabulary (self-assessment) and gate states
+
+Per the owner's R12 instruction (saved in
+[`docs/archive/PLAN_R12_SELF_ASSESSMENT.md`](docs/archive/PLAN_R12_SELF_ASSESSMENT.md)),
+the release-gate status uses a three-state vocabulary so nothing gets
+overclaimed.
+
+| State | Meaning | Who can set it |
+|---|---|---|
+| OPEN | Nothing done | n/a |
+| SELF-ASSESSED | Done by the agents, with pasted evidence, not independent | Agent, with pasted evidence |
+| INDEPENDENTLY_SIGNED | A third-party human signed it | Only the outside party |
+
+Every gate that needs an outside person moves from OPEN to SELF-ASSESSED and
+stops there.
+
+**Tiers** (what the project may honestly claim):
+
+| Tier | Allowed after the self-assessment | Not allowed |
+|---|---|---|
+| 0: Portfolio and demo | Show the repo, run demos with synthetic data, present it on your profile | Real customer data |
+| 1: Closed friendly pilot | A few consenting people you know, on your own machine, LAN or VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
+| 2: Commercial use in Egypt or the Gulf | Still needs real legal advice, an independent security test and a human accessibility review | Cannot be reached by simulation |
+
+Honest profile statement: "Engineering release candidate, fully self-assessed,
+with a documented path to independent sign-off."
+
+**Gate states (R12).** Each mandatory release gate moves through the vocabulary
+and stops at SELF-ASSESSED unless the outside party signs:
+
+| Gate | Current state | Path to INDEPENDENTLY_SIGNED |
+|---|---|---|
+| Engineering acceptance | **SATISFIED** (GREEN; CI + clean-room evidence) | Not an outside-person gate; owner authorization is |
+| E1 — speech provider | **SELF-ASSESSED** (R10-F measured technical evidence; owner signature pending) | Owner signature on the acceptance pack |
+| E2 — accessibility | **OPEN** → **SELF-ASSESSED** (R12-D owner-run Orca self-test) → **INDEPENDENTLY_SIGNED** (trained reviewer) | Human screen-reader sign-off |
+| E3 — infrastructure | **OPEN** → **SELF-ASSESSED** (R12-F self-hosted pilot substitute) → **INDEPENDENTLY_SIGNED** (hosting provider / real exposure) | Provisioned validated pilot |
+| E4 — restore rehearsal | **OPEN** → **SELF-ASSESSED** (R12-F self-hosted rehearsal substitute) → **INDEPENDENTLY_SIGNED** (operator) | Production-equivalent restore rehearsal |
+| Independent security assessment | **OPEN** → **SELF-ASSESSED** (R12-C automated self-assessment) → **INDEPENDENTLY_SIGNED** (firm) | External pentest report |
+| G18/G19 | **PROVISIONAL** → owner confirmation + legal advice → **INDEPENDENTLY_SIGNED** (owner/legal) | Owner decisions |
+| Owner authorization | **OPEN** → **SELF-ASSESSED** (register) → **INDEPENDENTLY_SIGNED** (owner) | Signed approval register entry |
+
+**Permitted README status:** "Engineering release candidate with a documented
+production gate process; self-assessed; NOT deployed; independent sign-offs open."
 
 ---
 
@@ -68,8 +119,8 @@ assessment, owner authorization."
 | p95 round-trip (CPU) | 10.3 s @ n=2 · 41.2 s @ n=8 · 60.2 s @ n=12 |
 | Peak RSS | 1902 MiB |
 | GPU | **NOT MEASURED** (N7) |
-| E1 | **NOT PASSED** — measured evidence exists, owner signature does not |
-| E2 / E3 / E4 | **OPEN** |
+| E1 | **SELF-ASSESSED** — technical evidence measured (R10-F); owner signature pending; not independent. Gate not **PASSED** until signed |
+| E2 / E3 / E4 | **OPEN** → **SELF-ASSESSED** path pending (R12-D / R12-F); not yet done |
 | Independent security assessment | **OPEN** — not performed |
 | G18 / G19 | **PROVISIONAL** — owner + legal confirmation pending |
 | Owner authorization | **OPEN** — register empty |

@@ -35,16 +35,35 @@ Do not create a new root-level Markdown file. The root document set is exactly
 **Verdict: NO-GO.** Engineering items are satisfied; owner-owned gates and the
 independent security assessment are open; the approval register is empty.
 
+**Gate vocabulary (R12).** Every gate is exactly one of **OPEN**,
+**SELF-ASSESSED** (done by the agents, with pasted evidence, not independent),
+or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
+`SELF-ASSESSED` only with evidence; only the outside party may set
+`INDEPENDENTLY_SIGNED`. Simulation never closes an independence gate.
+
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
-| E1 — speech provider | **NOT PASSED** | Owner-signed live STT/TTS acceptance for the chosen provider, with thresholds and licence position. Measured evidence exists (R10-F); signature does not |
-| E2 — accessibility | **OPEN** | A named human screen-reader sign-off over the 18 workflows |
-| E3 — infrastructure | **OPEN** | A provisioned, validated pilot environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
-| E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
-| Independent security assessment | **OPEN** | An external assessment; the preparation pack is [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/). No audit has been performed |
-| G18 / G19 | **PROVISIONAL** | Owner confirmation + local legal advice (365-day audit archive; 30-day named-operator logs) |
+| Engineering acceptance | **SATISFIED** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md). Not an outside-person gate |
+| E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner-signed acceptance with thresholds and licence position still required |
+| E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | R12-F produces SELF-ASSESSED (localhost/LAN pilot substitute); a provisioned, validated pilot produces INDEPENDENTLY_SIGNED |
+| E4 — restore rehearsal | **OPEN** | R12-F produces SELF-ASSESSED (measured local restore); a production-equivalent rehearsal produces INDEPENDENTLY_SIGNED |
+| Independent security assessment | **OPEN** | R12-C produces SELF-ASSESSED (automated + cross-agent, not independent); an external firm produces INDEPENDENTLY_SIGNED |
+| G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
+
+**What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
+Tier 1 (closed friendly pilot) only after the R12 self-assessments are
+`SELF-ASSESSED`, on this machine, LAN/VPN only, with consenting users and a
+written risk-acceptance note. Tier 2 (commercial use in Egypt or the Gulf)
+requires real independent legal, security and accessibility sign-offs and
+cannot be reached by simulation.
+
+| Tier | Allowed | Not allowed |
+|---|---|---|
+| 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
+| 1 — closed friendly pilot | A few consenting people you know, on this machine, LAN/VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
+| 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
 `Systran/faster-whisper-small` STT; Piper `ar_JO-clartts-medium` TTS through
@@ -144,6 +163,13 @@ Before you stop:
 | R11-F E3/E4 rehearsal | unclaimed | TODO | — | — | — | — |
 | R11-G Security assessment engagement | unclaimed | TODO | — | — | — | — |
 | R11-H Final gate consolidation | unclaimed | TODO | — | — | — | — |
+| R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | IN PROGRESS | `main` | 2026-12-05T16:20Z | — | `docs/closure/evidence.md` §R12-A |
+| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 
 ### Entry template (copy verbatim)
 
@@ -169,6 +195,30 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T16:20:00Z — R12-A status vocabulary and tiers — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T16:20:00Z
+- **Scope:** Adopt the owner's R12 three-state gate vocabulary (`OPEN`,
+  `SELF-ASSESSED`, `INDEPENDENTLY_SIGNED`) and the Tier 0/1/2 table in
+  `PLAN.md`, `AGENTS.md`, `README.md`, the audit and Phase 13. No gate may be
+  set above `SELF-ASSESSED` by an agent.
+- **Baseline HEAD:** `f37082c` (working tree also carried the owner's R12 seed:
+  `docs/archive/PLAN_R12_SELF_ASSESSMENT.md` and the `PLAN.md` R12 pointer;
+  preserved, not reverted).
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `PLAN.md`, `README.md`,
+  `docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md`,
+  `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`, `docs/closure/evidence.md`.
+- **Do NOT touch:** `backend/`, `ops/`, `security/`, `.github/workflows/`,
+  any credential, any live service.
+- **Sign-out (UTC):** pending.
+- **Result:** IN PROGRESS.
+- **Commits:** pending.
+- **CI run:** pending.
+- **Evidence:** `docs/closure/evidence.md` §R12-A.
+- **Next:** R12-B (compliance-as-code).
 
 ### 2026-12-05T14:50:00Z — R11-A documentation hygiene — CodeBuddy (DeepSeek-V4.1-Flash)
 

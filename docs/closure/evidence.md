@@ -2426,3 +2426,55 @@ to the global config.
 remains **NOT PASSED**. Documentation is now consistent with the current truth:
 engineering satisfied, owner-owned gates and the independent security
 assessment open.
+
+## R12-A — status vocabulary and tiers (2026-12-05)
+
+**What changed.** The owner's R12 instruction (saved verbatim at
+`docs/archive/PLAN_R12_SELF_ASSESSMENT.md`) defines a three-state gate
+vocabulary and a three-tier claim table. It is now recorded in `PLAN.md`
+(§1 R12-1), `AGENTS.md` (§1), `README.md` (Production status),
+`docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md` (§0) and
+`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md` (§0).
+
+- States: **OPEN** → **SELF-ASSESSED** → **INDEPENDENTLY_SIGNED**.
+- An agent may set `SELF-ASSESSED` only with pasted evidence; only the outside
+  party may set `INDEPENDENTLY_SIGNED`.
+- Tiers: **0** portfolio/demo (synthetic data); **1** closed friendly pilot
+  (consenting users, this machine, LAN/VPN, written risk acceptance); **2**
+  commercial use (requires real independent legal, security and accessibility
+  sign-offs; not reachable by simulation).
+- Permitted status sentence: "Engineering release candidate with a documented
+  production gate process; self-assessed; NOT deployed; independent sign-offs
+  open."
+
+**Commands and output.**
+
+```
+$ python3 scripts/check_docs_links.py
+documentation links: PASS (96 files checked)
+root Markdown set: PASS (AGENTS.md, CONSTITUTION.md, README.md, PLAN.md)
+
+$ grep -RIn "INDEPENDENTLY_SIGNED" PLAN.md AGENTS.md README.md \
+    docs/PRODUCTION_READINESS_AUDIT_2026-11-30.md \
+    docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md
+# five files contain the vocabulary; no gate is marked INDEPENDENTLY_SIGNED
+```
+
+**Acceptance.**
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| Vocabulary is in all five required documents | `grep -RIn "SELF-ASSESSED"` over the five files | present | PASS |
+| No gate is marked INDEPENDENTLY_SIGNED | `grep -RIn "INDEPENDENTLY_SIGNED"` | definition/table only, no gate row | PASS |
+| Root document set unchanged | `python3 scripts/check_docs_links.py` | root set PASS | PASS |
+| Permitted sentence is used in README | `grep -n "self-assessed; NOT deployed" README.md` | present | PASS |
+| CI on the R12-A commit | GitHub Actions | recorded after the push | PENDING |
+
+**New findings.** None.
+
+**NOT VERIFIED.** The hosted CI result is recorded in the follow-up entry.
+
+**Verdict.** NO-GO unchanged; no gate closed; approval register empty. E1 is
+now stated as **SELF-ASSESSED** (not signed), which is a vocabulary correction,
+not a gate closure. The R11-A wording "E1 remains NOT PASSED" is superseded by
+this vocabulary.

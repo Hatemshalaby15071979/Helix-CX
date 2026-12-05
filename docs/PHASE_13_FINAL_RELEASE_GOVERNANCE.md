@@ -9,6 +9,28 @@
 
 **Current decision: CONDITIONALLY QUALIFIED — EXTERNAL ACCEPTANCE REQUIRED.**
 **Current Go/No-Go: NO-GO for production deployment.**
+
+## 0. Gate vocabulary and permitted claims (R12-A, 2026-12-05)
+
+A gate is exactly one of three states. An agent may set `SELF-ASSESSED` only
+with pasted evidence; only the outside party may set `INDEPENDENTLY_SIGNED`.
+
+| State | Meaning | Who can set it |
+|---|---|---|
+| OPEN | Nothing done | n/a |
+| SELF-ASSESSED | Done by the agents, with evidence, not independent | Agent, with pasted evidence |
+| INDEPENDENTLY_SIGNED | A third-party human signed it | Only the outside party |
+
+| Tier | Allowed after the self-assessment | Not allowed |
+|---|---|---|
+| 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
+| 1 — closed friendly pilot | A few consenting people you know, on this machine, LAN/VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
+| 2 — commercial use in Egypt or the Gulf | Still needs real legal advice, an independent security test and a human accessibility review | Cannot be reached by simulation |
+
+Permitted statement: "Engineering release candidate with a documented
+production gate process; self-assessed; NOT deployed; independent sign-offs
+open." The project qualifies for **Tier 0** today; Tier 1 requires the R12
+self-assessments to be complete; Tier 2 is not reachable by simulation.
 This document is a governance and handoff package. It does not authorize deployment, and no
 approval name, signature, or date has been fabricated — the approval register is intentionally empty.
 

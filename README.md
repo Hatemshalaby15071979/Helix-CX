@@ -156,7 +156,18 @@ A green suite is engineering evidence. It is not a deployment authorisation.
 
 ## Production status
 
-Engineering release candidate v0.1.0-rc2 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
+Engineering release candidate with a documented production gate process; self-assessed; NOT deployed; independent sign-offs open.
+
+**Gate vocabulary (R12).** A gate is **OPEN** (nothing done), **SELF-ASSESSED**
+(done by the agents with pasted evidence, not independent), or
+**INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
+`SELF-ASSESSED`; only the outside party may set `INDEPENDENTLY_SIGNED`.
+
+**What may be claimed today: Tier 0 (portfolio and demo) with synthetic data.**
+Tier 1 (closed friendly pilot) requires the R12 self-assessments, this machine,
+LAN/VPN only, consenting users and a written risk-acceptance note. Tier 2
+(commercial use in Egypt or the Gulf) requires real legal, security and
+accessibility sign-offs and cannot be reached by simulation.
 
 **Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
 `Systran/faster-whisper-small` STT and Piper `ar_JO-clartts-medium` TTS through
@@ -172,14 +183,14 @@ assisted-voice pilot tier and the real-time target are defined in
 | Gate | State | What closes it |
 |---|---|---|
 | Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
-| E1 — speech provider | **NOT PASSED** | A signed live STT/TTS report for the operator-chosen provider, with thresholds and a licence position. Measured R10-F evidence and the licence/Arabic findings are in [`docs/closure/E1_PROVIDER_SELECTION.md`](docs/closure/E1_PROVIDER_SELECTION.md) and [`ops/voice-evidence/provider_eval/`](ops/voice-evidence/provider_eval/); the next steps are in [`PLAN.md`](PLAN.md) §5 |
-| E2 — accessibility | **OPEN** | A named human screen-reader sign-off over the 18 workflows in [`docs/PHASE_9_SCREEN_READER_CHECKLIST.md`](docs/PHASE_9_SCREEN_READER_CHECKLIST.md) |
-| E3 — infrastructure | **OPEN** | A provisioned and validated environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
-| E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
-| Independent security assessment | **OPEN** | An external assessment. The preparation pack is in [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/); no audit has been performed |
-| G18 — audit horizon (provisional) | **PROVISIONAL** | Owner confirmation of the 365-day online-then-archive, never-auto-deleted policy; local legal advice |
-| G19 — operator log policy (provisional) | **PROVISIONAL** | Owner confirmation of 30-day retention, named operators, redaction on by default; local legal advice |
-| Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty — no name, signature or date has been invented |
+| E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner signature with thresholds and licence position still required |
+| E2 — accessibility | **OPEN** | R12-D owner-run Orca self-test → SELF-ASSESSED; a named human reviewer → INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | R12-F localhost/LAN pilot substitute → SELF-ASSESSED; a provisioned validated pilot → INDEPENDENTLY_SIGNED |
+| E4 — restore rehearsal | **OPEN** | R12-F measured local restore → SELF-ASSESSED; a production-equivalent rehearsal → INDEPENDENTLY_SIGNED |
+| Independent security assessment | **OPEN** | R12-C automated + cross-agent self-assessment → SELF-ASSESSED; an external firm → INDEPENDENTLY_SIGNED |
+| G18 — audit horizon | **OPEN** | Provisional 365-day online-then-archive policy recorded; owner confirmation after local legal advice → INDEPENDENTLY_SIGNED |
+| G19 — operator log policy | **OPEN** | Provisional 30-day, named-operator, redaction-on policy recorded; owner confirmation after local legal advice → INDEPENDENTLY_SIGNED |
+| Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 The governing record is
 [`docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`](docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md).
