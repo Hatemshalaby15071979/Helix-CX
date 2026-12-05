@@ -190,9 +190,10 @@ Before you stop:
 - **Do NOT touch:** `backend/`, `ops/`, `security/`, `.github/workflows/`,
   `docker-compose*.yml`, the speech evaluation results, any credential.
 - **Sign-out (UTC):** 2026-12-05T15:10:00Z
-- **Result:** COMPLETE (pending CI confirmation in the follow-up entry).
-- **Commits:** `docs(governance): canonical root docs and agent protocol (R11-A)`
-- **CI run:** recorded in the follow-up entry after the push.
+- **Result:** COMPLETE.
+- **Commits:** `47ddbb8` — `docs(governance): canonical root docs and agent protocol (R11-A)`
+- **CI run:** `47533684522` — **success** (both jobs: `verify` 6m18s, `smoke` 4m14s).
+- **CI verified (UTC):** 2026-12-05T15:11:14Z
 - **Evidence:** `docs/closure/evidence.md` §R11-A.
 - **Next:** R11-B (E1 threshold decision and measurement record) in `PLAN.md`.
 

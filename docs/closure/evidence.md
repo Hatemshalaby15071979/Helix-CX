@@ -2413,13 +2413,14 @@ check_docs_links compile: OK
 | One active plan | `PLAN.md` header | `Status: ACTIVE`, supersedes list | PASS |
 | Preflight script is syntactically valid | `bash -n scripts/agent_preflight.sh` | `preflight syntax: OK` | PASS |
 | Link checker is syntactically valid | `python3 -m py_compile scripts/check_docs_links.py` | compile OK | PASS |
-| CI on the R11-A commit | GitHub Actions `verify` | recorded in the follow-up entry | PENDING |
+| CI on the R11-A commit | GitHub Actions `verify` | run `47533684522` — both jobs success (`verify` 6m18s, `smoke` 4m14s) | PASS |
 
 **New findings.** None.
 
-**NOT VERIFIED.** The hosted CI result on the R11-A commit is recorded in the
-follow-up entry after the push. The claude-mem CodeBuddy transcript schema in
-`PLAN.md` §8.4 is optional and was not applied to the global config.
+**NOT VERIFIED.** None for this stage. The hosted CI result is run
+`47533684522` on commit `47ddbb8` — **success** for both jobs. The claude-mem
+CodeBuddy transcript schema in `PLAN.md` §8.4 is optional and was not applied
+to the global config.
 
 **Verdict.** NO-GO unchanged; no gate closed; approval register empty; E1
 remains **NOT PASSED**. Documentation is now consistent with the current truth:
