@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-05 (R11-A documentation hygiene).
+**Last updated:** 2026-12-05 (R12-B compliance-as-code).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -78,8 +78,12 @@ filled in.
 fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
 image missing the tashkeel phonemizer model).
 
-**Next action:** [`PLAN.md`](PLAN.md) stage **R11-B** (E1 threshold decision and
-measurement record). The owner-delegated decisions are in `PLAN.md` §3.
+**Next action:** [`PLAN.md`](PLAN.md) stage **R12-C** (automated security
+self-assessment). R12-B produced `docs/compliance/` and the
+`python -m app.services.dsr` operator CLI; its legal mapping is `UNVERIFIED`
+because no official text was machine-readable on this host — see
+[`docs/compliance/SOURCES.md`](docs/compliance/SOURCES.md). The owner-delegated
+decisions are in `PLAN.md` §3.
 
 ---
 
@@ -163,8 +167,8 @@ Before you stop:
 | R11-F E3/E4 rehearsal | unclaimed | TODO | — | — | — | — |
 | R11-G Security assessment engagement | unclaimed | TODO | — | — | — | — |
 | R11-H Final gate consolidation | unclaimed | TODO | — | — | — | — |
-| R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | IN PROGRESS | `main` | 2026-12-05T16:20Z | — | `docs/closure/evidence.md` §R12-A |
-| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-A Status vocabulary and tiers | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T16:20Z | 2026-12-05T18:40Z | `docs/closure/evidence.md` §R12-A (CI `47541518091`) |
+| R12-B Compliance-as-code | CodeBuddy (DeepSeek-V4.1-Flash) | IN PROGRESS | `main` | 2026-12-05T18:45Z | — | `docs/closure/evidence.md` §R12-B |
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
@@ -195,6 +199,33 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T18:45:00Z — R12-B compliance-as-code — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T18:45:00Z
+- **Scope:** Replace the unavailable lawyer with compliance-as-code: official
+  source register, obligations matrix, tenant-scoped export/erasure/consent
+  operator CLI with tests, legal document pack, and a CI gate that fails when an
+  `IMPLEMENTED` row loses its test.
+- **Baseline HEAD:** `93dd3c6`
+- **Branch:** `main`
+- **Files owned:** `docs/compliance/**`, `docs/closure/verification/COMPLIANCE_ATTACK_BRIEF.md`,
+  `backend/app/services/dsr.py`, `backend/app/models/consent_record.py`,
+  `backend/app/models/dsr_request.py`, `backend/app/models/__init__.py`,
+  `backend/alembic/versions/3a4b5c6d7e8f_dsr_and_consent.py`,
+  `backend/tests/test_dsr.py`, `scripts/check_compliance_matrix.py`,
+  `.github/workflows/ci.yml` (one added step), `docs/README.md`,
+  `docs/closure/evidence.md`, `AGENTS.md`, `PLAN.md`.
+- **Do NOT touch:** existing migrations below `3a4b5c6d7e8f`, `backend/app/api/`,
+  the retention worker, any credential, any live service, the owner's approval
+  register.
+- **Sign-out (UTC):** pending.
+- **Result:** IN PROGRESS.
+- **Commits:** pending.
+- **CI run:** pending.
+- **Evidence:** `docs/closure/evidence.md` §R12-B.
+- **Next:** R12-C (automated security self-assessment).
 
 ### 2026-12-05T16:20:00Z — R12-A status vocabulary and tiers — CodeBuddy (DeepSeek-V4.1-Flash)
 

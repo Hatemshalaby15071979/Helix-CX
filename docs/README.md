@@ -41,6 +41,30 @@ Four rules matter when reading these files:
 | [`THREAT_MODEL.md`](THREAT_MODEL.md) | Threat model derived from the real code |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history, including rc1 and rc2 |
 
+## Compliance pack (R12-B)
+
+All files in `compliance/` carry the header **"Self-prepared, not legal advice,
+not reviewed by a lawyer."** Every legal citation is `UNVERIFIED` — see
+[`compliance/SOURCES.md`](compliance/SOURCES.md) for the fetch log and why.
+
+| Document | What it covers |
+|---|---|
+| [`compliance/SOURCES.md`](compliance/SOURCES.md) | Official-text fetch log; what was read, what was blocked, what is unverified |
+| [`compliance/OBLIGATIONS_MATRIX.md`](compliance/OBLIGATIONS_MATRIX.md) | 22 control requirements → code location → test → status; gated in CI |
+| [`compliance/PRIVACY_NOTICE.en.md`](compliance/PRIVACY_NOTICE.en.md) | Privacy notice template (English) |
+| [`compliance/PRIVACY_NOTICE.ar.md`](compliance/PRIVACY_NOTICE.ar.md) | Privacy notice template (Arabic) |
+| [`compliance/RECORDS_OF_PROCESSING.md`](compliance/RECORDS_OF_PROCESSING.md) | Records of processing activities (RoPA) |
+| [`compliance/DPIA.md`](compliance/DPIA.md) | Impact assessment with residual risks D1–D10 |
+| [`compliance/RETENTION_SCHEDULE.md`](compliance/RETENTION_SCHEDULE.md) | Retention periods as enforced by the code |
+| [`compliance/BREACH_RUNBOOK.md`](compliance/BREACH_RUNBOOK.md) | Breach steps; notification clock deliberately blank |
+| [`compliance/CROSS_BORDER_REGISTER.md`](compliance/CROSS_BORDER_REGISTER.md) | What leaves the host (default: nothing) and the vendor table |
+| [`compliance/PILOT_CONSENT.md`](compliance/PILOT_CONSENT.md) | Bilingual pilot consent form |
+| [`compliance/PILOT_TERMS.md`](compliance/PILOT_TERMS.md) | Pilot terms for friendly users |
+| [`compliance/RISK_ACCEPTANCE.md`](compliance/RISK_ACCEPTANCE.md) | Owner risk acceptance for a Tier 1 pilot (signature blank) |
+| [`closure/verification/COMPLIANCE_ATTACK_BRIEF.md`](closure/verification/COMPLIANCE_ATTACK_BRIEF.md) | The ten objections a reviewer would raise |
+
+The tools are operator CLI only: `python -m app.services.dsr export|erase|consent`.
+
 ## Architecture
 
 | Document | What it covers |

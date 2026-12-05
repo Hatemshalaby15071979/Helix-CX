@@ -4,9 +4,11 @@ from app.db import Base
 from app.models.approval import Approval
 from app.models.audit_event import AuditEvent
 from app.models.auth_token import RefreshToken
+from app.models.consent_record import ConsentRecord, ConsentStatus
 from app.models.conversation import Conversation
 from app.models.customer import Customer
 from app.models.document import Document, DocumentChunk, IngestionStatus
+from app.models.dsr_request import DsrKind, DsrRequest, DsrStatus
 from app.models.embedding_model import EmbeddingModel
 from app.models.interaction import Interaction
 from app.models.message import Message
@@ -37,6 +39,11 @@ __all__ = [
     "Conversation",
     "Message",
     "Approval",
+    "ConsentRecord",
+    "ConsentStatus",
+    "DsrRequest",
+    "DsrKind",
+    "DsrStatus",
     "ResumeDispatch",
     "DispatchStatus",
     "RetentionRun",

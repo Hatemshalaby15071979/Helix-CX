@@ -113,7 +113,7 @@ production gate process; self-assessed; NOT deployed; independent sign-offs open
 |---|---|
 | Engineering candidate | `v0.1.0-rc2`, tag exists, CI green |
 | Full suite | 1087 passed, 11 skipped, 0 failed (measured; see `docs/closure/TEST_COUNTS.md`) |
-| Schema head | `2f3b4c5d6e7a`, single chain |
+| Schema head | `3a4b5c6d7e8f` (R12-B added consent + DSR tables), single chain |
 | Speech stack measured | Speaches (MIT) + `Systran/faster-whisper-small`; Piper `ar_JO-clartts-medium` via Speaches |
 | CER (synthetic, CPU) | MSA 0.0907 · Egyptian 0.2094 · Gulf 0.1423 (mean) |
 | p95 round-trip (CPU) | 10.3 s @ n=2 · 41.2 s @ n=8 · 60.2 s @ n=12 |
@@ -358,6 +358,22 @@ R11-D needs B and C. R11-H is last.
 ---
 
 ## 5. Stages (executable)
+
+### R12 stages — self-assessment substitutes
+
+| Stage | Owner | Status | Evidence |
+|---|---|---|---|
+| R12-A Status vocabulary and tiers | A | **DONE** (CI `47541518091`) | `docs/closure/evidence.md` §R12-A |
+| R12-B Compliance-as-code | A | **DONE** | `docs/closure/evidence.md` §R12-B; `docs/compliance/` |
+| R12-C Automated security assessment | A | TODO | `docs/closure/PENTEST_PACK/` |
+| R12-D Accessibility self-test | A | TODO | `docs/closure/E2_SELF_TEST_GUIDE.md` |
+| R12-E Speech cross-check | A | TODO | `docs/closure/evidence.md` §R12-E |
+| R12-F Self-hosted pilot substitute | A | TODO | `docs/closure/evidence.md` §R12-F |
+| R12-G Consolidation | A | TODO | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` |
+
+R12-B outcome in one line: the control set exists and is tested; the legal
+mapping is **not** established, because no official text was machine-readable
+on this host (`docs/compliance/SOURCES.md`).
 
 ### R11-A — Documentation hygiene — **DONE (2026-12-05)**
 

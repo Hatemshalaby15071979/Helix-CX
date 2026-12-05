@@ -2478,3 +2478,117 @@ $ grep -RIn "INDEPENDENTLY_SIGNED" PLAN.md AGENTS.md README.md \
 now stated as **SELF-ASSESSED** (not signed), which is a vocabulary correction,
 not a gate closure. The R11-A wording "E1 remains NOT PASSED" is superseded by
 this vocabulary.
+
+**CI (recorded 2026-12-05T18:40Z).** Run `47541518091` on
+`93dd3c657d250eae4876d6593597ed369026469c` → **success** (`verify` and `smoke`).
+The R12-A commit is green.
+
+---
+
+## R12-B — compliance-as-code (self-assessment, not legal advice)
+
+**Stage:** R12-B. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
+**Baseline HEAD:** `93dd3c6`. **Date:** 2026-12-05.
+
+### What was built
+
+| Artefact | Path |
+|---|---|
+| Legal source register and fetch log | `docs/compliance/SOURCES.md` |
+| 22 control requirements → code → test | `docs/compliance/OBLIGATIONS_MATRIX.md` |
+| Export / erasure / consent operator CLI | `backend/app/services/dsr.py` |
+| Consent table | `backend/app/models/consent_record.py` |
+| Request ledger table | `backend/app/models/dsr_request.py` |
+| Single new Alembic revision | `backend/alembic/versions/3a4b5c6d7e8f_dsr_and_consent.py` |
+| Tests | `backend/tests/test_dsr.py` |
+| CI gate for IMPLEMENTED rows | `scripts/check_compliance_matrix.py` + `ci.yml` step |
+| Legal pack (AR/EN notice, RoPA, DPIA, retention, breach, cross-border, pilot, risk) | `docs/compliance/*.md` |
+| Adversarial brief | `docs/closure/verification/COMPLIANCE_ATTACK_BRIEF.md` |
+
+### Legal sources — honest result
+
+| Instrument | Result |
+|---|---|
+| Egypt Law 151/2020 | Official MCIT PDF fetched: HTTP 200, 4,105,075 bytes, 31 pages, **pure JPEG scan** (1058×1497 at 128 ppi, zero fonts). `pdftotext` → 31 bytes. **No article readable.** |
+| Egypt executive regulations | No official URL; secondary sources contradict each other. `UNVERIFIED`. |
+| Saudi PDPL | SDAIA platform reachable; confirms issue date 1443-02-09H (16-9-2021); law body is JavaScript-only, no article text in 81,844 bytes of HTML. `TEXT_UNVERIFIED`. |
+| UAE FD-L 45/2021 | `uaelegislation.gov.ae` returns a Cloudflare block page from this host. `BLOCKED`. |
+
+Consequence: **no article number or quotation appears anywhere in the pack.** Every
+matrix row is `Sourcing: UNVERIFIED`. The matrix therefore maps *control
+requirements*, not proven legal obligations.
+
+### Commands and output
+
+```
+$ cd backend && .venv/bin/python -m pytest tests/test_dsr.py -q
+7 passed in 0.60s
+
+$ .venv/bin/ruff check app/services/dsr.py app/models/ tests/test_dsr.py \
+      alembic/versions/3a4b5c6d7e8f_dsr_and_consent.py
+All checks passed!
+
+$ .venv/bin/mypy app/services/dsr.py
+Success: no issues found in 1 source file
+
+$ DATABASE_URL=postgresql+asyncpg://postgres:pg@localhost:5432/dsr_mig_test \
+  TENANT_CONTEXT_HMAC_SECRET=<fresh> .venv/bin/alembic upgrade head
+INFO  Running upgrade 2f3b4c5d6e7a -> 3a4b5c6d7e8f, R12-B: consent records and the data-subject request ledger.
+
+$ psql -tAc "select relname, relrowsecurity, relforcerowsecurity from pg_class ..."
+consent_records|t|t
+dsr_requests|t|t
+$ psql -tAc "select policyname, tablename from pg_policies ..."
+tenant_isolation_consent_records|consent_records
+tenant_isolation_dsr_requests|dsr_requests
+
+$ .venv/bin/alembic downgrade -1   # tables: 0
+$ .venv/bin/alembic upgrade head  # tables: 2
+
+$ python3 scripts/check_compliance_matrix.py
+compliance matrix: PASS (8 IMPLEMENTED rows, 14 test references resolved)
+
+$ python3 scripts/check_docs_links.py
+documentation links: PASS (109 files checked)
+root Markdown set: PASS (AGENTS.md, CONSTITUTION.md, README.md, PLAN.md)
+```
+
+### Acceptance
+
+| Criterion (owner wording) | Test | Result |
+|---|---|---|
+| Export contains all categories | `test_export_contains_all_categories` | PASS |
+| Erasure leaves no original text | `test_erasure_leaves_no_original_text` | PASS |
+| Tenant A can never export or erase tenant B | `test_tenant_a_cannot_export_or_erase_tenant_b` | PASS |
+| Legal hold blocks erasure | `test_legal_hold_blocks_erasure` | PASS |
+| Second run is a no-op | `test_second_erasure_is_noop` | PASS |
+| Consent capture and withdrawal | `test_consent_grant_then_withdraw` | PASS |
+| Dry run writes nothing | `test_erasure_dry_run_writes_nothing` | PASS |
+| New revision is the single head; upgrade/downgrade/upgrade | PostgreSQL 16 run above | PASS |
+| RLS enabled and forced on both new tables | `pg_class` / `pg_policies` | PASS |
+| CI fails if an IMPLEMENTED row loses its test | `check_compliance_matrix.py` | PASS |
+
+### New findings
+
+| ID | Finding | Severity |
+|---|---|---|
+| C1 | No official text of Egypt's law is machine-readable on this host; the PDF is a 128 ppi scan. Article-level mapping is blocked until OCR or a text-layer PDF is supplied. | High (blocks Tier 2 legal mapping) |
+| C2 | Egypt's executive regulations could not be located at an official URL; two commercial summaries disagree about whether they exist. | High |
+| C3 | `uaelegislation.gov.ae` blocks this host; no UAE article was read. | High |
+| C4 | No age gate and no child-data policy (matrix row 20, `MISSING`). | High |
+| C5 | No processor contract template (matrix row 19, `MISSING`); an external STT/TTS provider cannot lawfully be used without one. | High |
+| C6 | No per-subject "restrict processing" flag (matrix row 8, `MISSING`). | Medium |
+
+### NOT VERIFIED
+
+- Any legal characterisation of the processing. No lawyer reviewed anything.
+- The Egyptian text (C1) and the UAE text (C3).
+- Whether erasure reaches every derived store (`document_chunks` are not swept;
+  recorded as `DPIA.md` D5).
+- The export completeness under future schema drift (no drift test yet; recorded
+  as attack-brief objection 4).
+
+### Gate effect
+
+None. The compliance pack is a **self-assessment**. It does not change E1–E4,
+the security assessment, G18/G19 or owner authorisation. Verdict stays **NO-GO**.

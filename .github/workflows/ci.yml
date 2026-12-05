@@ -104,6 +104,11 @@ jobs:
       - name: Ruff format check
         run: uv run --frozen --no-sync ruff format --check app/ tests/
 
+      # R12-B: a control marked IMPLEMENTED in the obligations matrix must keep
+      # the test that proves it. Deleting or renaming that test fails here.
+      - name: Compliance matrix gate
+        run: python ../scripts/check_compliance_matrix.py
+
       # Non-bypassable static typing gate. The baseline is explicitly scoped
       # per module/code in pyproject.toml and documented in MYPY_BASELINE.md.
       - name: mypy app (baseline-scoped)
