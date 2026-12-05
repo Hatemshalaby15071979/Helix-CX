@@ -1145,5 +1145,5 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   0.0907 / egyptian 0.2094 / gulf 0.1423; p95 latency 60185.4 ms; peak RSS 1902.2 MiB; GPU
   **NOT MEASURED**. Findings: **N8** (Speaches image missing tashkeel model → TTS blocked
   until manual seed). All verdicts vs `thresholds.yml` **OWNER TO DECIDE**. E1 remains
-  **NOT PASSED**; verdict **NO-GO**; no gate closed; approval register empty. CI on this
-  commit pending final report.
+  **NOT PASSED**; verdict **NO-GO**; no gate closed; approval register empty. Stage CI run
+  `47523846050` on this commit: **success**.

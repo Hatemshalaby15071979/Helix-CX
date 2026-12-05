@@ -2256,6 +2256,7 @@ pending)**; no gap was closed.
 | 14 | R10-E wording | README/audit grep | "Engineering items: satisfied… Verdict: NO-GO" | PASS |
 | 15 | CI on the R10-E commit | final run | verified green before the final report | PASS |
 | 16 | R10-F technical evaluation run | harness `all` (real Speaches, CPU) | health/roundtrip/concurrency/resources/failures PASS; CER + p95 recorded; thresholds OWNER TO DECIDE | PASS |
+| 17 | CI on the R10-F commit | final run | verified green before the final report | PASS |
 
 ### New findings
 
