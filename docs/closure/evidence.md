@@ -2683,4 +2683,3 @@ The independent security assessment remains **OPEN**, not `SELF-ASSESSED`:
 four required tool classes did not run and the second-agent pass has not
 reported. See `docs/closure/PENTEST_PACK/REMEDIATION_TRACKING.md` §R12-C.
 Verdict stays **NO-GO**.
-
