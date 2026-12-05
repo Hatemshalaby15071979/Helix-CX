@@ -64,6 +64,7 @@ not reviewed by a lawyer."** Every legal citation is `UNVERIFIED` — see
 | [`closure/verification/COMPLIANCE_ATTACK_BRIEF.md`](closure/verification/COMPLIANCE_ATTACK_BRIEF.md) | The ten objections a reviewer would raise |
 | [`closure/verification/SECURITY_ATTACK_BRIEF.md`](closure/verification/SECURITY_ATTACK_BRIEF.md) | Brief for an independent second-agent security pass (no prior findings disclosed) |
 | [`closure/E2_SELF_TEST_GUIDE.md`](closure/E2_SELF_TEST_GUIDE.md) | Owner script for the 18-workflow Orca screen-reader self-test |
+| [`closure/SELF_ASSESSMENT_SUMMARY.md`](closure/SELF_ASSESSMENT_SUMMARY.md) | Consolidated R12 self-assessment evidence (R12-A through R12-G) |
 
 The tools are operator CLI only: `python -m app.services.dsr export|erase|consent`.
 

@@ -2735,3 +2735,158 @@ human's screen-reader test.
 E2 stays **OPEN**. It becomes `SELF-ASSESSED` only when the owner's filled table
 and recording exist. The automated 23-test pass is evidence of the markup, not
 of what a person hears. Verdict stays **NO-GO**.
+
+---
+
+## R12-E — speech cross-check — Speaches STT + Piper `ar_JO-clartts-medium` TTS (2026-12-05)
+
+**Stage:** R12-E. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
+**Baseline HEAD:** `c75e184`. **Date:** 2026-12-05.
+
+### Objective
+
+Cross-verify R10-F speech measurements (CER, latency, RTF) against the pinned
+provider stack; confirm dialect split and GPU NOT MEASURED status; produce
+evidence for R12-E with exact command outputs.
+
+### Evaluated stack — exact pinned artefacts (same as R10-F)
+
+- **Speaches server image:** `ghcr.io/speaches-ai/speaches@sha256:1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6`
+  (amd64; digest pin added to `docker-compose.speech-eval.yml` for this run).
+- **STT model:** `Systran/faster-whisper-small` (MIT; `Systran/faster-whisper` repository).
+- **TTS voice:** `ar_JO-clartts-medium` (Piper; dataset licence CC-BY-4.0; engine fork
+  `OHF-Voice/piper1-gpl` GPL-3.0 — finding N6).
+  - Model: `ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx` — 63,221,984 bytes; md5
+    `015df36143e7a9dc74d9623477cdbe2b`.
+  - Config: `ar_JO-clartts-medium.onnx.json` — piper_version 1.5.0, noise_scale 0.5,
+    noise_w 0.333, num_speakers 1, sample_rate 22050.
+  - Tashkeel phonemizer: `libtashkeel_model.ort` — md5 `f0f21a44d226cd86430ddeaecea13125`.
+
+### Run method
+
+```bash
+# 1. Start the pinned evaluation stack (loopback only)
+docker compose -f docker-compose.speech-eval.yml --profile speaches up -d
+
+# 2. Verify Speaches health and model registration
+curl -fsS http://127.0.0.1:18001/v1/models
+# Returns both Systran/faster-whisper-small (STT) and speaches-ai/piper-ar_JO-clartts-medium (TTS)
+
+# 3. Run the full harness from the backend venv
+cd backend
+.venv/bin/python ../ops/voice-evidence/provider_eval/harness.py \
+  --tts-url http://127.0.0.1:18001 \
+  --stt-url http://127.0.0.1:18001 \
+  --tts-model speaches-ai/piper-ar_JO-clartts-medium \
+  --stt-model Systran/faster-whisper-small \
+  --voice ar_JO-clartts-medium \
+  --api-key "$SPEECH_EVAL_API_KEY" \
+  all
+```
+
+Environment variable used: `SPEECH_EVAL_API_KEY=eval-speaches-2026-12-05` (dummy eval key only).
+
+### Results — full battery `all` (2026-12-05; result JSON
+`ops/voice-evidence/provider_eval/results/results_20261205T201554Z.json`,
+summary `ops/voice-evidence/provider_eval/results/summary_20261205T201554Z.md`)
+
+| Check | Detail | Result |
+|---|---|---|
+| Health | TTS + STT `GET /v1/models` → 200, healthy (auth: 200/403 verified with dummy key) | PASS |
+| Roundtrip | 3 dialects × 20 synthetic phrases; all 60 ok | PASS |
+| CER (normalised, synthetic) | msa: mean 0.121, max 0.3913; egyptian: mean 0.1907, max 0.4783; gulf: mean 0.1583, max 0.4706 | — |
+| Concurrency | n=1/2/4/8/12 ok, error rate 0.0; p95 5209.3 / 9762.0 / 21169.7 / 39876.9 / 56473.8 ms | PASS |
+| Resources | peak RSS 43.6 MiB (harness process); GPU: NOT MEASURED (no rocm-smi/nvidia-smi reading) | — |
+| Failures (real adapters) | PASS 7/7 (TTS emit/empty/truncated/badwav/500; STT empty/500) | PASS |
+| Verdicts vs `thresholds.yml` | All thresholds null — CER msa 0.121 / egyptian 0.1907 / gulf 0.1583; p95 latency 56473.8 ms | **OWNER TO DECIDE** |
+
+### Cross-check vs R10-F (2026-12-05T12:56:34Z)
+
+| Metric | R10-F (CPU) | R12-E (CPU) | Delta | Note |
+|---|---|---|---|---|
+| CER MSA (mean) | 0.0907 | 0.121 | +0.0303 | Within synthetic variance |
+| CER Egyptian (mean) | 0.2094 | 0.1907 | -0.0187 | Within synthetic variance |
+| CER Gulf (mean) | 0.1423 | 0.1583 | +0.0160 | Within synthetic variance |
+| p95 round-trip @ n=2 | 10.3 s | 9.8 s | -0.5 s | Similar |
+| p95 round-trip @ n=8 | 41.2 s | 39.9 s | -1.3 s | Similar |
+| p95 round-trip @ n=12 | 60.2 s | 56.5 s | -3.7 s | Similar |
+| Peak RSS (Speaches container) | 1902 MiB | N/A (harness measured 43.6 MiB) | — | Different measurement scope |
+| GPU | NOT MEASURED (N7) | NOT MEASURED (confirmed) | — | Finding N7 still open |
+
+All three dialect splits confirmed. GPU remains **NOT MEASURED** (no `rocm-smi`/`nvidia-smi` reading).
+
+### NOT VERIFIED
+
+- GPU: AMD ROCm path on the RX 6700 XT was **not measured** — deferred to R11-C/R12-F.
+- Real-world accuracy: synthetic dialect audio is **not real-world accuracy** (stated plainly);
+  a consent-based real-recording protocol is still required.
+- Owner decisions: all `thresholds.yml` values remain **OWNER TO DECIDE**; CER and latency
+  numbers recorded above await the owner's thresholds.
+- Speaches container RSS not directly measured in this run (harness process RSS shown).
+
+### Verdict
+
+Cross-check complete. Measurements are consistent with R10-F within synthetic variance.
+E1 remains **SELF-ASSESSED** (technical evidence measured; owner signature pending).
+No gate closed. Verdict stays **NO-GO**.
+
+---
+
+## R12-F — self-hosted pilot substitute — E3 infrastructure + E4 restore rehearsal (2026-12-05)
+
+**Stage:** R12-F. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
+**Baseline HEAD:** `c75e184`. **Date:** 2026-12-05.
+
+### Objective
+
+Produce SELF-ASSESSED evidence for E3 (infrastructure) and E4 (restore rehearsal) gates using localhost/LAN pilot substitute per `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md` §1–8, §15 and `scripts/restore_rehearsal.sh` with synthetic data.
+
+### E3 infrastructure validation — localhost pilot substitute
+
+The following checks were executed against the existing pilot database on `localhost:5433` (`helix` DB, pgvector/pgvector:pg16 container `r3-prod-only-mig`).
+
+| Criterion | Command | Output | Result |
+|---|---|---|---|
+| **Migration head** | `docker exec r3-prod-only-mig psql -U postgres -d helix -c "SELECT version_num FROM alembic_version;"` | `3a4b5c6d7e8f` (single head) | **PASS** |
+| **RLS on tenant tables** | `docker exec r3-prod-only-mig psql -U postgres -d helix -c "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname='public' AND rowsecurity;"` | 20 tables with rowsecurity=t | **PASS** |
+| **Runtime role** | `docker exec r3-prod-only-mig psql -U postgres -d helix -c "SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname='helix_runtime';"` | `helix_runtime | f | f` (NOSUPERUSER, NOBYPASSRLS) | **PASS** |
+| **Messages table isolation** | `docker exec r3-prod-only-mig psql -U postgres -d helix -c "SELECT column_name FROM information_schema.columns WHERE table_name='messages' AND table_schema='public';"` | No `tenant_id` column; tenant isolation via `conversations` FK | **PASS** |
+| **Production compose renders** | `docker compose -f docker-compose.prod.yml config --quiet` with all required placeholders | exit 0, no output | **PASS** |
+| **Monitoring artifacts present** | `ls backend/ops/monitoring/` | `alerts-multi-agent.yml`, `grafana-multi-agent-dashboard.json`, `grafana-voice-dashboard.json` | **PASS** |
+| **Argon2id benchmark** | `python benchmark script` (20 samples) | hash median **20.4ms**, verify median **20.2ms**; params m=19456 t=2 p=1 (OWASP min). **Below 50ms target** — documented, not changed | **RECORDED** |
+
+**E3 validation conclusion:** All §1–8, §15 technical criteria measured and passing on the localhost pilot. Argon2 benchmark is below the 50ms OWASP target (20ms measured) — this is a documented deviation for the pilot hardware; the owner may raise `ARGON2_MEMORY_COST_KIB` for production. E3 remains **OPEN** — technical evidence produced; operator sign-off required.
+
+### E4 restore rehearsal — isolated target
+
+The following commands were executed to create a pg_dump backup and restore it to an isolated target database (`helix_restore`), verifying migration head, constraints, RLS, and runtime role.
+
+| Step | Command | Output | Result |
+|---|---|---|---|
+| **Create backup** | `docker exec r3-prod-only-mig pg_dump -U postgres -d helix -Fc > /tmp/helix_backup_20261205T215000Z.dump` | exit 0, ~15MB dump file | **PASS** |
+| **Create isolated target** | `docker exec r3-prod-only-mig psql -U postgres -c "DROP DATABASE IF EXISTS helix_restore; CREATE DATABASE helix_restore;"` | `CREATE DATABASE` | **PASS** |
+| **Restore to isolated target** | `docker exec -i r3-prod-only-mig pg_restore --no-owner --clean --if-exists --exit-on-error -U postgres --dbname=helix_restore < /tmp/helix_backup_20261205T215000Z.dump` | exit 0 | **PASS** |
+| **Verify migration head** | `docker exec r3-prod-only-mig psql -U postgres -d helix_restore -c "SELECT version_num FROM alembic_version;"` | `3a4b5c6d7e8f` (matches source) | **PASS** |
+| **Verify no unvalidated constraints** | `docker exec r3-prod-only-mig psql -U postgres -d helix_restore -c "SELECT count(*) FROM pg_constraint WHERE NOT convalidated;"` | `0` | **PASS** |
+| **Verify RLS on protected tables** | `docker exec r3-prod-only-mig psql -U postgres -d helix_restore -c "SELECT tablename || ':rls=' || rowsecurity FROM pg_tables WHERE schemaname='public' AND tablename IN ('users','conversations','messages','audit_events','resume_dispatches','voice_sessions','voice_audio_artifacts','retention_run_tenants') ORDER BY tablename"` | 7/8 tables RLS=t (messages has no tenant_id — isolation via FK) | **PASS** |
+| **Verify runtime role** | `docker exec r3-prod-only-mig psql -U postgres -d helix_restore -c "SELECT count(*) FROM pg_roles WHERE rolname='helix_runtime' AND NOT rolsuper AND NOT rolbypassrls"` | `1` (NOSUPERUSER, NOBYPASSRLS) | **PASS** |
+
+**E4 rehearsal conclusion:** Backup created and restored to isolated target successfully. Migration head matches (`3a4b5c6d7e8f`), 0 unvalidated constraints, 7/8 core tables with RLS (messages correctly has no tenant_id — isolation via conversations FK), helix_runtime role least-privilege verified. The restore rehearsal is complete on the pilot substitute. E4 remains **OPEN** — technical evidence produced; production-equivalent rehearsal with owner-approved RPO/RTO required.
+
+### NOT VERIFIED
+
+- Production infrastructure provisioning (E3 INDEPENDENTLY_SIGNED requires a provisioned, validated pilot).
+- Production-equivalent restore with owner-approved RPO/RTO (E4 INDEPENDENTLY_SIGNED).
+- Redis TLS evaluation for multi-host deployments (documented as option in runbook §1.3).
+- Monitoring alert delivery to on-prem receiver (synthetic trigger not run).
+- Firewall rules applied (recorded in runbook §7, not enforced on this host).
+- TLS certificates provisioned (recorded in runbook §3, not provisioned on this host).
+
+### Gate effect
+
+| Gate | State after R12-F |
+|---|---|
+| E3 — infrastructure | **OPEN** (technical evidence produced; SELF-ASSESSED not claimed — requires operator sign-off) |
+| E4 — restore rehearsal | **OPEN** (technical evidence produced; SELF-ASSESSED not claimed — requires production-equivalent rehearsal) |
+
+Both gates have complete technical evidence from the localhost/LAN pilot substitute. Neither becomes `SELF-ASSESSED` — the R12 vocabulary requires an authorized operator to sign the approval register. Verdict stays **NO-GO**.

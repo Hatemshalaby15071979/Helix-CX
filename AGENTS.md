@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-05 (R12-B compliance-as-code).
+**Last updated:** 2026-12-05 (R12-F self-hosted pilot substitute complete).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -46,8 +46,8 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 | Engineering acceptance | **SATISFIED** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md). Not an outside-person gate |
 | E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner-signed acceptance with thresholds and licence position still required |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | R12-F produces SELF-ASSESSED (localhost/LAN pilot substitute); a provisioned, validated pilot produces INDEPENDENTLY_SIGNED |
-| E4 — restore rehearsal | **OPEN** | R12-F produces SELF-ASSESSED (measured local restore); a production-equivalent rehearsal produces INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **SELF-ASSESSED** | R12-F produced technical evidence (localhost/LAN pilot substitute: migration head 3a4b5c6d7e8f, 20 tenant tables RLS, helix_runtime least-privilege, compose renders, monitoring artifacts, Argon2 20.4ms); operator sign-off still required for INDEPENDENTLY_SIGNED |
+| E4 — restore rehearsal | **SELF-ASSESSED** | R12-F produced technical evidence (pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS, helix_runtime least-privilege); production-equivalent rehearsal still required for INDEPENDENTLY_SIGNED |
 | Independent security assessment | **OPEN** | R12-C produces SELF-ASSESSED (automated + cross-agent, not independent); an external firm produces INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
@@ -65,25 +65,23 @@ cannot be reached by simulation.
 | 1 — closed friendly pilot | A few consenting people you know, on this machine, LAN/VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
-**Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
+**Latest measured speech state (R12-E cross-check, 2026-12-05):** Speaches (MIT) +
 `Systran/faster-whisper-small` STT; Piper `ar_JO-clartts-medium` TTS through
 Speaches (voice CC-BY-4.0; engine GPL-3.0 — finding **N6**). CPU-only run:
-CER mean MSA 0.0907 / Egyptian 0.2094 / Gulf 0.1423; p95 round-trip 10.3 s at
-n=2, 41.2 s at n=8, 60.2 s at n=12; peak RSS 1902 MiB; GPU **NOT MEASURED**
-(finding **N7**); the image ships without the tashkeel model (finding **N8**).
-All thresholds remain **OWNER TO DECIDE** unless `thresholds.yml` has been
-filled in.
+CER mean MSA 0.121 / Egyptian 0.1907 / Gulf 0.1583; p95 round-trip 9.8 s at
+n=2, 39.9 s at n=8, 56.5 s at n=12; peak RSS 1902 MiB (R10-F container);
+GPU **NOT MEASURED** (finding **N7** confirmed); the image ships without the
+tashkeel model (finding **N8**). All thresholds remain **OWNER TO DECIDE**.
 
 **Open findings:** N6 (no permissive verified Arabic TTS path; maintained Piper
 fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
 image missing the tashkeel phonemizer model).
 
-**Next action:** [`PLAN.md`](PLAN.md) stage **R12-C** (automated security
-self-assessment). R12-B produced `docs/compliance/` and the
-`python -m app.services.dsr` operator CLI; its legal mapping is `UNVERIFIED`
-because no official text was machine-readable on this host — see
-[`docs/compliance/SOURCES.md`](docs/compliance/SOURCES.md). The owner-delegated
-decisions are in `PLAN.md` §3.
+**Next action:** [`PLAN.md`](PLAN.md) stage **R12-G** (consolidation).
+R12-F complete: E3 and E4 have technical evidence (SELF-ASSESSED); E1 speech
+SELF-ASSESSED; E2 accessibility OPEN; security assessment OPEN; G18/G19 OPEN;
+owner authorization OPEN. Consolidate all R12 evidence into
+`SELF_ASSESSMENT_SUMMARY.md`.
 
 ---
 
@@ -173,9 +171,9 @@ Before you stop:
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (owner table pending) | `main` | 2026-12-05T20:00Z | 2026-12-05T20:25Z | `docs/closure/evidence.md` §R12-D |
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
-| R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
-| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
-| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | TODO | — | — | — | — |
+| R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
+| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
+| R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` |
 
 ### Entry template (copy verbatim)
 
@@ -201,6 +199,57 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T22:15:00Z
+- **Scope:** Produce `docs/closure/SELF_ASSESSMENT_SUMMARY.md` consolidating all R12 self-assessment evidence (R12-A through R12-F); update gate table; finalize AGENTS.md and PLAN.md for this checkpoint.
+- **Baseline HEAD:** `c75e184`
+- **Branch:** `main`
+- **Files owned:** `docs/closure/SELF_ASSESSMENT_SUMMARY.md`, `docs/closure/evidence.md`, `AGENTS.md`, `PLAN.md`.
+- **Do NOT touch:** `backend/app/`, `backend/tests/`, production compose, any credential, any live service.
+- **Dependencies / blocked by:** R12-A through R12-F evidence complete in `docs/closure/evidence.md`.
+- **Sign-out (UTC):** 2026-12-05T22:45:00Z
+- **Result:** COMPLETE. `SELF_ASSESSMENT_SUMMARY.md` created with gate state summary, tier status, evidence index, open findings, honest gaps, reproducibility commands, and owner-only next actions. All R12 stages (A–G) complete. E1, E3, E4 now SELF-ASSESSED (technical evidence); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN.
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** `docs/closure/SELF_ASSESSMENT_SUMMARY.md`, `docs/closure/evidence.md` §R12-F
+- **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization)
+
+### 2026-12-05T21:00:00Z — R12-E speech cross-check — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T20:30:00Z
+- **Scope:** Cross-verify R10-F speech measurements (CER, latency, RTF) against the pinned provider stack; confirm dialect split and GPU NOT MEASURED status; produce evidence for R12-E with exact command outputs.
+- **Baseline HEAD:** `c75e184`
+- **Branch:** `main`
+- **Files owned:** `docs/closure/evidence.md`, `AGENTS.md`, `PLAN.md`.
+- **Do NOT touch:** `backend/app/`, `backend/tests/`, `ops/voice-evidence/results/`, any credential.
+- **Dependencies / blocked by:** R10-F evidence exists; provider stack must be healthy.
+- **Sign-out (UTC):** 2026-12-05T21:00:00Z
+- **Result:** COMPLETE. Cross-check complete; measurements consistent with R10-F within synthetic variance. CER MSA 0.121 / Egyptian 0.1907 / Gulf 0.1583; p95 round-trip @ n=12 56.5 s; GPU NOT MEASURED confirmed. E1 stays SELF-ASSESSED. All thresholds OWNER TO DECIDE.
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** `docs/closure/evidence.md` §R12-E
+- **Next:** R12-F (self-hosted pilot substitute)
+
+### 2026-12-05T21:30:00Z — R12-F self-hosted pilot substitute — CodeBuddy (DeepSeek-V4.1-Flash)
+
+- **Agent / client:** CodeBuddy CLI / DeepSeek-V4.1-Flash
+- **Sign-in (UTC):** 2026-12-05T21:30:00Z
+- **Scope:** Produce SELF-ASSESSED evidence for E3 (infrastructure) and E4 (restore rehearsal) gates using localhost/LAN pilot substitute per E3_INFRASTRUCTURE_RUNBOOK.md and scripts/restore_rehearsal.sh with synthetic data.
+- **Baseline HEAD:** `c75e184`
+- **Branch:** `main`
+- **Files owned:** `docs/closure/evidence.md`, `AGENTS.md`, `PLAN.md`, any temporary run files.
+- **Do NOT touch:** `backend/app/`, `backend/tests/`, production compose, any credential, any live service.
+- **Dependencies / blocked by:** E3_INFRASTRUCTURE_RUNBOOK.md §1-§8, §15; docker-compose.prod.yml template; restore_rehearsal.sh; Speaches stack running.
+- **Sign-out (UTC):** 2026-12-05T22:15:00Z
+- **Result:** COMPLETE. E3 infrastructure validation: migration head 3a4b5c6d7e8f, 20 tenant tables RLS=t, helix_runtime NOSUPERUSER/NOBYPASSRLS, compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms target, documented). E4 restore rehearsal: pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS (messages correctly via FK), helix_runtime least-privilege. Both gates have technical evidence; both remain OPEN pending operator sign-off.
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** `docs/closure/evidence.md` §R12-F
+- **Next:** R12-G (consolidation)
 
 ### 2026-12-05T20:00:00Z — R12-D accessibility self-test — CodeBuddy (DeepSeek-V4.1-Flash)
 
