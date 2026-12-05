@@ -154,6 +154,8 @@ A green suite is engineering evidence. It is not a deployment authorisation.
 
 Engineering release candidate v0.1.0-rc2 with a documented production gate process. NOT deployed. Production gates open: speech provider acceptance (E1), screen-reader review (E2), infrastructure (E3), restore rehearsal (E4), independent security assessment, owner authorization.
 
+**Engineering items: satisfied.** **Owner-owned items and independent security assessment: open.** **Verdict: NO-GO.**
+
 | Gate | State | What closes it |
 |---|---|---|
 | Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
@@ -162,6 +164,8 @@ Engineering release candidate v0.1.0-rc2 with a documented production gate proce
 | E3 — infrastructure | **OPEN** | A provisioned and validated environment per [`docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`](docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md) |
 | E4 — restore rehearsal | **OPEN** | A production-equivalent backup/restore rehearsal with RPO/RTO evidence |
 | Independent security assessment | **OPEN** | An external assessment. The preparation pack is in [`docs/closure/PENTEST_PACK/`](docs/closure/PENTEST_PACK/); no audit has been performed |
+| G18 — audit horizon (provisional) | **PROVISIONAL** | Owner confirmation of the 365-day online-then-archive, never-auto-deleted policy; local legal advice |
+| G19 — operator log policy (provisional) | **PROVISIONAL** | Owner confirmation of 30-day retention, named operators, redaction on by default; local legal advice |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty — no name, signature or date has been invented |
 
 The governing record is

@@ -155,11 +155,11 @@ Source: `docs/PHASE_13_FINAL_RELEASE_GOVERNANCE.md`. This re-run corrects overst
 **Current release candidate:** `v0.1.0-rc2` (engineering; NO-GO). `v0.1.0-rc1` is
 kept as history.
 
-**Engineering closure:** SATISFIED (engineering only). G1–G22 and G18 redaction have engineering evidence as recorded above. G22 closed in R9-C: content columns are scrubbed (rows kept) after a configurable window, migration `2f3b4c5d6e7a`, 8 tests, full suite `1087 passed, 11 skipped, 0 failed`. G18 retention horizon and G19 log policy remain owner-owned decisions, not engineering gaps. G9 is closed against the original Phase 0 baseline audit definition. Engineering satisfaction does not authorize deployment.
+**Engineering closure:** SATISFIED (engineering only). G1–G22 and G18 redaction have engineering evidence as recorded above. G22 closed in R9-C: content columns are scrubbed (rows kept) after a configurable window, migration `2f3b4c5d6e7a`, 8 tests, full suite `1087 passed, 11 skipped, 0 failed`. **Engineering items: satisfied. Owner-owned items and independent security assessment: open. Verdict: NO-GO.** G18 retention horizon and G19 log policy remain owner-owned decisions, not engineering gaps; both carry a **provisional decision recorded (owner confirmation pending)**. G9 is closed against the original Phase 0 baseline audit definition. Engineering satisfaction does not authorize deployment.
 
 **Release verdict:** **NO-GO** for production deployment.
 
-**Open owner/external gates:** E1 (live provider + owner sign-off; VoiceStudio suitability findings N4/N5 open), E2 (human screen-reader), E3 (production infrastructure/TLS/secrets/monitoring), E4 (production-equivalent restore/RPO/RTO), independent security assessment (**NOT DONE**), approval register/deployment authorization, G18 horizon decision, G19 operator log policy evidence.
+**Open owner/external gates:** E1 (live provider + owner sign-off; VoiceStudio suitability findings N4/N5 open; R10-D candidate plan awaits the owner's choice), E2 (human screen-reader), E3 (production infrastructure/TLS/secrets/monitoring), E4 (production-equivalent restore/RPO/RTO), independent security assessment (**NOT DONE**), approval register/deployment authorization, G18 horizon decision (**provisional: 365 days online then archive, never auto-deleted; owner confirmation pending**), G19 operator log policy evidence (**provisional: 30 days, named operators, redaction on by default; owner confirmation pending**).
 
 **Exact inputs required from owner:**
 1. E1: run live STT/TTS acceptance against the intended production provider (not VoiceStudio-local assumption), capture signed report with latency/transcript/audio/failure/redaction evidence; provide explicit owner sign-off.

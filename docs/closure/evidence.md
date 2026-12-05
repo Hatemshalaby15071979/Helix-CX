@@ -2228,3 +2228,55 @@ Verified facts (quoted/observed):
 acceptance before any download, install or run. **E1 remains NOT PASSED.**
 
 Verdict remains **NO-GO**; no gate closed; approval register empty.
+
+## R10-E — consolidation
+
+README, the audit and the ledger now use the precise wording: **Engineering
+items: satisfied. Owner-owned items and independent security assessment: open.
+Verdict: NO-GO.** G18/G19 are marked **PROVISIONAL (owner confirmation
+pending)**; no gap was closed.
+
+### R10 acceptance table
+
+| # | Criterion | Command | Output | Result |
+|---|---|---|---|---|
+| 1 | rc2 version docs | grep `CHANGELOG.md`, README, PROJECT_OVERVIEW, audit | rc2 cited; rc1 kept as history | PASS |
+| 2 | rc2 clean-room (D4) | fresh clone `4261846`; `uv sync --frozen --extra dev`; lock/ruff/mypy; alembic up+down+up; pytest; image; compose; smoke; pip-audit; SBOM | 1087 passed / 11 skipped / 0 failed; head `2f3b4c5d6e7a`; smoke ready 200; no known vulns; 91 components | PASS |
+| 3 | rc2 tag | `git push origin refs/tags/v0.1.0-rc2` | `[new tag] v0.1.0-rc2` | PASS |
+| 4 | CI on `4261846` | `gh run view 47509717299` | completed **success** | PASS |
+| 5 | CI on `9d348ff` | `gh run view 47512473986` | completed **success** | PASS |
+| 6 | F7 re-check (report) | `git status`, `diff`, `grep` | stale head + literal dev key in untracked copy; reviewed copy clean | PASS |
+| 7 | F9 bootstrap | `scripts/dev_check.sh` before/after | fail on Python 3.14; pass after bootstrap to 3.11.16 | PASS |
+| 8 | F11 topology/HA/Redis | compose grep; E3 doc | §1.1–§1.3 added; HA **not built**; Redis TLS evaluated | PASS |
+| 9 | CI on `a537e52` | `gh run view 47513402899` | completed **success** | PASS |
+| 10 | G18/G19 provisional | docs grep | provisional wording; G18/G19 remain open | PASS |
+| 11 | CI on `ff5d980` | `gh run view 47514354901` | completed **success** | PASS |
+| 12 | R10-D plan | E1 doc; HEAD sizes | 3 STT + 3 TTS; sizes and licences recorded; nothing downloaded | PASS (plan) |
+| 13 | CI on `4eb8e9f` | `gh run view 47515293178` | completed **success** | PASS |
+| 14 | R10-E wording | README/audit grep | "Engineering items: satisfied… Verdict: NO-GO" | PASS |
+| 15 | CI on the R10-E commit | final run | verified green before the final report | PASS |
+
+### New findings
+
+- **N6 — TTS licence path unresolved.** The maintained Piper fork
+  (`OHF-Voice/piper1-gpl`) is **GPL-3.0** (the archived `rhasspy/piper` is MIT);
+  of the three Arabic voices, only `ar_JO-clartts-medium` has a stated licence
+  (dataset CC-BY-4.0) — `ar_JO-kareem-low/medium` say "See URL". XTTS-v2 (CPML)
+  and MMS-TTS (CC-BY-NC 4.0) are non-commercial. **No permissive, verified Arabic
+  TTS path is confirmed.** Owner/legal must decide.
+- **N7 — AMD GPU path unverified.** Speaches documents CPU/CUDA images (ROCm
+  UNKNOWN); whisper.cpp has a HIP/ROCm build but the RX 6700 XT (`gfx1030`) target
+  is not confirmed on the page. STT/TTS GPU behaviour on this host is **NOT
+  MEASURED**.
+
+### NOT VERIFIED
+
+- R10-D: no model downloaded/installed; dialect CER, RTF, latency, concurrency,
+  GPU/ROCm and failure behaviour are **not measured**; Vosk Arabic model size
+  UNKNOWN.
+- G18/G19: owner confirmation and local legal advice; a real 30-day log-expiry
+  test; an archive/prune rehearsal.
+- E1–E4 and the independent security assessment remain open; approval register
+  empty.
+
+Verdict remains **NO-GO**; no gate closed.

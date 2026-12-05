@@ -1126,3 +1126,12 @@ Full stage plan: `docs/closure/PLAN_R9.md`. Evidence for every item below is in
   non-commercial**; MMS **CC-BY-NC 4.0**). **Nothing downloaded or installed.**
   Stopped for the owner's candidate choice. **E1 remains NOT PASSED.** Verdict
   **NO-GO**.
+- **R10-E (consolidation).** README, audit and ledger now state the precise
+  wording: **Engineering items: satisfied. Owner-owned items and independent
+  security assessment: open. Verdict: NO-GO.** README gains provisional G18/G19
+  rows; the audit marks G18/G19 "provisional decision recorded, owner
+  confirmation pending" and names the R10-D plan in the E1 gate. Stage CI runs
+  all green: `47509717299`, `47512473986`, `47513402899`, `47514354901`,
+  `47515293178`. New findings **N6** (no permissive verified Arabic TTS path;
+  maintained Piper is GPL-3.0; two Arabic voices unlicensed) and **N7** (AMD
+  ROCm path unverified for RX 6700 XT). Verdict **NO-GO**.
