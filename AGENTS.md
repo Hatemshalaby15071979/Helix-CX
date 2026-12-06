@@ -215,7 +215,7 @@ Before you stop:
 | R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
-| R13-V Independent verification of R13-A | GitHub Copilot (agent C) | IN PROGRESS | `main` | 2026-12-06T21:10Z | — | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md` |
+| R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
 
 ### Entry template (copy verbatim)
 
@@ -252,12 +252,12 @@ Before you stop:
 - **Files owned:** `docs/closure/verification/**` (new files only) and, in `AGENTS.md`, this claim row plus the sign-in/out entries.
 - **Do NOT touch:** `backend/**`, `scripts/**`, migrations, tests, `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, any other doc, any credential.
 - **Dependencies / blocked by:** none; R13-A (agent B) merged at `d2cf38b`.
-- **Sign-out (UTC):** — (in progress)
-- **Result:** — (in progress)
-- **Commits:** —
-- **CI run:** —
-- **Evidence:** `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md` (pending)
-- **Next:** —
+- **Sign-out (UTC):** 2026-12-06T21:29:37Z
+- **Result:** COMPLETE for the verification. Reproduced N9 as fixed: `messages` 0/3/2/0/0/0 and `user_roles` 0/1/1/0/0/0 under absent/valid-A/valid-B/forged/nonexistent/mismatched context; every bypass (SET ROLE, `row_security=off`, view, COPY, mismatched DML) failed closed. Catalog audit PASS (N13/N14 notes). Unmodified `restore_rehearsal.sh` exits **0** (N10 fixed); a pre-migration dump fails at the migration check as designed. EXPLAIN: same `ix_messages_conversation_time`, +0.34 ms at 100k rows. Argon2 t=6 median **68.2 ms** (N11 met) and rehash-on-login tests pass. **FAIL on application paths: new HIGH finding N12** — under `helix_runtime` the login `users` lookup returns 0 rows (1 with context) because `users` RLS needs tenant context the login path never sets. Also N13 (`tenants` cross-tenant email/domain/settings), N14 (`retention_runs` global), N15 (no WITH CHECK test for `messages`/`user_roles`), N16 (R13-A report names the wrong conversations index). Verdict **NO-GO unchanged**.
+- **Commits:** `5e46ac5` (claim); `d035963` (report)
+- **CI run:** `47702996433` on `d035963` — **success** (both jobs)
+- **Evidence:** `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`
+- **Next:** fix N12 (resolve the tenant and set `app.tenant_id`/`app.tenant_token` before the `users` lookup, or a reviewed tenant-less path); add runtime-role tests for login, resume, DSR and role assignment; then owner gates. **Integrator action:** add N12 to §1 open findings — agent C is scoped to §4/§5 only.
 
 ### 2026-12-06T18:54:08Z — R13-A (amended) green main, then N9/N10/N11/N8 — OpenCode (agent B)
 
