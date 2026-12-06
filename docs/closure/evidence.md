@@ -3583,6 +3583,8 @@ current code, but it encodes the leak as intended design.
 ### R13-B.6 — CI and pre-existing red state
 
 - R13-B claim commit `4de0db4`: run `47686708459` — **failure** at Ruff check.
+- R13-B record commit `35577bd`: run `47687389747` — **failure** at Ruff check
+  (same pre-existing cause). `Stub-provider production boot` was skipped.
 - The Ruff failure is pre-existing and in **agent B territory**: all 71 errors
   are in `backend/tests/test_phase7_security.py`, the file added by `1720f92`
   (`E501` and others). `main` cannot be green until agent B fixes it.

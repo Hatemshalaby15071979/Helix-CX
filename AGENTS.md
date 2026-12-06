@@ -213,7 +213,7 @@ Before you stop:
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | PARTIAL (hand-created roles/grants; not from restore script) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
 | R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
-| R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DOING | `main` | 2026-12-06T18:39Z | — | `docs/closure/evidence.md` §R13-B |
+| R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
 
 ### Entry template (copy verbatim)
 
@@ -250,12 +250,12 @@ Before you stop:
 - **Files owned:** `AGENTS.md`, `docs/closure/evidence.md`, `docs/closure/E1_ACCEPTANCE_PACK.md`
 - **Do NOT touch:** `scripts/restore_rehearsal.sh`, `backend/**`, `ops/**`, any test, `.github/workflows/**`, `CONSTITUTION.md`, any credential.
 - **Dependencies / blocked by:** none.
-- **Sign-out (UTC):** pending
-- **Result:** pending
-- **Commits:** pending
-- **CI run:** pending
+- **Sign-out (UTC):** 2026-12-06T18:48:41Z
+- **Result:** COMPLETE for the records. N9 reopened OPEN/HIGH, N10 BLOCKED BY N9, E1 set to OPEN, E3/E4 stay OPEN, the false R13-A CI citation corrected. CI on this commit is **red** at Ruff check from the pre-existing `backend/tests/test_phase7_security.py` errors (agent B territory; not edited here).
+- **Commits:** `4de0db4` (claim); `35577bd` (record correction)
+- **CI run:** `47687389747` on `35577bd` — **failure** (Ruff check); `Stub-provider production boot` skipped
 - **Evidence:** `docs/closure/evidence.md` §R13-B
-- **Next:** correct the record, then hand RLS work to agent B
+- **Next:** agent B fixes N9 (RLS) and the Ruff errors; agent C repeats the probe; then N10/E4 re-run unmodified
 
 ### 2026-12-05T22:20:56Z — R12-H honesty audit and correction — Claude (GLM via CodeBuddy, agent A)
 
