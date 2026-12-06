@@ -215,6 +215,7 @@ Before you stop:
 | R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
+| R13-V Independent verification of R13-A | GitHub Copilot (agent C) | IN PROGRESS | `main` | 2026-12-06T21:10Z | — | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md` |
 
 ### Entry template (copy verbatim)
 
@@ -240,6 +241,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-06T21:10:20Z — R13-V independent verification of R13-A — GitHub Copilot (agent C)
+
+- **Agent / client:** GitHub Copilot (agent C, independent verifier; read-only on shared files)
+- **Sign-in (UTC):** 2026-12-06T21:10:20Z
+- **Scope:** Independently reproduce R13-A without trusting its report: fresh isolated Postgres, `alembic upgrade head` (expect `b7e4c1a9d2f5`), seed 2 tenants, probe `messages`/`user_roles`/`conversations`/`users` as `helix_runtime` under valid/forged/absent context plus bypass attempts; catalog audit of every runtime-reachable table; unmodified `scripts/restore_rehearsal.sh` on a fresh target and on a pre-migration dump; application-path test coverage; `EXPLAIN (ANALYZE, BUFFERS)` before/after on 100k+ rows; Argon2 median of 20 runs and rehash-on-login. Write `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`.
+- **Baseline HEAD:** `d2cf38b3573c8dd72bb08c01db14c9b15ce6b8d4`
+- **Branch:** `main`
+- **Files owned:** `docs/closure/verification/**` (new files only) and, in `AGENTS.md`, this claim row plus the sign-in/out entries.
+- **Do NOT touch:** `backend/**`, `scripts/**`, migrations, tests, `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, any other doc, any credential.
+- **Dependencies / blocked by:** none; R13-A (agent B) merged at `d2cf38b`.
+- **Sign-out (UTC):** — (in progress)
+- **Result:** — (in progress)
+- **Commits:** —
+- **CI run:** —
+- **Evidence:** `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md` (pending)
+- **Next:** —
 
 ### 2026-12-06T18:54:08Z — R13-A (amended) green main, then N9/N10/N11/N8 — OpenCode (agent B)
 
