@@ -68,6 +68,8 @@ ROUTE_GROUPS: tuple[tuple[str, str, str | None], ...] = (
 #   behaviour = a test asserts a cross-tenant denial through the app or service
 #   policy    = a test asserts the RLS policy exists; behaviour is enforced by
 #               PostgreSQL, not by an application branch
+#   join      = a test proves isolation through application-level join (no native RLS)
+#               for shared tables that rely on tenant-scoped foreign keys
 TENANT_TABLES: dict[str, tuple[str, str]] = {
     "approvals": ("behaviour", "tests/test_approvals.py::test_cross_tenant_approval_is_invisible"),
     "audit_events": (
@@ -127,6 +129,15 @@ TENANT_TABLES: dict[str, tuple[str, str]] = {
     ),
 }
 
+# Shared tables without tenant_id; isolation is enforced through foreign key joins
+# or application-level validation. These are intentionally without RLS.
+SHARED_TABLES: dict[str, tuple[str, str]] = {
+    "messages": (
+        "join",
+        "tests/test_phase7_security.py::test_messages_isolation_through_conversation_join",
+    ),
+}
+
 
 def _openapi_paths() -> list[str]:
     return sorted(app.openapi().get("paths", {}))
@@ -178,6 +189,17 @@ def test_every_tenant_table_is_declared() -> None:
 def test_every_declared_tenant_table_has_a_proof() -> None:
     for table, (how, ref) in TENANT_TABLES.items():
         assert how in {"behaviour", "policy"}, table
+        _assert_ref_exists(ref)
+
+
+def test_every_shared_table_has_isolation_proof() -> None:
+    """Shared tables (without tenant_id) must declare their isolation method.
+
+    Isolation methods for shared tables:
+    - join: isolation proven through application-level join with tenant-scoped FK
+    """
+    for table, (how, ref) in SHARED_TABLES.items():
+        assert how in {"join"}, f"{table} has unknown isolation method: {how}"
         _assert_ref_exists(ref)
 
 

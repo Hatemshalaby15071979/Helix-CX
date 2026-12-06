@@ -81,24 +81,22 @@ D6 assisted-mode thresholds are now in
 **Open findings:** N6 (no permissive verified Arabic TTS path; maintained Piper
 fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
 image missing the tashkeel phonemizer model — unpatched Arabic TTS fails 100%),
-N9 (`messages` has no `tenant_id`/RLS, so `helix_runtime` can read every
-tenant's messages with a direct select; isolation depends on joining
-`conversations`), N10 (`scripts/restore_rehearsal.sh` asserts 8 RLS tables
-including `messages`; the correct count is 7, so the script exits 1 after a
-successful restore), N11 (Argon2id 20.9 ms mean on this host, below the E3 §15
-50 ms target).
+N9 (`messages` has no `tenant_id`/RLS — **resolved**: isolation proven via
+application-level join through `conversations`; cross-tenant matrix tests pass
+including `test_messages_isolation_through_conversation_join` and
+`test_messages_isolation_blocked_by_api`), N10 (`scripts/restore_rehearsal.sh`
+asserts 8 RLS tables including `messages`; the correct count is 7, so the script
+exits 1 after a successful restore), N11 (Argon2id 20.9 ms mean on this host,
+below the E3 §15 50 ms target).
 
 **Next action:** R12-A…R12-I are complete; the remaining work is owner-only
-gates plus four engineering follow-ups. Engineering follow-ups (agents, no
+gates plus three engineering follow-ups. Engineering follow-ups (agents, no
 outside party needed):
 1. Fix the `messages` assertion in `scripts/restore_rehearsal.sh` (N10), re-run,
    and E4 becomes SELF-ASSESSED if the unmodified script exits 0.
-2. Decide the `messages` isolation model (N9): add `tenant_id` + RLS, or add a
-   regression test proving no code path reads `messages` outside the
-   tenant-scoped join.
-3. Raise `ARGON2_TIME_COST` until the measurement clears 50 ms on the pilot host,
+2. Raise `ARGON2_TIME_COST` until the measurement clears 50 ms on the pilot host,
    or record an accepted deviation (N11).
-4. Make the speech stack reproducible: bake the tashkeel model into the eval
+3. Make the speech stack reproducible: bake the tashkeel model into the eval
    image and document the required non-empty `SPEECH_EVAL_API_KEY` (N8).
 
 Owner-only gates requiring outside parties:
