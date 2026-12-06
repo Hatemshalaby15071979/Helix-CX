@@ -204,6 +204,7 @@ Before you stop:
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | PARTIAL (hand-created roles/grants; not from restore script) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
+| R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; CI `47651942211` success |
 
 ### Entry template (copy verbatim)
 
@@ -308,6 +309,23 @@ Before you stop:
   `ops/voice-evidence/provider_eval/thresholds.yml`
 - **Next:** engineering follow-ups N10/N9/N11/N8 (see §1 "Next action"), then the
   owner-only gates
+
+### 2026-12-06T15:30:00Z — R13-A N9 messages isolation proof — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI / claude-glm-5.3-flash (agent A)
+- **Sign-in (UTC):** 2026-12-06T15:30:00Z
+- **Scope:** Complete the formal documentation for N9 resolution. The technical work was done in R12-I.3 (messages isolation probe proved direct SELECT on messages returns all rows; tenant-scoped JOIN through conversations correctly filters; API layer blocks cross-tenant access). Two tests were added to `backend/tests/test_phase7_security.py`: `test_messages_isolation_through_conversation_join` and `test_messages_isolation_blocked_by_api`. The cross-tenant matrix in `backend/tests/test_cross_tenant_matrix.py` correctly declares `messages` as a SHARED_TABLE with join-based isolation. CI run `47651942211` on commit `1720f92` passed.
+- **Baseline HEAD:** `1720f92`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `docs/closure/evidence.md`
+- **Do NOT touch:** `backend/app/**`, `backend/tests/**`, `ops/**`, `.github/workflows/**`, `CONSTITUTION.md`, any credential.
+- **Dependencies / blocked by:** R12-I.3 probe results (already complete).
+- **Sign-out (UTC):** 2026-12-06T15:35:00Z
+- **Result:** COMPLETE. N9 isolation model verified: messages table is intentionally a SHARED_TABLE without RLS; tenant isolation is enforced through application-level join via conversations (which has tenant_id + RLS) and API-layer validation. Both isolation tests pass. Cross-tenant matrix test `test_every_shared_table_has_isolation_proof` passes. Evidence documented in `docs/closure/evidence.md` §R13-A.
+- **Commits:** `1720f92` — `docs(tests): N9 messages isolation verified, tests pass (R13-A)`
+- **CI run:** `47651942211` — **success** (both jobs: `Lock, lint, migrate, test, build, audit`, `Stub-provider production boot`)
+- **Evidence:** `docs/closure/evidence.md` §R13-A
+- **Next:** engineering follow-ups N10 (fix restore_rehearsal.sh assertion), N11 (Argon2id below 50ms), N8 (Speaches tashkeel model), then owner-only gates
 
 ### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
 

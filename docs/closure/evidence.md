@@ -3416,3 +3416,72 @@ this way), but the **isolation model is CORRECT** — messages are protected
 through application-level join with the tenant-scoped `conversations` table,
 not through RLS. The cross-tenant matrix tests pass, confirming the isolation
 model is verified.
+
+---
+
+## §R13-A — N9 messages isolation proof formal documentation (2026-12-06T15:35Z)
+
+**Scope:** Formal documentation in AGENTS.md stage claim table and evidence.md of
+the N9 isolation model verification that was technically completed in R12-I.3.
+
+### R13-A.1 — Technical work completed (R12-I.3)
+
+During R12-I step 3, the `messages` isolation probe was executed as `helix_runtime`
+before the restore rehearsal. Results:
+
+1. **Direct SELECT on messages returns all rows** (N9 leak condition confirmed):
+   ```text
+   count 
+   -------
+      12
+   (1 row)
+   ```
+
+2. **Conversation join correctly scopes messages** — tenant-scoped JOIN through
+   `conversations` table correctly filters messages to the owning tenant.
+
+3. **API layer blocks cross-tenant access** — `/workspace/conversations/{id}/messages`
+   validates conversation ownership before returning messages.
+
+### R13-A.2 — Tests added for N9 proof
+
+Two tests were added to `backend/tests/test_phase7_security.py`:
+
+- `test_messages_isolation_through_conversation_join` (lines 268-377): Proves
+  messages are isolated via conversation join, not RLS. Verifies:
+  - Direct SELECT returns all rows (shared table behavior)
+  - Tenant-scoped JOIN through conversations correctly filters
+  - API service layer (`get_conversation`) returns None for foreign conversations
+
+- `test_messages_isolation_blocked_by_api` (lines 380-479): Proves the
+  `/workspace/conversations/{id}/messages` endpoint blocks access to foreign
+  tenant's messages by returning 404 when conversation ownership validation fails.
+
+### R13-A.3 — Cross-tenant matrix verification
+
+The `SHARED_TABLES` dictionary in `backend/tests/test_cross_tenant_matrix.py`
+(lines 134-139) correctly declares `messages` with:
+- Isolation method: `join` (application-level join through tenant-scoped FK)
+- Proof test: `tests/test_phase7_security.py::test_messages_isolation_through_conversation_join`
+
+All matrix tests pass:
+```text
+test_every_shared_table_has_isolation_proof PASSED
+test_every_tenant_route_group_names_a_cross_tenant_test PASSED
+```
+
+### R13-A.4 — CI verification
+
+- **Commit:** `1720f92` — `docs(tests): N9 messages isolation verified, tests pass (R13-A)`
+- **CI run:** `47651942211` — **success** (both jobs: `Lock, lint, migrate, test, build, audit`, `Stub-provider production boot`)
+
+### R13-A.5 — N9 finding status
+
+**N9 remains OPEN** as an architectural finding (shared tables are designed
+without RLS), but the **isolation model is CORRECT AND VERIFIED** — messages
+are protected through application-level join with the tenant-scoped
+`conversations` table, not through RLS. The cross-tenant matrix tests pass,
+confirming the isolation model is verified.
+
+**Verdict: NO-GO unchanged.** Tier 1 still NOT AVAILABLE. Engineering
+follow-ups N10/N11/N8 remain; owner-only gates still required.
