@@ -237,7 +237,7 @@ Before you stop:
   - Gate corrections recorded: E3/E4 stay `SELF-ASSESSED` (technical evidence re-verified); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN; no gate moved to/from `INDEPENDENTLY_SIGNED`
   - Tier 1 remains NOT AVAILABLE (E2 and security still OPEN per AGENTS.md §1 plural "self-assessments")
 - **Commits:** `3ba0eda` (ledger reconciliation), this commit
-- **CI run:** pending (will verify on push)
+- **CI run:** `47597714886` — **success** (both jobs: `Lock, lint, migrate, test, build, audit` 6m18s, `Stub-provider production boot` 4m13s)
 - **Evidence:** `docs/closure/evidence.md` §R12-H
 - **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization); push and wait for CI
 
