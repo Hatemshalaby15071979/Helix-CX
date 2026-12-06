@@ -214,6 +214,7 @@ Before you stop:
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
 | R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
+| R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | DOING | `agent/B/r13a` | 2026-12-06T18:54Z | — | `docs/closure/R13A_REPORT.md` |
 
 ### Entry template (copy verbatim)
 
@@ -239,6 +240,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-06T18:54:08Z — R13-A (amended) green main, then N9/N10/N11/N8 — OpenCode (agent B)
+
+- **Agent / client:** OpenCode / SubQ Savant 1.4 Free (agent B, code/tests)
+- **Sign-in (UTC):** 2026-12-06T18:54:08Z
+- **Scope:** Restore green `main` by reverting only the `backend/tests` changes of `1720f92`, then fix N9 (RLS audit + policy on `messages`), N10 (re-run unmodified restore script), N11 (Argon2), N8 (reproducible speech image).
+- **Baseline HEAD:** `210d27d`
+- **Branch:** `agent/B/r13a`
+- **Files owned:** `backend/**`, `ops/**`, `docker-compose.speech-eval.yml`, `scripts/**` (non-agent), `docs/closure/R13A_REPORT.md`, `docs/closure/TEST_COUNTS.md`; in `AGENTS.md` only this claim row and the sign-in/out entries.
+- **Do NOT touch:** `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, `BUDAI.md`, any credential.
+- **Dependencies / blocked by:** none.
+- **Sign-out (UTC):** pending
+- **Result:** pending
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** `docs/closure/R13A_REPORT.md`
+- **Next:** Step 1 restore green main
 
 ### 2026-12-06T18:39:43Z — R13-B reopen N9, block N10, correct R13-A claims — CodeBuddy (agent A)
 
