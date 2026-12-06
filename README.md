@@ -180,10 +180,11 @@ E1 is **OPEN** pending a reproducible image and the owner's licence decision.
 The assisted-voice pilot tier and the real-time target are defined in
 [`PLAN.md`](PLAN.md) §3 (D5–D7).
 
-**CI is green on the latest completed verification head**
+**CI is green on the latest verification head**
 (`02788f50d7931fe077ec3f8c4200a9c94699bbfa`, run `47709199616`; 1169 passed,
-11 skipped, 0 failed). N12 still blocks runtime acceptance. **Owner-owned items
-and independent security assessment: open. Verdict: NO-GO.**
+11 skipped, 0 failed). Later documentation-only commits have their own green CI
+runs. N12 still blocks runtime acceptance. **Owner-owned items and independent
+security assessment: open. Verdict: NO-GO.**
 
 | Gate | State | What closes it |
 |---|---|---|

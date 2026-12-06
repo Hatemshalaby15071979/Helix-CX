@@ -30,9 +30,10 @@ Do not create a new root-level Markdown file. The root document set is exactly
 **Last updated:** 2026-12-07 (portfolio sync: CI head/run reconciled to `02788f5` / `47709199616`; R13-C records unchanged: N9 fixed and independently reproduced, N12-N16 open, E1/E3 OPEN, E4 SELF-ASSESSED; verdict NO-GO).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** latest completed CI run `47709199616` succeeded on
-`02788f50d7931fe077ec3f8c4200a9c94699bbfa` (the R13-C sign-out commit) with
-both jobs green. Pytest: **1169 passed, 11 skipped, 0 failed**.
+**Engineering:** the R13-C sign-out commit
+`02788f50d7931fe077ec3f8c4200a9c94699bbfa` passed CI run `47709199616` (both
+jobs green) with **1169 passed, 11 skipped, 0 failed**. Later documentation-only
+commits have their own green CI runs.
 **Verdict: NO-GO.** CI is green on the latest completed verification head, but
 N12 blocks runtime acceptance; owner-owned gates and the independent security
 assessment are open, and the approval register is empty.
