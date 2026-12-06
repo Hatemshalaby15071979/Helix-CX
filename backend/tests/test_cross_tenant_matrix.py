@@ -128,6 +128,17 @@ TENANT_TABLES: dict[str, tuple[str, str]] = {
 }
 
 
+# Tables without tenant_id that are tenant-owned through a protected parent.
+# RLS scopes them via an EXISTS on the parent (R13-A). They are not "shared".
+PARENT_SCOPED_TABLES: dict[str, str] = {
+    "messages": "tests/test_rls_catalog_coverage.py::test_messages_tenant_isolation",
+    "user_roles": (
+        "tests/test_rls_catalog_coverage.py::"
+        "test_every_privileged_table_is_protected_or_allow_listed"
+    ),
+}
+
+
 def _openapi_paths() -> list[str]:
     return sorted(app.openapi().get("paths", {}))
 
@@ -170,9 +181,21 @@ def test_every_tenant_route_group_names_a_cross_tenant_test() -> None:
 def test_every_tenant_table_is_declared() -> None:
     actual = {table.name for table in Base.metadata.tables.values() if "tenant_id" in table.columns}
     missing = sorted(actual - set(TENANT_TABLES))
-    stale = sorted(set(TENANT_TABLES) - actual)
+    stale = sorted(set(TENANT_TABLES) - actual - set(PARENT_SCOPED_TABLES))
     assert not missing, f"New tenant table(s) with no declared isolation proof: {missing}"
     assert not stale, f"TENANT_TABLES names tables that no longer exist: {stale}"
+    # Parent-scoped tables must exist in the schema and must NOT carry tenant_id
+    # (if they gain one they belong in TENANT_TABLES).
+    all_tables = {t.name for t in Base.metadata.tables.values()}
+    for table in PARENT_SCOPED_TABLES:
+        assert table in all_tables, f"PARENT_SCOPED_TABLES names a missing table: {table}"
+        assert table not in actual, f"{table} now has tenant_id; move it to TENANT_TABLES"
+
+
+def test_every_parent_scoped_table_has_a_proof() -> None:
+    for table, ref in PARENT_SCOPED_TABLES.items():
+        assert ref, f"parent-scoped table {table} has no isolation proof"
+        _assert_ref_exists(ref)
 
 
 def test_every_declared_tenant_table_has_a_proof() -> None:

@@ -200,14 +200,12 @@ class TestRLSInfrastructure:
 
     @pytest.mark.asyncio
     async def test_rls_not_on_shared_tables(self, pg_session: AsyncSession):
-        """Verify shared tables do NOT have RLS enabled."""
+        """Truly global tables have no RLS; parent-scoped tables must have it."""
         shared_tables = [
-            "tenants",
+            "tenants",  # tenancy root, read pre-auth (see ALLOW_LIST reason)
             "embedding_models",
             "roles",
             "permissions",
-            "user_roles",
-            "messages",
         ]
         for table in shared_tables:
             result = await pg_session.execute(
@@ -220,6 +218,22 @@ class TestRLSInfrastructure:
             row = result.fetchone()
             assert row is not None, f"Table {table} should exist"
             assert row.relrowsecurity is False, f"RLS should NOT be enabled on shared table {table}"
+
+        # R13-A: tenant-owned through a protected parent (N9). These must be
+        # protected, not shared; asserting the old "no RLS" here was the leak.
+        for table in ["messages", "user_roles"]:
+            row = (
+                await pg_session.execute(
+                    text(
+                        "SELECT relrowsecurity, relforcerowsecurity FROM pg_class "
+                        "WHERE relname = :t"
+                    ),
+                    {"t": table},
+                )
+            ).fetchone()
+            assert row is not None, f"Table {table} should exist"
+            assert row.relrowsecurity is True, f"RLS must be enabled on {table} (R13-A)"
+            assert row.relforcerowsecurity is True, f"FORCE RLS must be enabled on {table}"
 
 
 class TestTenantIsolation:
