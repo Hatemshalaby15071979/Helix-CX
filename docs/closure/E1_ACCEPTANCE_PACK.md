@@ -1,8 +1,15 @@
 # E1 — Speech provider acceptance pack (owner sign-off)
 
-**Status: DRAFT — UNSIGNED. The signature block at the end is intentionally empty.**
+**Status: DRAFT — UNSIGNED, and E1 is currently OPEN (R13-B). The signature
+block at the end is intentionally empty and must stay empty until the speech
+image is reproducible.**
 **Gate:** E1 (speech provider). An agent may prepare this pack; only the owner may
 sign it, and only an outside party may make E1 `INDEPENDENTLY_SIGNED`.
+
+> **R13-B caveat.** The CER and latency figures quoted in this pack come from a
+> **hand-patched** Speaches container that no longer exists. On the unmodified
+> pinned stack every Arabic TTS request fails (0 of 180 round-trips, N8). Do not
+> sign E1 on those numbers; they cannot be reproduced today.
 
 This pack collects, in one place, everything the owner needs to accept or reject
 the speech provider for a Tier 1 (closed friendly pilot). It does not itself
