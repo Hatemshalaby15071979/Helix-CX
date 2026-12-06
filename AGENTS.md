@@ -303,9 +303,8 @@ Before you stop:
     `docs/closure/E1_ACCEPTANCE_PACK.md` created with an empty signature block.
   - All throwaway containers, the private network, the 0600 service file and
     temporary artefacts were removed. `r3-*` containers were not touched.
-- **Commits:** `cb3f7e6` (record correction) + this commit (evidence §R12-I,
-  E1 pack, D6 thresholds, status update)
-- **CI run:** pending — filled in the follow-up sign-out commit
+- **Commits:** `cb3f7e6` (record correction); `46a4fe6` (evidence §R12-I, E1 acceptance pack, D6 thresholds, status update)
+- **CI run:** `47651942211` — **success** (both jobs: `Lock, lint, migrate, test, build, audit`, `Stub-provider production boot`)
 - **Evidence:** `docs/closure/evidence.md` §R12-I;
   `docs/closure/E1_ACCEPTANCE_PACK.md`;
   `ops/voice-evidence/provider_eval/thresholds.yml`
