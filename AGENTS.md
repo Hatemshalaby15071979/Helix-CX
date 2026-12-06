@@ -204,7 +204,8 @@ Before you stop:
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | PARTIAL (hand-created roles/grants; not from restore script) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
-| R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; CI `47651942211` success |
+| R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
+| R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DOING | `main` | 2026-12-06T18:39Z | — | `docs/closure/evidence.md` §R13-B |
 
 ### Entry template (copy verbatim)
 
@@ -230,6 +231,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-06T18:39:43Z — R13-B reopen N9, block N10, correct R13-A claims — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI / claude-glm-5.3-flash (agent A, integrator)
+- **Sign-in (UTC):** 2026-12-06T18:39:43Z
+- **Scope:** Docs and records only. Verify what `1720f92` actually landed; correct the CI citation (run `47651942211` belongs to `46a4fe6`, not `1720f92`); reopen N9 as OPEN/HIGH; block N10 by N9; set E1 to OPEN pending a reproducible speech image (N8); keep E3/E4 OPEN; hand the RLS code work to agent B and independent verification to agent C.
+- **Baseline HEAD:** `32963ac`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `docs/closure/evidence.md`, `docs/closure/E1_ACCEPTANCE_PACK.md`
+- **Do NOT touch:** `scripts/restore_rehearsal.sh`, `backend/**`, `ops/**`, any test, `.github/workflows/**`, `CONSTITUTION.md`, any credential.
+- **Dependencies / blocked by:** none.
+- **Sign-out (UTC):** pending
+- **Result:** pending
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** `docs/closure/evidence.md` §R13-B
+- **Next:** correct the record, then hand RLS work to agent B
 
 ### 2026-12-05T22:20:56Z — R12-H honesty audit and correction — Claude (GLM via CodeBuddy, agent A)
 
