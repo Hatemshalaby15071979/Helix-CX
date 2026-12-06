@@ -216,6 +216,7 @@ Before you stop:
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
+| R13-C Fold R13-A into the records | CodeBuddy (agent A) | IN PROGRESS | `main` | 2026-12-06T21:16Z | — | `docs/closure/evidence.md` §R13-A; R13A_REPORT reconciliation |
 
 ### Entry template (copy verbatim)
 
@@ -241,6 +242,33 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-06T21:16:31Z — R13-C fold R13-A into the records — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI / GitHub Copilot (agent A, docs/integrator)
+- **Sign-in (UTC):** 2026-12-06T21:16:31Z
+- **Scope:** Reconcile R13-A report numbers against git history, full-SHA CI
+  records and pasted outputs; append R13-A evidence; update current gate,
+  migration-head, test-count and E1 owner-question records. Keep verdict NO-GO
+  and Tier 1 NOT AVAILABLE.
+- **Baseline HEAD:** `5e46ac56da9cecffa5605227418987ceff44b3dc`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `README.md`, `PLAN.md` §2,
+  `docs/closure/evidence.md`, `docs/closure/TEST_COUNTS.md`,
+  `docs/closure/E1_ACCEPTANCE_PACK.md`,
+  `docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md`.
+- **Do NOT touch:** application code, tests, scripts, migrations, CI workflows,
+  `CONSTITUTION.md`, the owner approval register, agent C's verification files,
+  or dated historical command outputs.
+- **Dependencies / blocked by:** R13-A report from agent B; R13-V independent
+  verification is pending. Do not push documentation while baseline CI is red.
+- **Sign-out (UTC):** —
+- **Result:** — (in progress)
+- **Commits:** —
+- **CI run:** Baseline run `47702253122` is in progress.
+- **Evidence:** `docs/closure/R13A_REPORT.md`; `docs/closure/evidence.md` §R13-A.
+- **Next:** Complete the record updates after validating the report; push only
+  after CI on the current main head is green.
 
 ### 2026-12-06T21:10:20Z — R13-V independent verification of R13-A — GitHub Copilot (agent C)
 
