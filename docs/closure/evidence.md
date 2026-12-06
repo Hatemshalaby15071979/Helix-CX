@@ -3682,3 +3682,31 @@ skipped**. The report's N12 login failure, N13/N14 allow-list concerns and N15
 test gap remain open despite CI success.
 
 **Verdict: NO-GO. Tier 1: NOT AVAILABLE.**
+
+### R13-C — documentation commit CI verification (2026-12-06)
+
+Each R13-C commit was pushed only after its parent main head had green CI.
+`gh run view` confirmed both required jobs succeeded on each exact full commit
+SHA:
+
+```text
+$ gh run view 47705426226 --json databaseId,headSha,status,conclusion
+{"conclusion":"success","databaseId":47705426226,"headSha":"d922ef7ada4f5b69b27d42222df8897ccd31ad0a","status":"completed"}
+
+$ gh run view 47706608172 --json databaseId,headSha,status,conclusion
+{"conclusion":"success","databaseId":47706608172,"headSha":"fbb14bc606cfa2ed0f816f3768102f2e2b83c0de","status":"completed"}
+
+$ gh run view 47707727618 --json databaseId,headSha,status,conclusion
+{"conclusion":"success","databaseId":47707727618,"headSha":"b4566fbc68f4caa4579200a1fa02a289cb5d9a97","status":"completed"}
+```
+
+The measured Pytest result from the third run is:
+
+```text
+$ gh run view 47707727618 --job 146266019998 --log | rg 'passed, .*skipped' | tail -n 1
+Lock, lint, migrate, test, build, audit  Pytest  2026-12-06T22:09:40.0324747Z ========== 1169 passed, 11 skipped, 498 warnings in 285.74s (0:04:45) ==========
+```
+
+The claim, evidence/count, and status commits are documentation-only. No test
+result is inferred for the final sign-out commit; it is checked by its own CI
+run after push. Verdict remains **NO-GO**; Tier 1 remains **NOT AVAILABLE**.

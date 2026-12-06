@@ -30,11 +30,10 @@ Do not create a new root-level Markdown file. The root document set is exactly
 **Last updated:** 2026-12-06 (R13-C: agent B's R13-A work recorded; R13-V independently reproduced the N9 fix and restore, and found N12-N16; E1/E3 remain OPEN, E4 is SELF-ASSESSED; verdict NO-GO).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** CI run `47702996433` succeeded on
-`d0359633b1485b522200de0e128cf65fd4a45a7f` with both jobs green. The latest
-main head `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` has run `47704247256` in
-progress. Last measured full suite: **1169 passed, 11 skipped, 0 failed** on
-both `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695` and the R13-V head.
+**Engineering:** latest completed CI run `47707727618` succeeded on
+`b4566fbc68f4caa4579200a1fa02a289cb5d9a97` with both jobs green. Pytest:
+**1169 passed, 11 skipped, 0 failed**. The final R13-C sign-out commit is
+documentation-only and is gated by its own CI run.
 **Verdict: NO-GO.** CI is green on the latest completed verification head, but
 N12 blocks runtime acceptance; owner-owned gates and the independent security
 assessment are open, and the approval register is empty.
@@ -47,7 +46,7 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED on `d0359633b1485b522200de0e128cf65fd4a45a7f`; newer CI pending** | Run `47702996433` succeeded; run `47704247256` on `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` is in progress. Not an outside-person gate |
+| Engineering acceptance | **SATISFIED on `b4566fbc68f4caa4579200a1fa02a289cb5d9a97`** | Run `47707727618` succeeded (both jobs); final sign-out commit is documentation-only and is gated by its own CI run. Not an outside-person gate |
 | E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
 | E3 — infrastructure | **OPEN** | **N11 PASS on this development host only:** Argon2 `t=6` measured 57.5 ms (agent B) and 68.2 ms (R13-V); re-measure on the pilot host. Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
@@ -111,8 +110,9 @@ decision for N14; close the N15 write-policy test gap; remeasure N11 on the
 pilot host; make the speech image reproducible for N8 and obtain the N6 licence
 decision. Agent B must state the `libtashkeel_model.ort` size before download
 and stop to ask the owner before pulling anything larger than about 200 MB.
-E1/E2/E3/E4, legal gates and owner authorization stay open as stated above;
-Tier 1 remains NOT AVAILABLE.
+E1-E3, legal gates and owner authorization remain open; the E4 production
+rehearsal and operator sign-off remain open despite the technical
+SELF-ASSESSED result above. Tier 1 remains NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
 1. E1 — Owner speech acceptance: make the N6 licence decision and sign
@@ -223,7 +223,7 @@ Before you stop:
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
-| R13-C Fold R13-A into the records | CodeBuddy (agent A) | IN PROGRESS | `main` | 2026-12-06T21:16Z | — | `docs/closure/evidence.md` §R13-A; R13A_REPORT reconciliation |
+| R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
 
 ### Entry template (copy verbatim)
 
@@ -267,15 +267,28 @@ Before you stop:
 - **Do NOT touch:** application code, tests, scripts, migrations, CI workflows,
   `CONSTITUTION.md`, the owner approval register, agent C's verification files,
   or dated historical command outputs.
-- **Dependencies / blocked by:** R13-A report from agent B; R13-V independent
-  verification is pending. Do not push documentation while baseline CI is red.
-- **Sign-out (UTC):** —
-- **Result:** — (in progress)
-- **Commits:** —
-- **CI run:** Baseline run `47702253122` is in progress.
+- **Dependencies / blocked by:** R13-A report from agent B; R13-V was pending
+  at sign-in and completed before the record was finalized. Do not push
+  documentation while baseline CI is red.
+- **Sign-out (UTC):** 2026-12-06T22:15:51Z
+- **Result:** COMPLETE. R13-A's history, CI SHAs, suite count, and pasted
+  results are reconciled. N9 is FIXED and independently reproduced; N10 is
+  CLOSED; N11 clears 50 ms on this development host only; N8/E1 remain OPEN.
+  E4 is SELF-ASSESSED only at toy scale on the same host; verdict NO-GO and
+  Tier 1 NOT AVAILABLE.
+- **Commits:** `d922ef7ada4f5b69b27d42222df8897ccd31ad0a` (claim);
+  `fbb14bc606cfa2ed0f816f3768102f2e2b83c0de` (evidence and counts);
+  `b4566fbc68f4caa4579200a1fa02a289cb5d9a97` (status); final sign-out
+  documentation commit.
+- **CI run:** `47705426226` on `d922ef7ada4f5b69b27d42222df8897ccd31ad0a`,
+  `47706608172` on `fbb14bc606cfa2ed0f816f3768102f2e2b83c0de`, and
+  `47707727618` on `b4566fbc68f4caa4579200a1fa02a289cb5d9a97` — all success
+  (both jobs). Baseline run `47702253122` was cancelled; replacement baseline
+  `47704247256` succeeded on `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2`.
 - **Evidence:** `docs/closure/R13A_REPORT.md`; `docs/closure/evidence.md` §R13-A.
-- **Next:** Complete the record updates after validating the report; push only
-  after CI on the current main head is green.
+- **Next:** Agent B: N8 reproducible image (confirm model size and ask before
+  pulling anything over about 200 MB); agent A: resolve N12; owner gates and
+  independent security assessment remain open.
 
 ### 2026-12-06T21:10:20Z — R13-V independent verification of R13-A — GitHub Copilot (agent C)
 

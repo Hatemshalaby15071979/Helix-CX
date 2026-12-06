@@ -107,12 +107,12 @@ production gate process; self-assessed; NOT deployed; independent sign-offs open
 
 ---
 
-## 2. Current truth (2026-12-06, after R13-V)
+## 2. Current truth (2026-12-06, after R13-C)
 
 | Item | State |
 |---|---|
-| Engineering candidate | `v0.1.0-rc2`, tag exists; R13-V CI `47702996433` succeeded on `d0359633b1485b522200de0e128cf65fd4a45a7f`; latest main head `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` CI is in progress |
-| Full suite | 1169 passed, 11 skipped, 0 failed on `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695`; see `docs/closure/TEST_COUNTS.md` |
+| Engineering candidate | `v0.1.0-rc2`, tag exists; R13-C CI `47707727618` succeeded on `b4566fbc68f4caa4579200a1fa02a289cb5d9a97` (both jobs); the final sign-out commit is documentation-only and has its own CI run |
+| Full suite | 1169 passed, 11 skipped, 0 failed on `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695` and R13-C records head `b4566fbc68f4caa4579200a1fa02a289cb5d9a97`; see `docs/closure/TEST_COUNTS.md` |
 | Schema head | `b7e4c1a9d2f5` (R13-A messages and user_roles RLS), single chain |
 | Speech stack measured | Speaches (MIT) + `Systran/faster-whisper-small`; Piper `ar_JO-clartts-medium` via Speaches |
 | CER (synthetic, CPU) | MSA 0.0907 · Egyptian 0.2094 · Gulf 0.1423 (mean) |
