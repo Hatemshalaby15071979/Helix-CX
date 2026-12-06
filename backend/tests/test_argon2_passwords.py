@@ -41,7 +41,8 @@ async def _add_user(session: AsyncSession, tenant: Tenant, password_hash: str) -
 def test_new_hash_is_argon2id_with_owasp_params():
     digest = get_password_hash("correct horse battery staple")
     assert digest.startswith(ARGON2_PREFIX)
-    assert digest.split("$")[3] == "m=19456,t=2,p=1"
+    # m and p stay at the OWASP minimum; t=6 clears the E3 50 ms target (N11).
+    assert digest.split("$")[3] == "m=19456,t=6,p=1"
     assert len(digest) <= 255  # users.password_hash is String(255); no migration
     assert verify_password("correct horse battery staple", digest)
     assert not verify_password("wrong", digest)

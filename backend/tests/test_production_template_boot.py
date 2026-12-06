@@ -389,7 +389,7 @@ def test_argon2_params_bounded_at_owasp_minimum() -> None:
         defaults.ARGON2_TIME_COST,
         defaults.ARGON2_PARALLELISM,
         defaults.PASSWORD_REHASH_ON_LOGIN,
-    ) == (19456, 2, 1, True)
+    ) == (19456, 6, 1, True)
     for field, bad in (
         ("ARGON2_MEMORY_COST_KIB", 19455),
         ("ARGON2_TIME_COST", 1),

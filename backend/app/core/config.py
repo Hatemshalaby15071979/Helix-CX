@@ -144,10 +144,14 @@ class Settings(BaseSettings):
         description="Argon2id memory cost in KiB (OWASP minimum: 19456)",
     )
     ARGON2_TIME_COST: int = Field(
-        default=2,
+        default=6,
         ge=2,
         le=10,
-        description="Argon2id iteration count (OWASP minimum: 2)",
+        description=(
+            "Argon2id iteration count (OWASP minimum: 2). Default 6 measured "
+            "at ~57 ms median on the pilot host, clearing the E3 50 ms target "
+            "without raising memory (N11)."
+        ),
     )
     ARGON2_PARALLELISM: int = Field(
         default=1,
