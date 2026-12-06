@@ -3594,3 +3594,91 @@ current code, but it encodes the leak as intended design.
 - Real run IDs are taken from `gh run list`, never invented.
 
 **Verdict: NO-GO unchanged. Tier 1: NOT AVAILABLE.**
+
+---
+
+## §R13-A amended — agent B report reconciliation and R13-V findings (2026-12-06)
+
+**Scope:** Reconcile `docs/closure/R13A_REPORT.md` against the repository history,
+GitHub Actions runs with full commit SHAs, and the raw outputs reproduced by
+agent C in `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`. This
+does not change the R13-B record or rewrite earlier dated command output.
+
+### Git and CI reconciliation
+
+The relevant `git log --format='%H %s' --all -20` entries are:
+
+```text
+3cb6d4b594cdba6a958ffbfa377c9f0f6a208695 fix(auth): raise Argon2 time_cost to 6 for the 50ms target (R13-A)
+9c6ebf644ec56146f3ff9a8e03ea9c4cbbe9ae05 fix(security): RLS on messages and user_roles, catalog test (R13-A)
+fbd5393755e216eb4d85959a1592902117627a96 Delete BUDAI.md
+1dd4d93da1de6053c0d19e053b4a02a85aa74b9c test(security): revert R13-A messages tests (R13-A)
+82c18a9777bbd935897a0315600344742c90402d Merge pull request #9 from Hatemshalaby15071979/agent/B/r13a
+dea8e398c5e390e6020c97ebf8c3790360864359 Merge pull request #8 from Hatemshalaby15071979/agent/B/r13a
+```
+
+`gh run view` returned these full-SHA results:
+
+```json
+{"databaseId":47690518956,"headSha":"ac93e086ffab7bf5ab3e9471abd508e7de013e38","status":"completed","conclusion":"success","workflowName":"CI"}
+{"databaseId":47691641359,"headSha":"dea8e398c5e390e6020c97ebf8c3790360864359","status":"completed","conclusion":"success","workflowName":"CI"}
+{"databaseId":47698555564,"headSha":"3cb6d4b594cdba6a958ffbfa377c9f0f6a208695","status":"completed","conclusion":"success","workflowName":"CI"}
+```
+
+The report's commit and CI mappings match this history: PR #8 branch run
+`47690518956` and merge run `47691641359` succeeded; PR #9 run
+`47698555564` succeeded on `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695`.
+The full-suite count is **1169 passed, 11 skipped, 0 failed** on that CI run.
+The local post-revert count of **1170 passed, 0 failed, 0 errors, 7 deselected**
+is a separate local result, not a GitHub Actions count. `MAX_TEST_SKIPS` stayed
+at 11.
+
+### R13-A results and independently reproduced limits
+
+Agent B's pasted, unmodified restore output reports
+`migration_revision=b7e4c1a9d2f5`, `unvalidated_constraints=0`,
+`messages:rls=true`, `protected_tables_with_RLS=8`,
+`helix_runtime=NOSUPERUSER,NOBYPASSRLS`, and exit code 0. Agent C independently
+reproduced the read isolation on a fresh database: absent and forged context
+returned zero rows; valid tenant A returned 3 messages and 1 user-role row;
+valid tenant B returned 2 messages and 1 user-role row. R13-V also confirmed
+that the unmodified restore script exits 0.
+
+**N9 is FIXED at the database layer and independently reproduced in R13-V. N10
+is CLOSED** for the unmodified restore assertion. **N11 clears 50 ms on this
+development host only:** agent B measured `t=6` median 57.5 ms; agent C's
+20-hash output measured 68.2 ms (60.8-75.2 ms). Both results clear the local
+threshold; the pilot host still needs measurement.
+
+The R13-V restore output spans `21:14:54Z` to `21:15:05Z`, an 11-second
+toy-scale, same-host restore. **RPO was not measured.** Neither value is a
+production RPO/RTO commitment, and E4 remains SELF-ASSESSED only.
+
+R13-V also found **N12 HIGH**: login queries `users` before tenant context is
+set, so RLS returns zero rows under `helix_runtime`. It recorded **N13 MEDIUM**
+(the `tenants` allow-list exposes cross-tenant metadata), **N14 LOW**
+(`retention_runs` exposes global counters), and **N15 LOW** (write-side RLS
+policy checks on `messages` and `user_roles` are untested). The external
+security assessment remains OPEN.
+
+### Report discrepancy and owner input
+
+R13-A's report says the RLS query plan uses
+`uq_conversations_tenant_id`; R13-V's measured plan uses
+`ix_conversations_tenant_status`. The latter still satisfies the predicate, but
+the index name in the R13-A report is inaccurate (N16, INFO). This is the
+identified report mismatch; the N9, N10, N11, CI and suite-count claims above
+have no conflicting result in the reviewed records.
+
+The R13-A report gives the voice model size as 63 MB but does not state the
+exact size of `libtashkeel_model.ort`. Agent B must state that size before
+download and stop to ask the owner before pulling anything larger than about
+200 MB. The N6 licence position is unchanged: Piper TTS engine GPL-3.0; owner
+decision remains pending.
+
+The R13-V report commit `d0359633b1485b522200de0e128cf65fd4a45a7f` passed CI
+run `47702996433` (both jobs); the pytest log reports **1169 passed, 11
+skipped**. The report's N12 login failure, N13/N14 allow-list concerns and N15
+test gap remain open despite CI success.
+
+**Verdict: NO-GO. Tier 1: NOT AVAILABLE.**
