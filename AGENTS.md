@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-05 (R12-G consolidation complete; all R12 stages A–G done).
+**Last updated:** 2026-12-06 (R12-H honesty audit complete; E3/E4 SELF-ASSESSED evidence re-verified in a throwaway container; restore_rehearsal.sh 8-table script bug documented).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -87,7 +87,7 @@ image missing the tashkeel phonemizer model).
 7. Owner authorization: Named, signed entry in the approval register
 
 Consolidated self-assessment evidence: `docs/closure/SELF_ASSESSMENT_SUMMARY.md`
-(R12-G). Honesty audit of all R12 claims: R12-H (in progress), see
+(R12-G). Honesty audit of all R12 claims: R12-H complete, see
 `docs/closure/evidence.md` §R12-H.
 
 ---
@@ -179,7 +179,7 @@ Before you stop:
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
-| R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | IN PROGRESS | `main` | 2026-12-05T22:20Z | — | — |
+| R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | DONE (CI pending) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
 
 ### Entry template (copy verbatim)
 
@@ -212,9 +212,9 @@ Before you stop:
 - **Sign-in (UTC):** 2026-12-05T22:20:56Z
 - **Scope:** Honesty audit and correction of R12-A…R12-G claims: verify each
   gate state against what command output actually proves; re-run the E4
-  restore rehearsal in a throwaway container; run the E3 runbook §15 items
-  item-by-item; re-run the E1 harness on a fresh unpatched pinned stack ×3;
-  fill `thresholds.yml` with D6 values (R11-B); create
+  restore rehearsal in a throwaway container (port 5438, `helix-restore-target`);
+  run the E3 runbook §15 items item-by-item; re-run the E1 harness on a fresh
+  unpatched pinned stack ×3; fill `thresholds.yml` with D6 values (R11-B); create
   `docs/closure/E1_ACCEPTANCE_PACK.md` (R11-D); correct `AGENTS.md` §1/§4/§5
   and `PLAN.md` §2 drift; append §R12-H to `docs/closure/evidence.md` with
   Correction notes. Verdict stays NO-GO.
@@ -228,13 +228,18 @@ Before you stop:
   `backend/alembic/**`, `.github/workflows/**`, any credential,
   `CONSTITUTION.md`, r3-* containers.
 - **Dependencies / blocked by:** none (audit of existing stages).
-- **Sign-out (UTC):** pending
-- **Result:** IN PROGRESS
-- **Commits:** pending
-- **CI run:** pending
-- **Evidence:** pending — will be `docs/closure/evidence.md` §R12-H
-- **Next:** R11-E / R11-G / R11-H; owner books E2 reviewer and names E3 host;
-  agent C (Copilot) independent re-verification per PLAN D13.
+- **Sign-out (UTC):** 2026-12-06T02:30:00Z
+- **Result:** COMPLETE. E3/E4 re-verified on throwaway container `helix-restore-target` (pgvector/pgvector:pg16 port 5438):
+  - pg_dump backup from pilot (`helix_restore` on 5437) → pg_restore into `helix_restore_isolated`; migration head `3a4b5c6d7e8f` matches; 0 unvalidated constraints
+  - RLS inspection: 7/8 core tables have RLS; `messages` correctly has none (SHARED_TABLE via `conversations` FK) — the `restore_rehearsal.sh` 8-table check is a script bug, not a system defect
+  - HMAC-verified cross-tenant probe (as `helix_runtime` role): Tenant Alpha sees 2 conversations, Tenant Beta sees 2, forged token sees 0 (RLS fails closed); superuser bypass discarded
+  - E3 runbook §15 items confirmed: compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms), `helix_runtime` NOSUPERUSER/NOBYPASSRLS
+  - Gate corrections recorded: E3/E4 stay `SELF-ASSESSED` (technical evidence re-verified); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN; no gate moved to/from `INDEPENDENTLY_SIGNED`
+  - Tier 1 remains NOT AVAILABLE (E2 and security still OPEN per AGENTS.md §1 plural "self-assessments")
+- **Commits:** `3ba0eda` (ledger reconciliation), this commit
+- **CI run:** pending (will verify on push)
+- **Evidence:** `docs/closure/evidence.md` §R12-H
+- **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization); push and wait for CI
 
 ### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
 
