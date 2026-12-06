@@ -27,13 +27,12 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-06 (R13-C: agent B's R13-A work recorded; R13-V independently reproduced the N9 fix and restore, and found N12-N16; E1/E3 remain OPEN, E4 is SELF-ASSESSED; verdict NO-GO).
+**Last updated:** 2026-12-07 (portfolio sync: CI head/run reconciled to `02788f5` / `47709199616`; R13-C records unchanged: N9 fixed and independently reproduced, N12-N16 open, E1/E3 OPEN, E4 SELF-ASSESSED; verdict NO-GO).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** latest completed CI run `47707727618` succeeded on
-`b4566fbc68f4caa4579200a1fa02a289cb5d9a97` with both jobs green. Pytest:
-**1169 passed, 11 skipped, 0 failed**. The final R13-C sign-out commit is
-documentation-only and is gated by its own CI run.
+**Engineering:** latest completed CI run `47709199616` succeeded on
+`02788f50d7931fe077ec3f8c4200a9c94699bbfa` (the R13-C sign-out commit) with
+both jobs green. Pytest: **1169 passed, 11 skipped, 0 failed**.
 **Verdict: NO-GO.** CI is green on the latest completed verification head, but
 N12 blocks runtime acceptance; owner-owned gates and the independent security
 assessment are open, and the approval register is empty.
@@ -46,7 +45,7 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED on `b4566fbc68f4caa4579200a1fa02a289cb5d9a97`** | Run `47707727618` succeeded (both jobs); final sign-out commit is documentation-only and is gated by its own CI run. Not an outside-person gate |
+| Engineering acceptance | **SATISFIED on `02788f50d7931fe077ec3f8c4200a9c94699bbfa`** | Run `47709199616` succeeded (both jobs) on the R13-C sign-out commit. Not an outside-person gate |
 | E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
 | E3 — infrastructure | **OPEN** | **N11 PASS on this development host only:** Argon2 `t=6` measured 57.5 ms (agent B) and 68.2 ms (R13-V); re-measure on the pilot host. Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
@@ -249,6 +248,22 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-06T22:55:27Z — Portfolio sync: public record reconciled to main — CodeBuddy (owner-directed)
+
+- **Agent / client:** CodeBuddy CLI (owner-directed documentation sync)
+- **Sign-in (UTC):** 2026-12-06T22:50:00Z
+- **Scope:** Make the public-facing record match `origin/main` at `02788f5`: correct the README and §1 status snapshot to the latest completed CI run (`47709199616`, both jobs green, 1169 passed / 11 skipped / 0 failed), and record that Helix-CX now appears in the profile portfolio and the Helix-Solutions index.
+- **Baseline HEAD:** `02788f50d7931fe077ec3f8c4200a9c94699bbfa`
+- **Branch:** `main`
+- **Files owned:** `README.md`, `AGENTS.md` (status snapshot and this entry).
+- **Do NOT touch:** application code, tests, migrations, scripts, CI workflows, `CONSTITUTION.md`, `PLAN.md`, dated command outputs in `docs/closure/evidence.md`.
+- **Sign-out (UTC):** 2026-12-06T22:55:27Z
+- **Result:** COMPLETE. README and §1 now name `02788f5` / run `47709199616`; the measured suite counts are unchanged. No product status changed: verdict remains NO-GO and Tier 1 remains NOT AVAILABLE (N12).
+- **Commits:** this commit.
+- **CI run:** the push on this commit.
+- **Evidence:** GitHub Actions run `47709199616` on `02788f5`; `docs/closure/TEST_COUNTS.md`.
+- **Next:** agent A: resolve N12; owner gates and independent security assessment remain open.
 
 ### 2026-12-06T21:16:31Z — R13-C fold R13-A into the records — CodeBuddy (agent A)
 

@@ -181,13 +181,13 @@ The assisted-voice pilot tier and the real-time target are defined in
 [`PLAN.md`](PLAN.md) §3 (D5–D7).
 
 **CI is green on the latest completed verification head**
-(`b4566fbc68f4caa4579200a1fa02a289cb5d9a97`, run `47707727618`; 1169 passed,
+(`02788f50d7931fe077ec3f8c4200a9c94699bbfa`, run `47709199616`; 1169 passed,
 11 skipped, 0 failed). N12 still blocks runtime acceptance. **Owner-owned items
 and independent security assessment: open. Verdict: NO-GO.**
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **GREEN on `b4566fbc68f4caa4579200a1fa02a289cb5d9a97`** | Run `47707727618` succeeded (both jobs); the final R13-C sign-out commit is documentation-only and has its own CI run |
+| Engineering acceptance | **GREEN on `02788f50d7931fe077ec3f8c4200a9c94699bbfa`** | Run `47709199616` succeeded (both jobs) on the R13-C sign-out commit |
 | E1 — speech provider | **OPEN** | N8 reproducible image and owner acceptance of the N6 licence position are pending |
 | E2 — accessibility | **OPEN** | R12-D owner-run Orca self-test → SELF-ASSESSED; a named human reviewer → INDEPENDENTLY_SIGNED |
 | E3 — infrastructure | **OPEN** | Argon2 clears 50 ms on the development host only; pilot-host measurement and §15 NOT RUN items remain. R13-V found N12 |
