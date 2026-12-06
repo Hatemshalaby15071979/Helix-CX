@@ -214,7 +214,7 @@ Before you stop:
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
 | R13-A N9 messages isolation proof | CodeBuddy (agent A) | DONE (docs only; application-layer coverage, does not close N9) | `main` | 2026-12-06T15:30Z | 2026-12-06T15:35Z | `docs/closure/evidence.md` §R13-A; commit `1720f92`; no CI run of its own (see R13-B) |
 | R13-B Reopen N9, block N10, correct R13-A | CodeBuddy (agent A) | DONE (records; CI red on pre-existing Ruff in agent B's test) | `main` | 2026-12-06T18:39Z | 2026-12-06T18:48Z | `docs/closure/evidence.md` §R13-B; commit `35577bd`; CI `47687389747` failure (Ruff) |
-| R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | DOING | `agent/B/r13a` | 2026-12-06T18:54Z | — | `docs/closure/R13A_REPORT.md` |
+| R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
 
 ### Entry template (copy verbatim)
 
@@ -251,12 +251,12 @@ Before you stop:
 - **Files owned:** `backend/**`, `ops/**`, `docker-compose.speech-eval.yml`, `scripts/**` (non-agent), `docs/closure/R13A_REPORT.md`, `docs/closure/TEST_COUNTS.md`; in `AGENTS.md` only this claim row and the sign-in/out entries.
 - **Do NOT touch:** `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, `BUDAI.md`, any credential.
 - **Dependencies / blocked by:** none.
-- **Sign-out (UTC):** pending
-- **Result:** pending
-- **Commits:** pending
-- **CI run:** pending
+- **Sign-out (UTC):** 2026-12-06T22:40:00Z
+- **Result:** PARTIAL. Steps 1–4 done and merged on green CI; **N8 not done** (speech image rebuild + 3 harness runs not feasible here; models are the pinned 63 MB voice and the tashkeel model). N9 fixed with RLS on `messages` and `user_roles`; N10 passes unmodified (`protected_tables_with_RLS=8`, exit 0); N11 `ARGON2_TIME_COST=6` (57.5 ms median). E1 stays OPEN. Verdict NO-GO.
+- **Commits:** `1dd4d93` (revert R13-A tests); `b388e39`→`9c6ebf6` (N9 RLS); `3cb6d4b` (Argon2)
+- **CI run:** PR #8 `47690518956`/main `47691641359`; PR #9 `47698555564` on `3cb6d4b` (both success); main merge `82c18a9`
 - **Evidence:** `docs/closure/R13A_REPORT.md`
-- **Next:** Step 1 restore green main
+- **Next:** N8 (reproducible speech image) remains; then owner gates
 
 ### 2026-12-06T18:39:43Z — R13-B reopen N9, block N10, correct R13-A claims — CodeBuddy (agent A)
 
