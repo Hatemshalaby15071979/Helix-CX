@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-06 (R12-H honesty audit complete; E3/E4 SELF-ASSESSED evidence re-verified in a throwaway container; restore_rehearsal.sh 8-table script bug documented).
+**Last updated:** 2026-12-06 (R12-I corrective record update; E3/E4 downgraded to OPEN pending honest re-run; R12-H PARTIAL with hand-created roles/grants finding).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -46,8 +46,8 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 | Engineering acceptance | **SATISFIED** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md). Not an outside-person gate |
 | E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner-signed acceptance with thresholds and licence position still required |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **SELF-ASSESSED** | R12-F produced technical evidence (localhost/LAN pilot substitute: migration head 3a4b5c6d7e8f, 20 tenant tables RLS, helix_runtime least-privilege, compose renders, monitoring artifacts, Argon2 20.4ms); operator sign-off still required for INDEPENDENTLY_SIGNED |
-| E4 — restore rehearsal | **SELF-ASSESSED** | R12-F produced technical evidence (pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS, helix_runtime least-privilege); production-equivalent rehearsal still required for INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | R12-F evidence incomplete (restore rehearsal lacked proper roles/grants); R12-I re-running in throwaway container. Operator sign-off requires INDEPENDENTLY_SIGNED |
+| E4 — restore rehearsal | **OPEN** | R12-H evidence partial (role/grants were hand-created, not from restore script); R12-I re-running unmodified script for honest evaluation. Operator sign-off requires INDEPENDENTLY_SIGNED |
 | Independent security assessment | **OPEN** | R12-C produces SELF-ASSESSED (automated + cross-agent, not independent); an external firm produces INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
@@ -177,9 +177,9 @@ Before you stop:
 | R12-C Automated security assessment | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (CI: own run cancelled, superseded; first green CI on a later commit) | `main` | 2026-12-05T19:00Z | 2026-12-05T19:40Z | `docs/closure/evidence.md` §R12-C; commits `03e001e`, `b27411a`; CI `47544664279` cancelled |
 | R12-D Accessibility self-test | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (owner result table still empty) | `main` | 2026-12-05T20:00Z | 2026-12-05T20:25Z | `docs/closure/evidence.md` §R12-D; commits `d71de9f`, `c75e184`; CI `47545108840` success |
 | R12-E Speech cross-check | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T20:30Z | 2026-12-05T21:00Z | `docs/closure/evidence.md` §R12-E |
-| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
+| R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | PARTIAL (restore lacked roles/grants from script) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
-| R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | DONE (CI pending) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
+| R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | PARTIAL (hand-created roles/grants; not from restore script) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
 | R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | IN PROGRESS | `main` | 2026-12-06T03:50Z | — | — |
 
 ### Entry template (copy verbatim)
@@ -230,13 +230,14 @@ Before you stop:
   `CONSTITUTION.md`, r3-* containers.
 - **Dependencies / blocked by:** none (audit of existing stages).
 - **Sign-out (UTC):** 2026-12-06T02:30:00Z
-- **Result:** COMPLETE. E3/E4 re-verified on throwaway container `helix-restore-target` (pgvector/pgvector:pg16 port 5438):
-  - pg_dump backup from pilot (`helix_restore` on 5437) → pg_restore into `helix_restore_isolated`; migration head `3a4b5c6d7e8f` matches; 0 unvalidated constraints
-  - RLS inspection: 7/8 core tables have RLS; `messages` correctly has none (SHARED_TABLE via `conversations` FK) — the `restore_rehearsal.sh` 8-table check is a script bug, not a system defect
-  - HMAC-verified cross-tenant probe (as `helix_runtime` role): Tenant Alpha sees 2 conversations, Tenant Beta sees 2, forged token sees 0 (RLS fails closed); superuser bypass discarded
-  - E3 runbook §15 items confirmed: compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms), `helix_runtime` NOSUPERUSER/NOBYPASSRLS
-  - Gate corrections recorded: E3/E4 stay `SELF-ASSESSED` (technical evidence re-verified); E2 OPEN; security OPEN; G18/G19 OPEN; owner authorization OPEN; no gate moved to/from `INDEPENDENTLY_SIGNED`
-  - Tier 1 remains NOT AVAILABLE (E2 and security still OPEN per AGENTS.md §1 plural "self-assessments")
+- **Result:** PARTIAL. R12-H honesty audit identified issues requiring R12-I re-verification:
+  - E3/E4 evidence is **incomplete**: the restore rehearsal was done with hand-created roles and grants, not from the restore script itself
+  - E3 §15 items were not fully tested (runbook not executed literally)
+  - E1 fresh harness re-run not done (pinned Speaches stack, 3 runs)
+  - D6 thresholds not populated
+  - E1_ACCEPTANCE_PACK.md signature block empty
+  - RPO/RTO not measured
+  - Tier status unchanged; E3/E4 downgraded to OPEN pending honest re-run via R12-I
 - **Commits:** `3ba0eda` (ledger reconciliation), this commit
 - **CI run:** `47597714886` — **success** (both jobs: `Lock, lint, migrate, test, build, audit` 6m18s, `Stub-provider production boot` 4m13s)
 - **Evidence:** `docs/closure/evidence.md` §R12-H
@@ -305,7 +306,7 @@ Before you stop:
 - **Do NOT touch:** `backend/app/`, `backend/tests/`, production compose, any credential, any live service.
 - **Dependencies / blocked by:** E3_INFRASTRUCTURE_RUNBOOK.md §1-§8, §15; docker-compose.prod.yml template; restore_rehearsal.sh; Speaches stack running.
 - **Sign-out (UTC):** 2026-12-05T22:15:00Z
-- **Result:** COMPLETE. E3 infrastructure validation: migration head 3a4b5c6d7e8f, 20 tenant tables RLS=t, helix_runtime NOSUPERUSER/NOBYPASSRLS, compose renders, monitoring artifacts present, Argon2 20.4ms (below 50ms target, documented). E4 restore rehearsal: pg_dump backup created and restored to isolated helix_restore; migration head matches, 0 unvalidated constraints, 7/8 core tables RLS (messages correctly via FK), helix_runtime least-privilege. Both gates moved to SELF-ASSESSED (technical evidence); INDEPENDENTLY_SIGNED still requires operator sign-off. [Corrected in R12-H: the original text said "OPEN pending operator sign-off", which disagreed with §1; the intended state was SELF-ASSESSED — and R12-H re-ran the underlying checks, see §R12-H.]
+- **Result:** PARTIAL. E4 restore rehearsal completed, but the restore script's expected 8 RLS tables assertion (lines 59-64) is incorrect; the script checks for 8 RLS tables but `messages` correctly lacks RLS. E3/E4 marked SELF-ASSESSED with this caveat; R12-H re-verification found the restore lacked proper role/grant setup from the script. INDEPENDENTLY_SIGNED still requires operator sign-off.
 - **Commits:** none of its own; §R12-F evidence batched in `c0f657d` (R12-G)
 - **CI run:** none of its own; first CI containing this evidence is `47571181446` — **success** on `c0f657d` (verified retroactively in R12-H)
 - **Evidence:** `docs/closure/evidence.md` §R12-F

@@ -2988,3 +2988,19 @@ Per R12 gate vocabulary: agents may claim `SELF-ASSESSED` with pasted evidence; 
 Per AGENTS.md §1, Tier 1 (closed friendly pilot) requires **the R12 self-assessments (plural)** to be `SELF-ASSESSED` — "only after the R12 self-assessments are `SELF-ASSESSED`". E2 (accessibility) and the independent security assessment are still **OPEN**, so Tier 1 remains **NOT AVAILABLE**. R12-H changed no gate to or from SELF-ASSESSED; it re-verified the existing E3/E4 SELF-ASSESSED evidence in a throwaway container and corrected the record.
 
 Verdict: **NO-GO** until owner gates are independently signed (E2 accessibility, E1 speech owner acceptance, E3/E4 operator sign-off, security assessment, G18/G19 legal, owner authorization).
+
+> **Correction (R12-I, 2026-12-06):** The E4 restore rehearsal recorded above is
+> **PARTIAL, not a valid restore-script run.** The `helix_runtime` role, its
+> grants, and the database/role provisioning were created **by hand** in the
+> throwaway container before `pg_restore`, not by the unmodified
+> `scripts/restore_rehearsal.sh` itself. The script was never executed end-to-end
+> in R12-H; the checks pasted above were run manually against a hand-provisioned
+> target. Therefore the evidence above does not prove that a restore performed by
+> the script alone yields a working, least-privilege database. The §R12-H probe
+> results (RLS fail-closed, migration head match, 0 unvalidated constraints)
+> remain valid for the hand-provisioned container only. E4 is downgraded
+> **SELF-ASSESSED → OPEN**; E3 §15 items are also reopened for a literal
+> runbook execution. R12-I re-runs the restore with the **unmodified**
+> `scripts/restore_rehearsal.sh` and provisions roles/grants **only** as the E3
+> runbook literally instructs; if the script cannot produce a correct restore
+> without manual intervention, that is recorded as finding **N10**.
