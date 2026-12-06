@@ -116,10 +116,23 @@ N8). **The pinned compose file alone cannot reproduce the recorded CER.**
 | **N6** | No permissive verified Arabic TTS path; maintained Piper fork is GPL-3.0 | OPEN |
 | **N7** | AMD ROCm GPU path unverified on the RX 6700 XT; all latency is CPU-only | OPEN |
 | **N8** | Pinned Speaches image cannot synthesise Arabic without a manual tashkeel model copy; unpatched error rate is 100% | OPEN |
-| **N11** | Argon2id at OWASP minimum measured 20.9 ms mean on this host, below the E3 §15 50 ms target | OPEN (see §R12-I) |
+| **N11** | Argon2 `t=6` measures 57.5 ms in R13-A and 68.2 ms in R13-V on the development host; pilot-host measurement remains outstanding | PASS on this host only; E3 remains OPEN |
 
 Synthetic dialect audio is **not** real-world accuracy. Real customer audio was
 never used.
+
+### Owner question — N8 model download and N6 licence position
+
+The N8 image fix requires the tashkeel model. The R13-A report identifies the
+voice asset as 63 MB but does not state the exact size of
+`libtashkeel_model.ort`; agent B must confirm that size before downloading it.
+Agent B must stop and ask the owner before pulling any model or other artifact
+larger than approximately 200 MB.
+
+The N6 licence position is unchanged: the Piper TTS engine is GPL-3.0. The
+owner must accept or decline that position in this pack. Neither the model
+download nor this technical evidence changes the E1 state; E1 remains OPEN
+until the image is reproducible and the owner signs.
 
 ---
 

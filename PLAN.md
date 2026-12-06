@@ -94,10 +94,10 @@ and stops at SELF-ASSESSED unless the outside party signs:
 | Gate | Current state | Path to INDEPENDENTLY_SIGNED |
 |---|---|---|
 | Engineering acceptance | **SATISFIED** (GREEN; CI + clean-room evidence) | Not an outside-person gate; owner authorization is |
-| E1 — speech provider | **SELF-ASSESSED** (R10-F measured technical evidence; owner signature pending) | Owner signature on the acceptance pack |
+| E1 — speech provider | **OPEN** (N8 image is not reproducible; N6 licence position needs owner acceptance) | Reproducible image and owner signature on the acceptance pack |
 | E2 — accessibility | **OPEN** → **SELF-ASSESSED** (R12-D owner-run Orca self-test) → **INDEPENDENTLY_SIGNED** (trained reviewer) | Human screen-reader sign-off |
-| E3 — infrastructure | **OPEN** (R12-I executed all 12 §15 criteria; 6 NOT RUN, 1 FAIL/N11, 1 PARTIAL) | Provisioned validated pilot |
-| E4 — restore rehearsal | **OPEN** (R12-I: unmodified script restores correctly but exits 1 on its own wrong `messages` assertion — N10) | Script fix + re-run, then production-equivalent rehearsal |
+| E3 — infrastructure | **OPEN** (Argon2 clears 50 ms on the development host only; pilot measurement and §15 NOT RUN items remain; N12 blocks runtime login) | Provisioned validated pilot |
+| E4 — restore rehearsal | **SELF-ASSESSED** (R13-V unmodified script exits 0; toy-scale same-host RTO 11 s, RPO not measured) | Production-equivalent rehearsal and operator sign-off |
 | Independent security assessment | **OPEN** → **SELF-ASSESSED** (R12-C automated self-assessment) → **INDEPENDENTLY_SIGNED** (firm) | External pentest report |
 | G18/G19 | **PROVISIONAL** → owner confirmation + legal advice → **INDEPENDENTLY_SIGNED** (owner/legal) | Owner decisions |
 | Owner authorization | **OPEN** → **SELF-ASSESSED** (register) → **INDEPENDENTLY_SIGNED** (owner) | Signed approval register entry |
@@ -107,31 +107,33 @@ production gate process; self-assessed; NOT deployed; independent sign-offs open
 
 ---
 
-## 2. Current truth (2026-12-05, after R10-F)
+## 2. Current truth (2026-12-06, after R13-V)
 
 | Item | State |
 |---|---|
-| Engineering candidate | `v0.1.0-rc2`, tag exists, CI green |
-| Full suite | 1087 passed, 11 skipped, 0 failed (measured; see `docs/closure/TEST_COUNTS.md`) |
-| Schema head | `3a4b5c6d7e8f` (R12-B added consent + DSR tables), single chain |
+| Engineering candidate | `v0.1.0-rc2`, tag exists; R13-V CI `47702996433` succeeded on `d0359633b1485b522200de0e128cf65fd4a45a7f`; latest main head `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` CI is in progress |
+| Full suite | 1169 passed, 11 skipped, 0 failed on `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695`; see `docs/closure/TEST_COUNTS.md` |
+| Schema head | `b7e4c1a9d2f5` (R13-A messages and user_roles RLS), single chain |
 | Speech stack measured | Speaches (MIT) + `Systran/faster-whisper-small`; Piper `ar_JO-clartts-medium` via Speaches |
 | CER (synthetic, CPU) | MSA 0.0907 · Egyptian 0.2094 · Gulf 0.1423 (mean) |
 | p95 round-trip (CPU) | 10.3 s @ n=2 · 41.2 s @ n=8 · 60.2 s @ n=12 |
 | Peak RSS | 1902 MiB |
 | GPU | **NOT MEASURED** (N7) |
 | R12-E cross-check (2026-12-05) | Same pinned stack re-measured: CER MSA 0.121 · Egyptian 0.1907 · Gulf 0.1583; p95 @ n=12 56.5 s; GPU NOT MEASURED confirmed. **Drift vs R10-F (dated 2026-12-05): CER −0.03/+0.0176/−0.016 (dialects differ run-to-run within synthetic variance); p95 @ n=12 −3.7 s. Both runs synthetic TTS→STT loops; treat CER deltas as run variance, not quality change.** |
-| E1 | **SELF-ASSESSED** — technical evidence measured (R10-F/R12-E on a patched container); R12-I clean unpatched run failed 0/180 (N8); owner signature pending; not independent. Gate not **PASSED** until signed |
+| E1 | **OPEN** — unpatched speech stack failed 0/180 (N8); reproducible image and owner acceptance of the unchanged N6 GPL-3.0 position are pending |
 | E2 | **OPEN** — automated pass done (R12-D); human screen-reader reviewer pending |
-| E3 / E4 | **OPEN** — R12-I executed E3 §15 (6 NOT RUN, 1 FAIL, 1 PARTIAL) and the unmodified E4 script (restore OK, script assertion wrong — N10) |
-| Independent security assessment | **OPEN** — not performed |
+| E3 | **OPEN** — Argon2 `t=6` clears 50 ms on the development host only; pilot-host measurement and §15 NOT RUN items remain. R13-V found runtime login failure N12 |
+| E4 | **SELF-ASSESSED** — unmodified restore script exits 0; toy-scale same-host RTO was 11 s; RPO is not measured. Production-equivalent rehearsal and operator sign-off remain open |
+| Independent security assessment | **OPEN** — external assessment not performed; R13-V records N12-N15 and an N16 report-accuracy correction |
 | G18 / G19 | **PROVISIONAL** — owner + legal confirmation pending |
 | Owner authorization | **OPEN** — register empty |
 | Verdict | **NO-GO** |
 
-**The bottleneck is not code.** It is voice latency on CPU, one licence
-question, and four owner-owned gates. The engineering work is already at the
-bar; the plan therefore spends most of its effort on decision closure and
-evidence, not on new features.
+**The release is not ready for a pilot.** Runtime login fails under the
+least-privilege role (N12), N8 still prevents reproducible Arabic TTS, and the
+owner and independent gates remain open. R13-V also flagged the `tenants`
+allow-list for owner acceptance (N13), global retention counters (N14), and
+missing write-policy tests (N15).
 
 ---
 

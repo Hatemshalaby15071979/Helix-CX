@@ -27,15 +27,17 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-06 (R13-B: reopened N9 as OPEN/HIGH after the R13-A tests were found to assert the leak, corrected the false R13-A CI citation, blocked N10 by N9, set E1 to OPEN pending a reproducible speech image; E3/E4 stay OPEN).
+**Last updated:** 2026-12-06 (R13-C: agent B's R13-A work recorded; R13-V independently reproduced the N9 fix and restore, and found N12-N16; E1/E3 remain OPEN, E4 is SELF-ASSESSED; verdict NO-GO).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** CI is **not** green on `main` at `1720f92`: run `47668052994`
-failed at **Ruff check** (the R13-A claim of a passing run was wrong; see §5
-R13-B). Last measured full suite **1087 passed, 11 skipped, 0 failed** (see
-[`docs/closure/TEST_COUNTS.md`](docs/closure/TEST_COUNTS.md)).
-**Verdict: NO-GO.** Engineering items are satisfied; owner-owned gates and the
-independent security assessment are open; the approval register is empty.
+**Engineering:** CI run `47702996433` succeeded on
+`d0359633b1485b522200de0e128cf65fd4a45a7f` with both jobs green. The latest
+main head `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` has run `47704247256` in
+progress. Last measured full suite: **1169 passed, 11 skipped, 0 failed** on
+both `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695` and the R13-V head.
+**Verdict: NO-GO.** CI is green on the latest completed verification head, but
+N12 blocks runtime acceptance; owner-owned gates and the independent security
+assessment are open, and the approval register is empty.
 
 **Gate vocabulary (R12).** Every gate is exactly one of **OPEN**,
 **SELF-ASSESSED** (done by the agents, with pasted evidence, not independent),
@@ -45,26 +47,25 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED at `81190b5`; `main` is red at `1720f92`** | Last green CI was run `47652985044` on `81190b5`; run `47668052994` on `1720f92` failed at Ruff check. Must be re-established green before it can be claimed again. Dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md). Not an outside-person gate |
-| E1 — speech provider | **OPEN** | All CER/latency numbers (R10-F/R12-E) come from a hand-patched Speaches container that no longer exists; the unpatched pinned stack is 0/180 (N8). E1 stays OPEN until the speech image is reproducible. Owner-signed acceptance in `docs/closure/E1_ACCEPTANCE_PACK.md` is still unsigned (signature block empty) |
+| Engineering acceptance | **SATISFIED on `d0359633b1485b522200de0e128cf65fd4a45a7f`; newer CI pending** | Run `47702996433` succeeded; run `47704247256` on `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` is in progress. Not an outside-person gate |
+| E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | R12-I executed all 12 §15 criteria: 3 PASS (secrets/repo, migration, role), 1 PASS-with-caveat (RLS), 1 FAIL (Argon2 20.9 ms < 50 ms → **N11**), 1 PARTIAL (rollback), 6 NOT RUN (no provisioned pilot). The RLS caveat is N9: `messages` has no RLS. Operator sign-off requires INDEPENDENTLY_SIGNED |
-| E4 — restore rehearsal | **OPEN** | R12-I ran the **unmodified** script: restore succeeded (revision `3a4b5c6d7e8f`, 0 unvalidated constraints, 7/7 tenant tables protected, grants restored from the dump, RTO 10 s), but the script exited 1 on its assertion of 8 RLS tables incl. `messages` (**N10**, now BLOCKED BY N9: the expectation is correct until `messages` has an RLS policy). E4 closes only when the script exits 0 unmodified |
-| Independent security assessment | **OPEN** | **N9 HIGH open** (cross-tenant read of `messages` at the DB layer). R12-C produces SELF-ASSESSED (automated + cross-agent, not independent); an external firm produces INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | **N11 PASS on this development host only:** Argon2 `t=6` measured 57.5 ms (agent B) and 68.2 ms (R13-V); re-measure on the pilot host. Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
+| E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified script to exit 0 at schema head `b7e4c1a9d2f5`. Toy-scale, same-host restore: RTO 11 s; RPO not measured. Production-equivalent restore and operator sign-off remain open |
+| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V, but N12-N15 remain; an external firm has not assessed the system and is required for INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 **What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
-Tier 1 (closed friendly pilot) only after the R12 self-assessments are
-`SELF-ASSESSED`, on this machine, LAN/VPN only, with consenting users and a
-written risk-acceptance note. Tier 2 (commercial use in Egypt or the Gulf)
+Tier 1 (closed friendly pilot) is **NOT AVAILABLE**: the runtime-role login
+failure N12 and open E3 items block a pilot. Tier 2 (commercial use in Egypt or the Gulf)
 requires real independent legal, security and accessibility sign-offs and
 cannot be reached by simulation.
 
 | Tier | Allowed | Not allowed |
 |---|---|---|
 | 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
-| 1 — closed friendly pilot | A few consenting people you know, on this machine, LAN/VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
+| 1 — closed friendly pilot | **NOT AVAILABLE** until N12 is fixed, required self-assessments are complete, and the owner records risk acceptance | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
@@ -80,36 +81,42 @@ D6 assisted-mode thresholds are now in
 `ops/voice-evidence/provider_eval/thresholds.yml`; the real-time gate (p95 ≤
 2000 ms at n=8 on a GPU path) is NOT MEASURED.
 
-**Open findings:** N6 (no permissive verified Arabic TTS path; maintained Piper
-fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
-image missing the tashkeel phonemizer model — unpatched Arabic TTS fails 100%),
-**N9 (OPEN, HIGH)** (`messages` has no `tenant_id`/RLS: `helix_runtime` can
-SELECT all rows of `messages` under valid, forged and absent tenant context
-(R12-I probe). Join-through-conversations and two API checks do not close it:
-any query path that omits the join, and any injection, bypasses tenant
-isolation. Resolution requires an RLS policy on `messages` (agent B, migration
-and tests). The R13-A tests are application-layer coverage only; they do not
-close N9, and one of them asserts that a direct SELECT returns every tenant's
-rows), **N10 (BLOCKED BY N9)** (`scripts/restore_rehearsal.sh` expects 8 RLS
-tables including `messages`. This expectation is correct until N9 is fixed. Do
-not edit it; re-run it unmodified after the N9 policy lands), N11 (Argon2id
-20.9 ms mean on this host, below the E3 §15 50 ms target).
+**Findings:** N6 (Piper TTS engine GPL-3.0; owner position unchanged), N7 (AMD
+ROCm path unverified), N8 (pinned speech image fails Arabic TTS, 0/180), N9
+(FIXED at the database layer and independently reproduced in R13-V), N10
+(CLOSED; unmodified restore script exits 0), N11 (above 50 ms on this host
+only), **N12 HIGH** (login fails under `helix_runtime` because tenant context
+is absent), **N13 MEDIUM** (`tenants` exposes cross-tenant metadata),
+**N14 LOW** (`retention_runs` exposes global counters), **N15 LOW** (write-side
+RLS checks for `messages` and `user_roles` are untested), and N16 INFO (the
+R13-A report names the wrong query-plan index).
 
-**Next action:** the remaining work is owner-only gates plus engineering
-follow-ups. Engineering follow-ups (agents, no outside party needed):
-1. Agent B: fix N9 with an RLS policy on `messages` (migration + tests); then
-   re-run `scripts/restore_rehearsal.sh` **unmodified** (expect 8) for N10/E4.
-   See the handoff request in §5.
-2. Raise `ARGON2_TIME_COST` until the measurement clears 50 ms on the pilot host,
-   or record an accepted deviation (N11).
-3. Make the speech stack reproducible: bake the tashkeel model into the eval
-   image and document the required non-empty `SPEECH_EVAL_API_KEY` (N8). E1
-   stays OPEN until this lands.
-4. Restore green CI on `main` (Ruff failed at `1720f92`).
+### Runtime-role RLS audit (R13-V)
+
+| Classification | Tables / reason |
+|---|---|
+| RLS + FORCE verified (20) | `approvals`, `audit_events`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoints`, `conversations`, `customers`, `document_chunks`, `documents`, `interactions`, `messages`, `refresh_tokens`, `resume_dispatches`, `retention_run_tenants`, `support_cases`, `user_roles`, `users`, `voice_audio_artifacts`, `voice_connection_tickets`, `voice_sessions` |
+| Global allow-list | `embedding_models` (catalogue), `permissions` and `roles` (global definitions) |
+| Owner acceptance required (N13) | `tenants` supports pre-auth tenant resolution but exposes all tenant IDs, names, email addresses, domains, and settings to a runtime session |
+| Global operational data (N14) | `retention_runs` exposes aggregate counters and `worker_id`; no tenant content |
+| No runtime privilege | `checkpoint_migrations` (allow-list entry is moot) |
+
+**Owner input:** `BUDAI.md` was removed from the repository root in commit
+`fbd5393755e216eb4d85959a1592902117627a96`. Confirm whether it should be
+restored, moved under `docs/`, or remain deleted.
+
+**Next action:** resolve N12 and add runtime-role coverage; obtain owner
+acceptance or a narrower access path for N13 and record the global-data
+decision for N14; close the N15 write-policy test gap; remeasure N11 on the
+pilot host; make the speech image reproducible for N8 and obtain the N6 licence
+decision. Agent B must state the `libtashkeel_model.ort` size before download
+and stop to ask the owner before pulling anything larger than about 200 MB.
+E1/E2/E3/E4, legal gates and owner authorization stay open as stated above;
+Tier 1 remains NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
-1. E1 — Owner speech acceptance: sign `docs/closure/E1_ACCEPTANCE_PACK.md` with
-   thresholds and licence position (block is empty)
+1. E1 — Owner speech acceptance: make the N6 licence decision and sign
+   `docs/closure/E1_ACCEPTANCE_PACK.md` after N8 is reproducible (block is empty)
 2. E2 — Human accessibility review: named screen-reader reviewer completes `E2_SELF_TEST_GUIDE.md`
 3. E3 — Provisioned pilot: hosting provider provisions the validated pilot (TLS, secrets, firewall, monitoring)
 4. E4 — Production restore rehearsal: operator executes production-equivalent restore with measured RPO/RTO
@@ -638,7 +645,7 @@ matches what you observe. Do not edit code or tests.
 ---
 
 ## 6. Historical build ledger (Phase 0–9; preserved)
-# AICCP (Arabic Enterprise Contact Centre AI Platform) - Build Ledger
+## AICCP (Arabic Enterprise Contact Centre AI Platform) - Build Ledger
 
 **Repository:** Hatemshalaby15071979/Helix-CX  
 **Product:** Helix-CX — Arabic Enterprise Contact Centre AI Platform (v0.1.0)  

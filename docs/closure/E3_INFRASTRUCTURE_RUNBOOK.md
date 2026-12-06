@@ -317,8 +317,9 @@ rotation completes (G15).
 
 ## 12. Argon2id re-benchmark
 
-Defaults: `m=19456 KiB`, `t=2`, `p=1` (OWASP minimum), bounded in
-`app/core/config.py`. OWASP suggests tuning to ≥50 ms on the target hardware.
+Defaults: `m=19456 KiB`, `t=6`, `p=1`, bounded in `app/core/config.py`. The
+R13-A change raises the time cost from the OWASP minimum of 2; OWASP suggests
+tuning to ≥50 ms on the target hardware.
 
 ```bash
 cd backend
@@ -336,11 +337,15 @@ print(f"params m={settings.ARGON2_MEMORY_COST_KIB} t={settings.ARGON2_TIME_COST}
 PY
 ```
 
-Reference measurement (R6, Python 3.11.16, `argon2-cffi` 23.1.0): hash median
-**20.3 ms**, verify median **20.0 ms** — **below** the 50 ms target. If the
-production host is also below 50 ms, raise `ARGON2_MEMORY_COST_KIB` first (e.g.
-65536) and re-benchmark; record the chosen values in the change record. Rollback
-note: keep verify-both (Argon2 + legacy bcrypt) for at least one release.
+R6 historical measurement (Python 3.11.16, `argon2-cffi` 23.1.0, `t=2`): hash
+median **20.3 ms**, verify median **20.0 ms**, below the 50 ms target.
+
+R13-A measured `t=6` at **57.5 ms** median on the development host; R13-V
+independently measured **68.2 ms** (20 hashes) on that host. Both clear the
+numeric threshold locally. The pilot host has not been measured, so this is not
+a production-hardware PASS; re-benchmark there and keep E3 OPEN until its
+provisioned criteria are accepted. Rollback note: keep verify-both (Argon2 +
+legacy bcrypt) for at least one release.
 
 ---
 

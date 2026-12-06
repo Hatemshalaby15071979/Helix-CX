@@ -164,30 +164,34 @@ Engineering release candidate with a documented production gate process; self-as
 `SELF-ASSESSED`; only the outside party may set `INDEPENDENTLY_SIGNED`.
 
 **What may be claimed today: Tier 0 (portfolio and demo) with synthetic data.**
-Tier 1 (closed friendly pilot) requires the R12 self-assessments, this machine,
-LAN/VPN only, consenting users and a written risk-acceptance note. Tier 2
+Tier 1 (closed friendly pilot) is **NOT AVAILABLE**: runtime login fails under
+the least-privilege database role (N12), and the required self-assessments and
+owner acceptance are incomplete. Tier 2
 (commercial use in Egypt or the Gulf) requires real legal, security and
 accessibility sign-offs and cannot be reached by simulation.
 
-**Latest measured speech state (R10-F, 2026-12-05):** Speaches (MIT) +
+**Latest measured speech state (R12-I, 2026-12-06):** the unpatched pinned
+Speaches stack failed all Arabic TTS requests (0 of 180; N8), so CER is
+undefined. Earlier CER and latency measurements came from a hand-patched
+container and are not reproducible from the pinned image. Speaches (MIT) +
 `Systran/faster-whisper-small` STT and Piper `ar_JO-clartts-medium` TTS through
-Speaches. CPU-only, synthetic audio: CER mean MSA 0.0907 / Egyptian 0.2094 /
-Gulf 0.1423; p95 round-trip 10.3 s at 2 concurrent calls, 41.2 s at 8, 60.2 s
-at 12; peak RSS 1902 MiB. **GPU was not measured (N7).** E1 is **NOT PASSED**:
-the owner has not yet set thresholds or accepted the licence position. The
-assisted-voice pilot tier and the real-time target are defined in
+Speaches (voice CC-BY-4.0; engine GPL-3.0, N6). **GPU was not measured (N7).**
+E1 is **OPEN** pending a reproducible image and the owner's licence decision.
+The assisted-voice pilot tier and the real-time target are defined in
 [`PLAN.md`](PLAN.md) §3 (D5–D7).
 
-**Engineering items: satisfied.** **Owner-owned items and independent security assessment: open.** **Verdict: NO-GO.**
+**CI is green on the latest completed verification head.** N12 still blocks
+runtime acceptance. **Owner-owned items and independent security assessment:
+open. Verdict: NO-GO.**
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **GREEN** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md) |
-| E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner signature with thresholds and licence position still required |
+| Engineering acceptance | **GREEN on `d0359633b1485b522200de0e128cf65fd4a45a7f`** | Run `47702996433` succeeded; CI on latest main `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2` is in progress |
+| E1 — speech provider | **OPEN** | N8 reproducible image and owner acceptance of the N6 licence position are pending |
 | E2 — accessibility | **OPEN** | R12-D owner-run Orca self-test → SELF-ASSESSED; a named human reviewer → INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | R12-F localhost/LAN pilot substitute → SELF-ASSESSED; a provisioned validated pilot → INDEPENDENTLY_SIGNED |
-| E4 — restore rehearsal | **OPEN** | R12-F measured local restore → SELF-ASSESSED; a production-equivalent rehearsal → INDEPENDENTLY_SIGNED |
-| Independent security assessment | **OPEN** | R12-C automated + cross-agent self-assessment → SELF-ASSESSED; an external firm → INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | Argon2 clears 50 ms on the development host only; pilot-host measurement and §15 NOT RUN items remain. R13-V found N12 |
+| E4 — restore rehearsal | **SELF-ASSESSED** | Unmodified script passes on a toy-scale, same-host restore (RTO 11 s; RPO not measured); production-equivalent rehearsal and operator sign-off remain |
+| Independent security assessment | **OPEN** | External assessment not done; N12–N15 remain in the R13-V record |
 | G18 — audit horizon | **OPEN** | Provisional 365-day online-then-archive policy recorded; owner confirmation after local legal advice → INDEPENDENTLY_SIGNED |
 | G19 — operator log policy | **OPEN** | Provisional 30-day, named-operator, redaction-on policy recorded; owner confirmation after local legal advice → INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
