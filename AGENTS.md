@@ -180,6 +180,7 @@ Before you stop:
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | DONE (no own commit; evidence batched in `c0f657d`) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | DONE (CI pending) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
+| R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | IN PROGRESS | `main` | 2026-12-06T03:50Z | — | — |
 
 ### Entry template (copy verbatim)
 
@@ -240,6 +241,23 @@ Before you stop:
 - **CI run:** `47597714886` — **success** (both jobs: `Lock, lint, migrate, test, build, audit` 6m18s, `Stub-provider production boot` 4m13s)
 - **Evidence:** `docs/closure/evidence.md` §R12-H
 - **Next:** Owner gate engagement (E1 signature, E2 human reviewer, E3/E4 pilot, security assessment, G18/G19 legal, owner authorization); push and wait for CI
+
+### 2026-12-06T03:50:32Z — R12-I honest E4 redo + messages isolation — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI / claude-glm-5.3-flash (agent A)
+- **Sign-in (UTC):** 2026-12-06T03:50:32Z
+- **Scope:** R12-I per the six-step instruction: (1) correct the record — R12-H→PARTIAL, list not-done (E3 §15, E1 clean re-run, D6 thresholds, E1 pack, real restore run, RPO/RTO); E3/E4→OPEN with "partial technical evidence"; neutralize R12-F wording; evidence.md Correction note under §R12-H (restore partial, role/grants hand-created). (2) Fresh isolated stack — new container/port, alembic upgrade head, seed 2 tenants with conversations+messages, confirm source head/counts. (3) `messages` isolation probe as helix_runtime BEFORE restore (valid/forged/no context; paste outputs; N9 if leak; log agent-B RLS request). (4) Real restore via UNMODIFIED scripts/restore_rehearsal.sh from throwaway client container with .tmp_pg_service (outside git, deleted after); roles/grants ONLY per E3 runbook literally (else N10); record RTO/RPO/row counts; E4=SELF-ASSESSED only if script exits 0 unmodified, else OPEN. (5) E3 §15 PASS/FAIL/NOT RUN with outputs (N11 Argon2 if below target); E1 clean re-run (down -v, fresh pinned Speaches, no patching, 3 harness runs, mean+range, N8 stays open if Piper fails unpatched, thresholds.yml←PLAN §3 D6 values, real-time gate NOT MEASURED); draft E1_ACCEPTANCE_PACK.md (empty signature block). (6) Append §R12-I to evidence.md; update AGENTS.md §1 gate table per evidence; verdict NO-GO; Tier 1 NOT AVAILABLE; per-step small commits, push, CI on each exact commit with real run IDs; remove ALL containers and temp files; sign-out COMPLETE only if every step ran.
+- **Baseline HEAD:** `54289bc`
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md`, `PLAN.md`, `docs/closure/evidence.md`, `docs/closure/E1_ACCEPTANCE_PACK.md`, `ops/voice-evidence/provider_eval/thresholds.yml`, any temp files created.
+- **Do NOT touch:** `backend/app/**`, `backend/tests/**`, `ops/**`, `.github/workflows/**`, `restore_rehearsal.sh`, `CONSTITUTION.md`, any credential.
+- **Dependencies / blocked by:** None (audit + fresh container work).
+- **Sign-out (UTC):** pending
+- **Result:** IN PROGRESS
+- **Commits:** pending
+- **CI run:** pending
+- **Evidence:** pending — will be `docs/closure/evidence.md` §R12-I
+- **Next:** STEP 1 (docs-only record correction commit)
 
 ### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
 
