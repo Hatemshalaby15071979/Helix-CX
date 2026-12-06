@@ -3004,3 +3004,350 @@ Verdict: **NO-GO** until owner gates are independently signed (E2 accessibility,
 > `scripts/restore_rehearsal.sh` and provisions roles/grants **only** as the E3
 > runbook literally instructs; if the script cannot produce a correct restore
 > without manual intervention, that is recorded as finding **N10**.
+
+---
+
+## R12-I — Honest E4 redo, messages isolation probe, E3 §15 and E1 clean re-run (2026-12-06)
+
+**Agent:** CodeBuddy (agent A) · **Baseline HEAD:** `54289bc` · **Branch:** `main`
+**Scope:** Re-run the E4 restore with the **unmodified** script; probe `messages`
+isolation as `helix_runtime`; execute the E3 §15 criteria literally; re-run E1 on
+a clean unpatched pinned stack. Verdict remains **NO-GO**.
+
+### R12-I.1 — Record correction (commit `cb3f7e6`)
+
+R12-H was downgraded to **PARTIAL** and E3/E4 to **OPEN** before any re-run, with
+a Correction note under §R12-H. The R12-F wording was neutralised. Items not done
+in R12-H: E3 §15 literal run, E1 clean re-run, D6 thresholds, E1 acceptance pack,
+a restore performed by the script itself, RPO/RTO.
+
+### R12-I.2 — Fresh isolated stack (source of truth for the dump)
+
+Two throwaway containers on a private Docker network, both bound to
+`127.0.0.1` only, image `pgvector/pgvector:pg16` (PostgreSQL 16.16):
+
+```text
+docker network create r12i-net
+docker run -d --name r12i-source --network r12i-net -p 127.0.0.1:5441:5432 \
+  -e POSTGRES_PASSWORD=*** -e POSTGRES_DB=helix pgvector/pgvector:pg16
+docker run -d --name r12i-target --network r12i-net -p 127.0.0.1:5442:5432 \
+  -e POSTGRES_PASSWORD=*** -e POSTGRES_DB=helix pgvector/pgvector:pg16
+```
+
+Migration on the source (the G15 guard correctly refused to run without a fresh
+HMAC secret, which is the intended behaviour):
+
+```text
+$ DATABASE_URL=... TENANT_CONTEXT_HMAC_SECRET=<fresh 64-hex> alembic upgrade head
+... Running upgrade 2f3b4c5d6e7a -> 3a4b5c6d7e8f, R12-B: consent records and the data-subject request ledger.
+EXIT=0
+$ alembic heads
+3a4b5c6d7e8f (head)
+$ alembic current
+3a4b5c6d7e8f (head)
+```
+
+Synthetic seed (2 tenants, 1 conversation each, 2 messages each; no real data):
+
+```text
+$ psql -f seed.sql
+seed ok
+tenants=2 conversations=2 messages=4 alembic=3a4b5c6d7e8f
+```
+
+Actual RLS state after migration (of the tables the restore script checks):
+
+```text
+approvals rls=true force=true          messages rls=false force=false
+audit_events rls=true force=true       refresh_tokens rls=true force=true
+conversations rls=true force=true      resume_dispatches rls=true force=true
+customers rls=true force=true          retention_run_tenants rls=true force=true
+document_chunks rls=true force=true    support_cases rls=true force=true
+documents rls=true force=true          users rls=true force=true
+interactions rls=true force=true       voice_audio_artifacts rls=true force=true
+consent_records rls=true force=true    voice_sessions rls=true force=true
+dsr_requests rls=true force=true
+```
+
+`messages` has **no `tenant_id` column** (`backend/app/models/message.py`) and is
+declared a shared table in `217a8c4f0e1c` ("tenant enforced via conversations
+FK"). It therefore cannot carry a `tenant_id = ...` policy.
+
+### R12-I.3 — `messages` isolation probe as `helix_runtime` (finding N9)
+
+Run on the source **before** any restore. The tenant context is HMAC-gated: the
+policy calls `app.current_tenant_id()`, which requires both `app.tenant_id` and
+`app.tenant_token = HMAC-SHA256(tenant_id, secret)`. A bare id returns NULL and
+fails closed. Tokens below are redacted.
+
+```text
+=== CASE 1: no context, as helix_runtime ===
+conversations_visible=0
+messages_visible=4
+
+=== CASE 2: valid context = tenant A (id + correct HMAC token) ===
+conversations_visible=1
+tenantA_conversation_visible=1
+tenantB_conversation_visible=0
+messages_visible_direct=4
+messages_visible_via_join=2
+
+=== CASE 3: forged context = tenant B id with NO token ===
+conversations_visible=0
+messages_visible=4
+
+=== CASE 4: forged context = tenant B id with tenant A token ===
+conversations_visible=0
+messages_visible=4
+
+=== CASE 5: role attributes ===
+helix_runtime super=false bypassrls=false login=false
+```
+
+**Reading.** Tenant-scoped tables behave correctly: no context and forged
+contexts both yield 0 rows (fail-closed), a valid context yields exactly the one
+in-scope conversation, and an HMAC token minted for tenant A does not unlock
+tenant B. **`messages` is different: it returns all 4 rows under every context,
+including no context.** Only a query that joins through `conversations` is
+filtered (2 rows).
+
+- **N9 — `messages` has no database-level tenant isolation.** `helix_runtime`
+  can read every tenant's messages with a direct `SELECT ... FROM messages`,
+  regardless of tenant context. Isolation for this table depends entirely on the
+  application always joining through `conversations`. This is a documented
+  design decision, not an accident, but it is a database-layer cross-tenant read
+  surface that the RLS-only claim does not cover. Owner/security decision
+  required: either add `tenant_id` + RLS to `messages`, or add a regression test
+  that proves no code path reads `messages` without the tenant-scoped join.
+  Recorded for agent B (RLS owner) per the R12-I scope.
+
+### R12-I.4 — Real restore with the **unmodified** script (finding N10)
+
+Dump taken with `pg_dump -Fc` from the source:
+
+```text
+pg_dump_exit=0
+-rw-r--r-- 1 root root 110342 helix.dump
+sha256 7dd5eb5f60061f80f7dd64cec171822bd40efe4b695d39dde51fd3b48e8114ec
+dump_started_utc=2026-12-06T12:42:21Z
+```
+
+Target prepared **only** as the E3 runbook §5 literally instructs (no
+hand-created grants; all grants come from the dump, i.e. from the migrations):
+
+```text
+$ CREATE ROLE helix_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION;
+role created per E3 runbook §5 literal SQL
+target_tables=0
+```
+
+Run from a throwaway `postgres:16-alpine` client container, repo mounted
+read-only, service file `.tmp_pg_service` outside git with mode 0600:
+
+```text
+$ RESTORE_TARGET_ISOLATED=YES PGSERVICE=restore_target \
+  PGSERVICEFILE=/evidence/.tmp_pg_service \
+  bash /work/scripts/restore_rehearsal.sh /evidence/helix.dump 3a4b5c6d7e8f
+
+restore_start_utc=2026-12-06T12:42:38Z
+restore_target_isolated=YES
+restore_finished_utc=2026-12-06T12:42:48Z
+migration_revision=3a4b5c6d7e8f
+unvalidated_constraints=0
+audit_events:rls=true
+conversations:rls=true
+messages:rls=false
+resume_dispatches:rls=true
+retention_run_tenants:rls=true
+users:rls=true
+voice_audio_artifacts:rls=true
+voice_sessions:rls=true
+ERROR: protected_tables_with_RLS=7 expected=8
+SCRIPT_EXIT=1
+```
+
+**The restore itself succeeded** (revision matched, zero unvalidated
+constraints, all 7 genuinely tenant-scoped tables protected). The script then
+failed its **own** final assertion, because it counts `messages` among the 8
+protected tables while `messages` is deliberately a shared table with no RLS.
+The unmodified script can therefore **never** exit 0 on a correct restore.
+
+- **N10 — `scripts/restore_rehearsal.sh` contains a wrong assertion.** Lines
+  59–64 expect 8 tables with `rowsecurity`, including `messages`; the correct
+  count is 7. The script exits 1 after a successful restore. This is a script
+  defect, not a restore failure. It is **not** fixed in R12-I (the script was
+  outside this stage's write scope); the one-line fix — drop `messages` from the
+  `IN (...)` list and from the expected count — is a follow-up task.
+- **E4 remains OPEN**, per the R12-I rule: SELF-ASSESSED only if the unmodified
+  script exits 0. It did not.
+
+Post-restore verification, run independently of the script, proves the restored
+database is correct:
+
+```text
+$ psql on r12i-target
+tenants=2 conversations=2 messages=4 alembic=3a4b5c6d7e8f
+helix_runtime super=false bypassrls=false login=false
+helix_runtime conversations DELETE,UPDATE,SELECT,INSERT
+helix_runtime messages SELECT
+helix_runtime tenants SELECT
+tenant_tables_with_rls=20
+```
+
+The grants were restored **from the dump**, not created by hand — this is the
+specific defect that made R12-H PARTIAL, and it is now closed. The isolation
+probe was re-run against the restored target and produced byte-identical
+results to §R12-I.3.
+
+**RPO / RTO (rehearsal scope only):** dump finished `12:42:21Z`, restore started
+`12:42:38Z` → **backup age 17 s**; restore start `12:42:38Z`, finish
+`12:42:48Z` → **RTO 10 s** for a 110 KB synthetic dump on localhost. This is a
+rehearsal measurement, not a production RPO/RTO claim.
+
+### R12-I.5 — E3 §15 criteria, executed literally
+
+| # | Criterion | Result | Evidence |
+|---|---|---|---|
+| 1 | Environment isolated, private, non-root | **NOT RUN** | Throwaway containers bound to `127.0.0.1`; there is no provisioned pilot, and the rehearsal containers run as root. Not a pilot measurement |
+| 2 | No secrets in repo/image/compose/history | **PASS (repo only)** | `gitleaks detect --redact`: `186 commits scanned`, `no leaks found`. Image/compose/host shell history NOT RUN |
+| 3 | TLS valid chain, HTTPS only, trusted proxy | **NOT RUN** | No pilot host, no proxy |
+| 4 | Migration current == single head | **PASS** | `alembic heads` → `3a4b5c6d7e8f (head)`; `alembic current` → same, on source and on the restored target |
+| 5 | All tenant tables RLS + FORCE | **PASS with caveat** | `tenant_tables_with_rls=20`; `messages` is a shared table by design → N9 |
+| 6 | Runtime role not super, no bypass | **PASS** | `helix_runtime super=false bypassrls=false login=false` |
+| 7 | live/ready/db/redis healthy, no leakage | **NOT RUN** | No application booted against this target. CI's stub-provider boot is the only health evidence |
+| 8 | Monitoring imported, alert receipt verified | **NOT RUN** | No pilot monitoring stack |
+| 9 | Retention values or waiver; G18/G19 recorded | **NOT RUN** | G18/G19 remain owner-owned and OPEN |
+| 10 | Backup location/encryption/access recorded | **NOT RUN** | Owner decision; E4 restore is covered separately |
+| 11 | Argon2id ≥ 50 ms on production hardware | **FAIL** | See N11 |
+| 12 | Rollback: downgrade + HMAC rotation + health | **PARTIAL** | Downgrade and upgrade rehearsed; HMAC rotation and health NOT RUN |
+
+Argon2id measurement on this host, at the OWASP minimum parameters
+(`m=19456, t=2, p=1`):
+
+```text
+argon2id m=19456,t=2,p=1 hashes=10
+mean_ms=20.9 p50_ms=20.4 min_ms=19.5 max_ms=23.8
+meets_50ms=NO
+```
+
+- **N11 — Argon2id is below the E3 §15 50 ms target on this host** (20.9 ms
+  mean). Either raise `ARGON2_TIME_COST` until the measurement clears 50 ms on
+  the pilot host, or record an explicit accepted deviation. Note this is a fast
+  desktop CPU, not "production hardware"; the criterion is not satisfied either
+  way.
+
+Rollback rehearsal on the disposable source database:
+
+```text
+$ alembic downgrade -1
+Running downgrade 3a4b5c6d7e8f -> 2f3b4c5d6e7a
+2f3b4c5d6e7a
+$ alembic upgrade head
+Running upgrade 2f3b4c5d6e7a -> 3a4b5c6d7e8f
+3a4b5c6d7e8f (head)
+$ select counts
+tenants=2 conversations=2 messages=4
+```
+
+**E3 remains OPEN.** Eight of twelve criteria are NOT RUN or PARTIAL, and N11 is
+a measured FAIL. This is expected: E3 is a provisioned-environment gate and no
+provisioned environment exists.
+
+### R12-I.6 — E1 clean re-run on the unpatched pinned stack
+
+Stack started from the pinned compose file, image digest
+`sha256:1d4f852f...afe6`, models `speaches-ai/piper-ar_JO-clartts-medium` and
+`Systran/faster-whisper-small`, no manual patching:
+
+```text
+$ curl -H "Authorization: Bearer <dummy>" http://127.0.0.1:18001/v1/models
+{"data":[{"id":"speaches-ai/piper-ar_JO-clartts-medium",...,"task":"text-to-speech"},
+         {"id":"Systran/faster-whisper-small",...}]}
+
+$ harness.py health ...
+- tts: healthy=True status=200
+- stt: healthy=True status=200
+```
+
+Three consecutive `roundtrip` runs (20 MSA + 20 Egyptian + 20 Gulf phrases each):
+
+```text
+run 1: msa n=20 ok=0 · egyptian n=20 ok=0 · gulf n=20 ok=0
+run 2: msa n=20 ok=0 · egyptian n=20 ok=0 · gulf n=20 ok=0
+run 3: msa n=20 ok=0 · egyptian n=20 ok=0 · gulf n=20 ok=0
+```
+
+**0 of 180 round-trips succeeded; CER mean and range are undefined.** Direct TTS
+call returns HTTP 500 with:
+
+```text
+RuntimeError: Invalid fd was supplied: -1
+  File "piper/voice.py", line 54, in phonemize
+    text = tashkeel_run(text)
+  File "piper_phonemize/__init__.py", line 74, in tashkeel_run
+    return _tashkeel_run(tashkeel_model, text)
+```
+
+**Finding N8 is confirmed and remains OPEN.** The pinned image cannot synthesise
+Arabic at all without the tashkeel model copied in by hand. The R10-F and R12-E
+CER numbers therefore describe a **patched** container, not the pinned compose
+file. Reproducing them requires downloading the `piper-phonemize` release tarball
+and copying `libtashkeel_model.ort` into the container — not done in R12-I,
+because the honest result of a clean run is the failure above.
+
+Operational note (not a numbered finding): the compose file defaults
+`API_KEY` to an empty string, and Speaches answers **403** to every request in
+that state. The documented run needs a non-empty dummy key; R12-E used
+`SPEECH_EVAL_API_KEY=eval-speaches-2026-12-05`, and R12-I reproduced with the
+same dummy value. `docker-compose.speech-eval.yml` should state this explicitly.
+
+**E1 stays SELF-ASSESSED.** Technical evidence exists and is documented, but it
+is only reproducible with an eval-time patch, and the unpatched image fails 100%
+of Arabic TTS requests. `ops/voice-evidence/provider_eval/thresholds.yml` now
+carries the D6 values, and `docs/closure/E1_ACCEPTANCE_PACK.md` states the N6/N8
+position with an empty signature block.
+
+### R12-I.7 — Gate state after R12-I
+
+| Gate | State | Basis |
+|---|---|---|
+| Engineering acceptance | **SATISFIED** | Unchanged; CI green |
+| E1 — speech provider | **SELF-ASSESSED** | Technical evidence exists (patched container); N8 open; owner signature pending |
+| E2 — accessibility | **OPEN** | Unchanged; human reviewer required |
+| E3 — infrastructure | **OPEN** | 8/12 §15 criteria NOT RUN or PARTIAL; N11 measured FAIL |
+| E4 — restore rehearsal | **OPEN** | Unmodified script exits 1 after a successful restore (N10) |
+| Independent security assessment | **OPEN** | Unchanged |
+| G18 / G19 | **OPEN** | Unchanged; owner + legal |
+| Owner authorization | **OPEN** | Register empty |
+
+**Verdict: NO-GO. Tier 1 (closed friendly pilot): NOT AVAILABLE.**
+
+### R12-I.8 — Honest gaps
+
+- The restore works, but the script that certifies it is wrong (N10). A follow-up
+  must fix the assertion and re-run; until then E4 is OPEN.
+- `messages` has no database-layer tenant isolation (N9). Application-level
+  joins are the only control.
+- E1 numbers are not reproducible from the pinned compose file (N8).
+- Argon2id is below the E3 target on this host (N11).
+- Nothing in R12-I is independent. Every gate above still needs a human outside
+  the agent loop.
+
+### R12-I.9 — Reproduce
+
+```bash
+docker network create r12i-net
+docker run -d --name r12i-source --network r12i-net -p 127.0.0.1:5441:5432 \
+  -e POSTGRES_PASSWORD=*** -e POSTGRES_DB=helix pgvector/pgvector:pg16
+cd backend
+DATABASE_URL='postgresql+psycopg://postgres:***@127.0.0.1:5441/helix' \
+  TENANT_CONTEXT_HMAC_SECRET="$(openssl rand -hex 32)" alembic upgrade head
+# seed, then dump:
+pg_dump -Fc -U postgres -h 127.0.0.1 -p 5441 -d helix -f helix.dump
+# target, role per E3 runbook §5, then the UNMODIFIED script:
+RESTORE_TARGET_ISOLATED=YES PGSERVICE=restore_target \
+  PGSERVICEFILE=/path/.tmp_pg_service scripts/restore_rehearsal.sh helix.dump 3a4b5c6d7e8f
+```
+
+All containers, the private network, the service file and the temporary
+artefacts were removed after the run. The `r3-*` containers were not touched.

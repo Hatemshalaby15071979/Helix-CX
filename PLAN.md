@@ -96,8 +96,8 @@ and stops at SELF-ASSESSED unless the outside party signs:
 | Engineering acceptance | **SATISFIED** (GREEN; CI + clean-room evidence) | Not an outside-person gate; owner authorization is |
 | E1 — speech provider | **SELF-ASSESSED** (R10-F measured technical evidence; owner signature pending) | Owner signature on the acceptance pack |
 | E2 — accessibility | **OPEN** → **SELF-ASSESSED** (R12-D owner-run Orca self-test) → **INDEPENDENTLY_SIGNED** (trained reviewer) | Human screen-reader sign-off |
-| E3 — infrastructure | **OPEN** → **SELF-ASSESSED** (R12-F self-hosted pilot substitute) → **INDEPENDENTLY_SIGNED** (hosting provider / real exposure) | Provisioned validated pilot |
-| E4 — restore rehearsal | **OPEN** → **SELF-ASSESSED** (R12-F self-hosted rehearsal substitute) → **INDEPENDENTLY_SIGNED** (operator) | Production-equivalent restore rehearsal |
+| E3 — infrastructure | **OPEN** (R12-I executed all 12 §15 criteria; 6 NOT RUN, 1 FAIL/N11, 1 PARTIAL) | Provisioned validated pilot |
+| E4 — restore rehearsal | **OPEN** (R12-I: unmodified script restores correctly but exits 1 on its own wrong `messages` assertion — N10) | Script fix + re-run, then production-equivalent rehearsal |
 | Independent security assessment | **OPEN** → **SELF-ASSESSED** (R12-C automated self-assessment) → **INDEPENDENTLY_SIGNED** (firm) | External pentest report |
 | G18/G19 | **PROVISIONAL** → owner confirmation + legal advice → **INDEPENDENTLY_SIGNED** (owner/legal) | Owner decisions |
 | Owner authorization | **OPEN** → **SELF-ASSESSED** (register) → **INDEPENDENTLY_SIGNED** (owner) | Signed approval register entry |
@@ -120,8 +120,9 @@ production gate process; self-assessed; NOT deployed; independent sign-offs open
 | Peak RSS | 1902 MiB |
 | GPU | **NOT MEASURED** (N7) |
 | R12-E cross-check (2026-12-05) | Same pinned stack re-measured: CER MSA 0.121 · Egyptian 0.1907 · Gulf 0.1583; p95 @ n=12 56.5 s; GPU NOT MEASURED confirmed. **Drift vs R10-F (dated 2026-12-05): CER −0.03/+0.0176/−0.016 (dialects differ run-to-run within synthetic variance); p95 @ n=12 −3.7 s. Both runs synthetic TTS→STT loops; treat CER deltas as run variance, not quality change.** |
-| E1 | **SELF-ASSESSED** — technical evidence measured (R10-F); owner signature pending; not independent. Gate not **PASSED** until signed |
-| E2 / E3 / E4 | **OPEN** → **SELF-ASSESSED** path pending (R12-D / R12-F); not yet done |
+| E1 | **SELF-ASSESSED** — technical evidence measured (R10-F/R12-E on a patched container); R12-I clean unpatched run failed 0/180 (N8); owner signature pending; not independent. Gate not **PASSED** until signed |
+| E2 | **OPEN** — automated pass done (R12-D); human screen-reader reviewer pending |
+| E3 / E4 | **OPEN** — R12-I executed E3 §15 (6 NOT RUN, 1 FAIL, 1 PARTIAL) and the unmodified E4 script (restore OK, script assertion wrong — N10) |
 | Independent security assessment | **OPEN** — not performed |
 | G18 / G19 | **PROVISIONAL** — owner + legal confirmation pending |
 | Owner authorization | **OPEN** — register empty |
@@ -369,8 +370,10 @@ R11-D needs B and C. R11-H is last.
 | R12-C Automated security assessment | A | **DONE** (gate stays OPEN — tool classes not run) | `docs/closure/evidence.md` §R12-C |
 | R12-D Accessibility self-test | A | **DONE** (automated; E2 OPEN pending owner table) | `docs/closure/evidence.md` §R12-D; `docs/closure/E2_SELF_TEST_GUIDE.md` |
 | R12-E Speech cross-check | A | **DONE** | `docs/closure/evidence.md` §R12-E |
-| R12-F Self-hosted pilot substitute | A | **DONE** | `docs/closure/evidence.md` §R12-F |
+| R12-F Self-hosted pilot substitute | A | **PARTIAL** (restore lacked roles/grants from the script) | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | A | **DONE** | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` |
+| R12-H Honesty audit and correction | A | **PARTIAL** (E3/E4 downgraded to OPEN) | `docs/closure/evidence.md` §R12-H |
+| R12-I Honest E4 redo + messages probe + E3 §15 + E1 clean re-run | A | **DONE** (E3/E4 stay OPEN; N9/N10/N11; N8 confirmed) | `docs/closure/evidence.md` §R12-I; `docs/closure/E1_ACCEPTANCE_PACK.md` |
 
 R12-B outcome in one line: the control set exists and is tested; the legal
 mapping is **not** established, because no official text was machine-readable

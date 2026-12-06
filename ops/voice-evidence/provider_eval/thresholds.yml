@@ -1,29 +1,34 @@
-# Provider-evaluation thresholds — OWNER TO DECIDE.
+# Provider-evaluation thresholds — D6 assisted-mode pilot targets.
 #
-# Every value below is null on purpose. While a value is null the harness
-# prints the measured number and the verdict "OWNER TO DECIDE"; it never
-# invents a pass/fail. Fill a value only after you have decided the target.
+# These values are the owner-facing D6 decision recorded in PLAN.md §3 D6
+# (2026-12-05). They are assisted-mode ceilings for a CPU-only pilot, not a
+# real-time target. The separate real-time gate (p95 <= 2000 ms at n=8 on a
+# measured GPU path) is NOT encoded here and remains NOT MEASURED.
+#
+# The harness prints the measured number and a pass/fail verdict against these
+# values. Changing a value changes the verdict; the owner may override, and any
+# override must be recorded in docs/closure/evidence.md.
 #
 # Units: CER = character error rate (0.0 = perfect, 1.0 = 100% wrong);
 # latency in milliseconds; RTF = real-time factor (synthesis wall time /
 # audio duration; < 1.0 is faster than real time).
 
 cer_max:
-  msa: null          # e.g. 0.10 means 10% character error allowed
-  egyptian: null
-  gulf: null
+  msa: 0.15          # measured mean 0.121 (R12-E)
+  egyptian: 0.30     # measured mean 0.1907 (R12-E)
+  gulf: 0.25         # measured mean 0.1583 (R12-E)
 
 latency_ms_max:
-  p50: null
-  p95: null
+  p50: 6000
+  p95: 12000         # measured p95 10.3 s at n=2 (CPU)
 
-rtf_max: null        # e.g. 0.50 means synthesis must run at least 2x real time
+rtf_max: 0.50        # synthesis must run at least 2x real time
 
-error_rate_max: null # fraction of requests allowed to fail, e.g. 0.01
+error_rate_max: 0.01 # fraction of requests allowed to fail
 
 # Concurrency points the harness will exercise (owner inputs: 1,2,4,8,12).
 concurrency_targets: [1, 2, 4, 8, 12]
 
 # First-pilot design target. The harness reports the highest concurrency that
 # keeps p95 within latency_ms_max.p95; this is context, not a pass criterion.
-pilot_concurrency: 8
+pilot_concurrency: 2

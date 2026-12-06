@@ -64,7 +64,9 @@ not reviewed by a lawyer."** Every legal citation is `UNVERIFIED` — see
 | [`closure/verification/COMPLIANCE_ATTACK_BRIEF.md`](closure/verification/COMPLIANCE_ATTACK_BRIEF.md) | The ten objections a reviewer would raise |
 | [`closure/verification/SECURITY_ATTACK_BRIEF.md`](closure/verification/SECURITY_ATTACK_BRIEF.md) | Brief for an independent second-agent security pass (no prior findings disclosed) |
 | [`closure/E2_SELF_TEST_GUIDE.md`](closure/E2_SELF_TEST_GUIDE.md) | Owner script for the 18-workflow Orca screen-reader self-test |
-| [`closure/SELF_ASSESSMENT_SUMMARY.md`](closure/SELF_ASSESSMENT_SUMMARY.md) | Consolidated R12 self-assessment evidence (R12-A through R12-G) |
+| [`closure/E1_ACCEPTANCE_PACK.md`](closure/E1_ACCEPTANCE_PACK.md) | E1 speech-provider acceptance pack: pinned artefacts, licences, D6 thresholds, N6/N8 caveats, empty signature block |
+| [`closure/E3_INFRASTRUCTURE_RUNBOOK.md`](closure/E3_INFRASTRUCTURE_RUNBOOK.md) | Provisioned-pilot runbook and the §15 pass/fail criteria |
+| [`closure/SELF_ASSESSMENT_SUMMARY.md`](closure/SELF_ASSESSMENT_SUMMARY.md) | Consolidated R12 self-assessment evidence (R12-A through R12-G; R12-H/I corrections in `closure/evidence.md`) |
 
 The tools are operator CLI only: `python -m app.services.dsr export|erase|consent`.
 

@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-06 (R12-I corrective record update; E3/E4 downgraded to OPEN pending honest re-run; R12-H PARTIAL with hand-created roles/grants finding).
+**Last updated:** 2026-12-06 (R12-I complete: honest E4 redo with the unmodified script — restore succeeded, script assertion wrong, E4 stays OPEN; `messages` isolation probe; E3 §15 executed; E1 clean unpatched re-run).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** CI green on `main`; last measured full suite **1087 passed,
@@ -46,8 +46,8 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 | Engineering acceptance | **SATISFIED** | CI on the pushed commit; dated evidence in [`docs/closure/evidence.md`](docs/closure/evidence.md). Not an outside-person gate |
 | E1 — speech provider | **SELF-ASSESSED** | Technical evidence measured (R10-F); owner-signed acceptance with thresholds and licence position still required |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | R12-F evidence incomplete (restore rehearsal lacked proper roles/grants); R12-I re-running in throwaway container. Operator sign-off requires INDEPENDENTLY_SIGNED |
-| E4 — restore rehearsal | **OPEN** | R12-H evidence partial (role/grants were hand-created, not from restore script); R12-I re-running unmodified script for honest evaluation. Operator sign-off requires INDEPENDENTLY_SIGNED |
+| E3 — infrastructure | **OPEN** | R12-I executed all 12 §15 criteria: 3 PASS (secrets/repo, migration, role), 1 PASS-with-caveat (RLS), 1 FAIL (Argon2 20.9 ms < 50 ms → **N11**), 1 PARTIAL (rollback), 6 NOT RUN (no provisioned pilot). Operator sign-off requires INDEPENDENTLY_SIGNED |
+| E4 — restore rehearsal | **OPEN** | R12-I ran the **unmodified** script: restore succeeded (revision `3a4b5c6d7e8f`, 0 unvalidated constraints, 7/7 tenant tables protected, grants restored from the dump, RTO 10 s), but the script exited 1 on its own wrong assertion (**N10**: expects 8 RLS tables incl. `messages`, which is a shared table). E4 closes only when the script exits 0 unmodified |
 | Independent security assessment | **OPEN** | R12-C produces SELF-ASSESSED (automated + cross-agent, not independent); an external firm produces INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
@@ -65,30 +65,55 @@ cannot be reached by simulation.
 | 1 — closed friendly pilot | A few consenting people you know, on this machine, LAN/VPN only, with a written risk-acceptance note | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
-**Latest measured speech state (R12-E cross-check, 2026-12-05):** Speaches (MIT) +
+**Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
 `Systran/faster-whisper-small` STT; Piper `ar_JO-clartts-medium` TTS through
-Speaches (voice CC-BY-4.0; engine GPL-3.0 — finding **N6**). CPU-only run:
-CER mean MSA 0.121 / Egyptian 0.1907 / Gulf 0.1583; p95 round-trip 9.8 s at
-n=2, 39.9 s at n=8, 56.5 s at n=12; peak RSS 1902 MiB (R10-F container);
-GPU **NOT MEASURED** (finding **N7** confirmed); the image ships without the
-tashkeel model (finding **N8**). All thresholds remain **OWNER TO DECIDE**.
+Speaches (voice CC-BY-4.0; engine GPL-3.0 — finding **N6**). The **unpatched**
+pinned stack returns HTTP 500 for every Arabic TTS request
+(`RuntimeError: Invalid fd was supplied: -1`), so **0 of 180** round-trips
+succeeded across three runs and CER is undefined — finding **N8** confirmed.
+The R12-E numbers (CER mean MSA 0.121 / Egyptian 0.1907 / Gulf 0.1583; p95
+round-trip 9.8 s at n=2, 39.9 s at n=8, 56.5 s at n=12; peak RSS 1902 MiB)
+describe a **patched** container only. GPU **NOT MEASURED** (finding **N7**).
+D6 assisted-mode thresholds are now in
+`ops/voice-evidence/provider_eval/thresholds.yml`; the real-time gate (p95 ≤
+2000 ms at n=8 on a GPU path) is NOT MEASURED.
 
 **Open findings:** N6 (no permissive verified Arabic TTS path; maintained Piper
 fork is GPL-3.0), N7 (AMD ROCm path unverified on the RX 6700 XT), N8 (Speaches
-image missing the tashkeel phonemizer model).
+image missing the tashkeel phonemizer model — unpatched Arabic TTS fails 100%),
+N9 (`messages` has no `tenant_id`/RLS, so `helix_runtime` can read every
+tenant's messages with a direct select; isolation depends on joining
+`conversations`), N10 (`scripts/restore_rehearsal.sh` asserts 8 RLS tables
+including `messages`; the correct count is 7, so the script exits 1 after a
+successful restore), N11 (Argon2id 20.9 ms mean on this host, below the E3 §15
+50 ms target).
 
-**Next action:** All R12 self-assessment stages (A–G) complete. Next steps are owner-only gates requiring outside parties:
-1. E1 — Owner speech acceptance: Sign E1_ACCEPTANCE_PACK.md with thresholds and licence position
-2. E2 — Human accessibility review: Named screen-reader reviewer completes E2_SELF_TEST_GUIDE.md
-3. E3 — Provisioned pilot: Hosting provider provisions validated pilot (TLS, secrets, firewall, monitoring)
-4. E4 — Production restore rehearsal: Operator executes production-equivalent restore with measured RPO/RTO
-5. Independent security assessment: External firm conducts assessment
-6. G18/G19 — Legal confirmation: Owner confirms provisional decisions after local legal advice
-7. Owner authorization: Named, signed entry in the approval register
+**Next action:** R12-A…R12-I are complete; the remaining work is owner-only
+gates plus four engineering follow-ups. Engineering follow-ups (agents, no
+outside party needed):
+1. Fix the `messages` assertion in `scripts/restore_rehearsal.sh` (N10), re-run,
+   and E4 becomes SELF-ASSESSED if the unmodified script exits 0.
+2. Decide the `messages` isolation model (N9): add `tenant_id` + RLS, or add a
+   regression test proving no code path reads `messages` outside the
+   tenant-scoped join.
+3. Raise `ARGON2_TIME_COST` until the measurement clears 50 ms on the pilot host,
+   or record an accepted deviation (N11).
+4. Make the speech stack reproducible: bake the tashkeel model into the eval
+   image and document the required non-empty `SPEECH_EVAL_API_KEY` (N8).
+
+Owner-only gates requiring outside parties:
+1. E1 — Owner speech acceptance: sign `docs/closure/E1_ACCEPTANCE_PACK.md` with
+   thresholds and licence position (block is empty)
+2. E2 — Human accessibility review: named screen-reader reviewer completes `E2_SELF_TEST_GUIDE.md`
+3. E3 — Provisioned pilot: hosting provider provisions the validated pilot (TLS, secrets, firewall, monitoring)
+4. E4 — Production restore rehearsal: operator executes production-equivalent restore with measured RPO/RTO
+5. Independent security assessment: external firm conducts assessment
+6. G18/G19 — Legal confirmation: owner confirms provisional decisions after local legal advice
+7. Owner authorization: named, signed entry in the approval register
 
 Consolidated self-assessment evidence: `docs/closure/SELF_ASSESSMENT_SUMMARY.md`
-(R12-G). Honesty audit of all R12 claims: R12-H complete, see
-`docs/closure/evidence.md` §R12-H.
+(R12-G). Honesty audit of all R12 claims: R12-H PARTIAL, corrected by R12-I —
+see `docs/closure/evidence.md` §R12-H and §R12-I.
 
 ---
 
@@ -180,7 +205,7 @@ Before you stop:
 | R12-F Self-hosted pilot substitute | CodeBuddy (DeepSeek-V4.1-Flash) | PARTIAL (restore lacked roles/grants from script) | `main` | 2026-12-05T21:00Z | 2026-12-05T22:15Z | `docs/closure/evidence.md` §R12-F |
 | R12-G Consolidation | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T22:15Z | 2026-12-05T22:45Z | `docs/closure/SELF_ASSESSMENT_SUMMARY.md` (CI `47571181446`, `47572715682`) |
 | R12-H Honesty audit and correction | Claude (GLM via CodeBuddy, agent A) | PARTIAL (hand-created roles/grants; not from restore script) | `main` | 2026-12-05T22:20Z | 2026-12-06T02:30Z | `docs/closure/evidence.md` §R12-H |
-| R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | IN PROGRESS | `main` | 2026-12-06T03:50Z | — | — |
+| R12-I Honest E4 redo + messages isolation | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T03:50Z | 2026-12-06T12:55Z | `docs/closure/evidence.md` §R12-I |
 
 ### Entry template (copy verbatim)
 
@@ -253,12 +278,39 @@ Before you stop:
 - **Files owned:** `AGENTS.md`, `PLAN.md`, `docs/closure/evidence.md`, `docs/closure/E1_ACCEPTANCE_PACK.md`, `ops/voice-evidence/provider_eval/thresholds.yml`, any temp files created.
 - **Do NOT touch:** `backend/app/**`, `backend/tests/**`, `ops/**`, `.github/workflows/**`, `restore_rehearsal.sh`, `CONSTITUTION.md`, any credential.
 - **Dependencies / blocked by:** None (audit + fresh container work).
-- **Sign-out (UTC):** pending
-- **Result:** IN PROGRESS
-- **Commits:** pending
-- **CI run:** pending
-- **Evidence:** pending — will be `docs/closure/evidence.md` §R12-I
-- **Next:** STEP 1 (docs-only record correction commit)
+- **Sign-out (UTC):** 2026-12-06T12:55:00Z
+- **Result:** COMPLETE for every step that could run on this machine; the honest
+  outcome is that **E3 and E4 stay OPEN**.
+  - **Step 1 — record correction:** R12-H set to PARTIAL, E3/E4 to OPEN, R12-F
+    wording neutralised, Correction note under §R12-H (commit `cb3f7e6`).
+  - **Step 2 — fresh isolated stack:** throwaway `pgvector/pgvector:pg16`
+    source + target on a private network bound to `127.0.0.1`; `alembic upgrade
+    head` → `3a4b5c6d7e8f` (single head); seeded 2 tenants / 2 conversations /
+    4 messages (synthetic).
+  - **Step 3 — `messages` probe as `helix_runtime`:** tenant tables fail closed
+    on no-context and forged-context; `messages` returns all 4 rows under every
+    context → **N9**.
+  - **Step 4 — real restore with the UNMODIFIED script:** restore succeeded
+    (revision match, 0 unvalidated constraints, 7/7 tenant tables protected,
+    grants restored from the dump, RTO 10 s, backup age 17 s); the script then
+    exited 1 on its own wrong assertion `protected_tables_with_RLS=7 expected=8`
+    → **N10**. E4 stays OPEN by the pre-agreed rule.
+  - **Step 5 — E3 §15:** 3 PASS, 1 PASS-with-caveat, 1 FAIL (Argon2 20.9 ms <
+    50 ms → **N11**), 1 PARTIAL (rollback), 6 NOT RUN. E3 stays OPEN.
+  - **Step 6 — E1 clean re-run:** unpatched pinned stack, 3 runs × 60 phrases →
+    **0/180** successes, TTS HTTP 500 `RuntimeError: Invalid fd was supplied: -1`
+    → **N8** confirmed and open. D6 thresholds written to `thresholds.yml`;
+    `docs/closure/E1_ACCEPTANCE_PACK.md` created with an empty signature block.
+  - All throwaway containers, the private network, the 0600 service file and
+    temporary artefacts were removed. `r3-*` containers were not touched.
+- **Commits:** `cb3f7e6` (record correction) + this commit (evidence §R12-I,
+  E1 pack, D6 thresholds, status update)
+- **CI run:** pending — filled in the follow-up sign-out commit
+- **Evidence:** `docs/closure/evidence.md` §R12-I;
+  `docs/closure/E1_ACCEPTANCE_PACK.md`;
+  `ops/voice-evidence/provider_eval/thresholds.yml`
+- **Next:** engineering follow-ups N10/N9/N11/N8 (see §1 "Next action"), then the
+  owner-only gates
 
 ### 2026-12-05T22:15:00Z — R12-G consolidation — CodeBuddy (DeepSeek-V4.1-Flash)
 
