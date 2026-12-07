@@ -3710,3 +3710,117 @@ Lock, lint, migrate, test, build, audit  Pytest  2026-12-06T22:09:40.0324747Z ==
 The claim, evidence/count, and status commits are documentation-only. No test
 result is inferred for the final sign-out commit; it is checked by its own CI
 run after push. Verdict remains **NO-GO**; Tier 1 remains **NOT AVAILABLE**.
+
+### R13-D — runtime-role authentication (N12), 2026-12-07
+
+Environment: local `helix-test-db` (PostgreSQL 16 + pgvector) on port 5439,
+database `helix_r13d` migrated to the single head `b7e4c1a9d2f5` with a fresh
+`TENANT_CONTEXT_HMAC_SECRET`; real Redis on 6379. `helix_runtime` is
+NOSUPERUSER/NOBYPASSRLS and NOLOGIN here, so the repro connects as `postgres`
+and issues `SET ROLE helix_runtime` — the shape
+`docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md:22,28` describes. Two tenants
+and one user each were seeded.
+
+Before the fix, the sign-in path reads `users` before setting any tenant
+context, so RLS hides every row:
+
+```text
+$ python /tmp/repro_n12.py
+EFFECTIVE ROLE: current_user=helix_runtime is_superuser=off
+SELECT count(*) FROM users -> 0 (RLS hides rows without tenant context)
+LOGIN FAILED: AuthenticationError: incorrect email or password
+EXIT=1
+```
+
+Control: the same code and data as the superuser (BYPASSRLS) succeed, which
+isolates the cause to the runtime role rather than the credentials:
+
+```text
+$ python /tmp/repro_n12.py --as-postgres
+EFFECTIVE ROLE: current_user=postgres is_superuser=on
+SELECT count(*) FROM users -> 2 (RLS hides rows without tenant context)
+LOGIN OK: user-a@tenant-a.test tenant=2b9782bc-5f2c-427d-87de-d3a46d7242e0
+EXIT=0
+```
+
+After the fix, with the same effective role:
+
+```text
+$ python /tmp/repro_n12.py
+EFFECTIVE ROLE: current_user=helix_runtime is_superuser=off
+SELECT count(*) FROM users -> 0 (RLS hides rows without tenant context)
+LOGIN OK: user-a@tenant-a.test tenant=2b9782bc-5f2c-427d-87de-d3a46d7242e0
+EXIT=0
+```
+
+End-to-end through the real ASGI app as a least-privilege LOGIN role
+(`helix_app`: NOSUPERUSER, NOBYPASSRLS, `ALTER ROLE helix_app SET role =
+helix_runtime`, so `current_user` is `helix_runtime` and `is_superuser` is
+off):
+
+```text
+$ python /tmp/e2e_auth_runtime.py
+EFFECTIVE ROLE: current_user=helix_runtime is_superuser=off
+PASS  POST /auth/token (tenant-scoped) — HTTP 200
+PASS  access + refresh issued
+PASS  GET /auth/me — HTTP 200
+PASS  identity matches — {"id":"d790556a-…","email":"user-a@tenant-a.test",…}
+PASS  POST /auth/token (no tenant) — HTTP 200
+PASS  cross-tenant login refused — HTTP 401
+PASS  POST /auth/token/refresh — HTTP 200
+PASS  POST /auth/logout — HTTP 204
+PASS  revoked refresh token refused — HTTP 401
+E2E_AUTH_RUNTIME=OK
+```
+
+CI on `438b07b24d8cec6b927486e52fb75180d92f6ae5`, run `47870687633`
+(both jobs success):
+
+```text
+$ gh run view 47870687633 --log | rg 'passed, .*skipped' | tail -n 1
+Lock, lint, migrate, test, build, audit  Pytest  … ========== 1170 passed, 11 skipped, 498 warnings in 258.38s (0:04:18) ==========
+
+$ gh run view 47870687633 --log | rg 'Assert authentication under helix_runtime' | rg 'SEEDED|PASS'
+… SEEDED tenant=3e0c1fd7-5871-4513-b9a4-2fab0861135b
+… PASS  POST /auth/token (tenant-scoped) — HTTP 200 {"access_token":"***",…}
+… PASS  GET /auth/me — HTTP 200 {"id":"5b3f5bc6-…","email":"smoke@smoke.test",…}
+… PASS  identity matches — {…"email":"smoke@smoke.test"…}
+… PASS  POST /auth/token (no tenant) — HTTP 200 {"access_token":"***",…}
+… PASS  cross-tenant login refused — HTTP 401
+… PASS  POST /auth/token/refresh — HTTP 200 {"access_token":"***",…}
+… PASS  POST /auth/logout — HTTP 204
+… PASS  revoked refresh token refused — HTTP 401
+```
+
+Local static and targeted checks:
+
+```text
+$ uv run --frozen --no-sync ruff check app/… tests/agents/test_hmac_tenant_context.py
+All checks passed!
+$ uv run --frozen --no-sync ruff format --check app/… tests/agents/test_hmac_tenant_context.py
+6 files already formatted
+$ uv run --frozen --no-sync mypy app
+Success: no issues found in 107 source files
+
+$ TEST_HMAC_DATABASE_URL=… TEST_HMAC_RUNTIME_URL=… pytest tests/agents/test_hmac_tenant_context.py -q
+7 passed in 1.75s
+
+$ pytest tests/test_login_throttling.py tests/test_token_lifecycle.py tests/test_api.py \
+    tests/test_cross_tenant_matrix.py tests/test_journey.py tests/test_argon2_passwords.py \
+    tests/agents/test_hmac_tenant_context.py -q
+206 passed, 5 skipped, 116 warnings in 27.72s
+```
+
+A local full-suite run without the service Postgres, Redis or Ollama produced
+21 failures and 43 errors, all inside environment-dependent files
+(`test_rls_integration`, `test_tenant_secret_guard`, `test_retention`,
+`test_phase9_real_provider`, `test_phase10_provider`, `test_embeddings`); none
+touched the changed modules. The CI run above, on the service stack, is the
+authoritative count.
+
+Residual, stated plainly: the no-tenant sign-in walks the active tenants one
+at a time, so it depends on the `tenants` SELECT that N13 records as
+over-exposed (ids, names, domains, settings). That is the existing pre-auth
+path, not a new exposure, but N13 remains an owner decision. N12's
+independent re-verification by agent C has not been re-run. Verdict remains
+**NO-GO**; Tier 1 remains **NOT AVAILABLE**.

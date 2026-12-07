@@ -27,16 +27,18 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-07 (R13-E records correction: N12-N16 listed with owners — N12 HIGH and N15 owned by agent B, N13/N14 owner decisions, N16 agent A; N11 PASS on this host only; R11-B/R11-D drafted and awaiting verification; engineering acceptance limited to the superuser CI configuration; verdict NO-GO, Tier 1 NOT AVAILABLE).
+**Last updated:** 2026-12-07 (R13-D: N12 fixed — tenant context is set before every RLS-scoped auth read and re-applied after each commit; the smoke job now signs in, refreshes, logs out and refuses a cross-tenant login as `helix_runtime`. Engineering acceptance covers the runtime role for those paths; the full suite still runs as superuser. N13-N15 remain; verdict NO-GO, Tier 1 NOT AVAILABLE).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** the R13-C sign-out commit
-`02788f50d7931fe077ec3f8c4200a9c94699bbfa` passed CI run `47709199616` (both
-jobs green) with **1169 passed, 11 skipped, 0 failed**. Later documentation-only
-commits have their own green CI runs.
-**Verdict: NO-GO.** CI is green on the latest completed verification head, but
-N12 blocks runtime acceptance; owner-owned gates and the independent security
-assessment are open, and the approval register is empty.
+**Engineering:** the R13-D commit
+`438b07b24d8cec6b927486e52fb75180d92f6ae5` passed CI run `47870687633` (both
+jobs green) with **1170 passed, 11 skipped, 0 failed**, and the smoke job's
+eight runtime-role authentication checks all PASS. The previous head
+`02788f50d7931fe077ec3f8c4200a9c94699bbfa` measured 1169 passed on run
+`47709199616`.
+**Verdict: NO-GO.** CI is green on the latest head and N12 is fixed, but the
+owner-owned gates, the independent security assessment and the empty approval
+register still block acceptance.
 
 **Gate vocabulary (R12).** Every gate is exactly one of **OPEN**,
 **SELF-ASSESSED** (done by the agents, with pasted evidence, not independent),
@@ -46,26 +48,27 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED only for the superuser CI configuration; not demonstrated under the runtime role** | Run `47709199616` succeeded (both jobs) on the R13-C sign-out commit, but CI exercises the superuser database role only. Not demonstrated under `helix_runtime` until R13-D lands. Not an outside-person gate |
+| Engineering acceptance | **SATISFIED for the superuser CI suite and, for sign-in / authenticated request / refresh / logout, demonstrated under the runtime role** | Run `47870687633` succeeded (both jobs) on `438b07b`: `pytest` ran as superuser, and the smoke job's "Assert authentication under helix_runtime" step passed 8/8 against the app connected as `helix_runtime` (NOSUPERUSER/NOBYPASSRLS). The rest of the suite still runs as superuser. Not an outside-person gate |
 | E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | **N11 PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host.** Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
+| E3 — infrastructure | **OPEN** | **N11 PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host.** Six R12-I §15 items remain NOT RUN. N12 is fixed with runtime-role CI coverage (R13-D) |
 | E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified script to exit 0 at schema head `b7e4c1a9d2f5`. Toy-scale, same-host restore: RTO 11 s; RPO not measured. Production-equivalent restore and operator sign-off remain open |
-| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V, but N12-N15 remain; an external firm has not assessed the system and is required for INDEPENDENTLY_SIGNED |
+| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V, and N12 is fixed with runtime-role CI coverage, but N13-N15 remain; an external firm has not assessed the system and is required for INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 **What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
 Tier 1 (closed friendly pilot) is **NOT AVAILABLE**. Tier 1 needs E2 and the
-security gate at SELF-ASSESSED, N12 fixed with a green runtime-role CI job, and
-the owner's written risk-acceptance note; today none of these holds. Tier 2
-(commercial use in Egypt or the Gulf) requires real independent legal, security
-and accessibility sign-offs and cannot be reached by simulation.
+security gate at SELF-ASSESSED, a green runtime-role CI job (N12 — now green),
+and the owner's written risk-acceptance note; E2, the security gate and the
+owner note are still open, so Tier 1 is not available. Tier 2 (commercial use
+in Egypt or the Gulf) requires real independent legal, security and
+accessibility sign-offs and cannot be reached by simulation.
 
 | Tier | Allowed | Not allowed |
 |---|---|---|
 | 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
-| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED, N12 is fixed with a green runtime-role CI job, and the owner records written risk acceptance (none holds today) | Public internet exposure, paying clients, sensitive data |
+| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED and the owner records written risk acceptance (N12 is fixed and green; those three are not) | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
@@ -91,14 +94,15 @@ D6 assisted-mode thresholds are now in
 | N9 | — | agent B | FIXED at the database layer and independently reproduced in R13-V |
 | N10 | — | agent B | CLOSED; unmodified restore script exits 0 |
 | N11 | — | agent B | PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host |
-| **N12** | **HIGH** | **agent B** | App cannot run under `helix_runtime`; CI never exercises the runtime role; production role to be confirmed in R13-D |
+| **N12** | **HIGH** | **agent B** (R13-D completion by agent A) | **FIXED in R13-D.** Sign-in, bearer/cookie/voice principal resolution, refresh and logout now set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Proven under a NOSUPERUSER/NOBYPASSRLS role by `test_pg_app_login_under_runtime_role` and by the smoke job's eight checks on `438b07b` (run `47870687633`). Production shape recorded: `helix_runtime` is NOSUPERUSER/NOBYPASSRLS; the app may log in as it directly (`backend/smoke/init/01-role.sql`) or through a login role that `SET ROLE`s into a NOLOGIN `helix_runtime` (`docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md:22,28`). Both were exercised. Independent re-verification by agent C is not yet re-run |
 | **N13** | **MEDIUM** | owner decision (after agent B's report) | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session |
 | N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content |
 | N15 | LOW | agent B | Write-side RLS checks for `messages` and `user_roles` are untested |
 | N16 | INFO | agent A | The R13-A report names the wrong query-plan index |
 
-N12 and N15 are engineering tasks owned by agent B, not agent A. N12 stays
-open until R13-D lands a green runtime-role CI job.
+N12 was completed in R13-D at the owner's direction; N15 is still an
+engineering task owned by agent B. N12's fix is not a substitute for the
+independent re-verification or the owner gates.
 
 ### Runtime-role RLS audit (R13-V)
 
@@ -114,17 +118,16 @@ open until R13-D lands a green runtime-role CI job.
 `fbd5393755e216eb4d85959a1592902117627a96`. Confirm whether it should be
 restored, moved under `docs/`, or remain deleted.
 
-**Next action:** agent B: resolve N12 (app cannot run under `helix_runtime`; CI
-never exercises the runtime role; production role to be confirmed in R13-D) and
-add runtime-role coverage, and close the N15 write-policy test gap; obtain owner
-acceptance or a narrower access path for N13 and record the global-data
-decision for N14; remeasure N11 on the pilot host; make the speech image
-reproducible for N8 and obtain the N6 licence decision. Agent B must state the
-`libtashkeel_model.ort` size before download and stop to ask the owner before
-pulling anything larger than about 200 MB. E1-E3, legal gates and owner
-authorization remain open; the E4 production rehearsal and operator sign-off
-remain open despite the technical SELF-ASSESSED result above. Tier 1 remains
-NOT AVAILABLE.
+**Next action:** agent C: independently re-verify N12 (the fix and the
+runtime-role coverage) and close the N15 write-policy test gap with agent B;
+obtain owner acceptance or a narrower access path for N13 and record the
+global-data decision for N14; remeasure N11 on the pilot host; make the speech
+image reproducible for N8 and obtain the N6 licence decision. Agent B must
+state the `libtashkeel_model.ort` size before download and stop to ask the
+owner before pulling anything larger than about 200 MB. E1-E3, legal gates and
+owner authorization remain open; the E4 production rehearsal and operator
+sign-off remain open despite the technical SELF-ASSESSED result above. Tier 1
+remains NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
 1. E1 — Owner speech acceptance: make the N6 licence decision and sign
@@ -238,8 +241,8 @@ Before you stop:
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
 | R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | DONE | `main` | 2026-12-07T14:25Z | 2026-12-07T14:39Z | this entry; §1 findings table and gate rows; commits `b3a9143`, `8adfa31`; CI `47842216948` success |
 | P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | 2026-12-07T15:13Z | PR #11 https://github.com/Hatemshalaby15071979/Hatemshalaby15071979/pull/11; commit `4e74746`; Helix-CX claim `1e8610b`; CI `47849032840` success |
-| P-2 Finalize profile PR #11: add Helix-CX to the Featured table (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A) | IN PROGRESS | `profile/featured-systems` (profile repo) | 2026-12-07T16:16Z | — | PR #11; verification table in the PR body |
-| R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | IN PROGRESS | `agent/A/r13d` | 2026-12-07T16:16Z | — | this entry; `backend/app/services/authentication.py`; `backend/app/core/deps.py`; runtime-role test; `docs/closure/TEST_COUNTS.md` |
+| P-2 Finalize profile PR #11: add Helix-CX to the Featured table (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T16:16Z | 2026-12-07T16:35Z | PR #11; commit `12671be`; Helix-CX claim `617ea4b`; CI `47864339192` success; verification table in the PR body |
+| R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | DONE (N12 fixed; independent re-verification pending) | `main` | 2026-12-07T16:16Z | 2026-12-07T16:58Z | commit `438b07b`; CI `47870687633` success (both jobs; 1170 passed / 11 skipped; 8/8 runtime-role auth checks); `docs/closure/TEST_COUNTS.md` |
 
 ### Entry template (copy verbatim)
 
@@ -271,17 +274,17 @@ Before you stop:
 - **Agent / client:** CodeBuddy CLI (agent A; docs plus the R13-D completion code the owner requested)
 - **Sign-in (UTC):** 2026-12-07T16:16:00Z
 - **Scope:** (P-2) Add Helix-CX to the Featured table in profile PR #11 using only verified Helix-CX facts and the exact status line; keep LIVE Support Assistant metrics neutral and accurate; re-run render, link/badge, gitleaks and hygiene checks; leave the PR open. (R13-D) Finish N12: make login and authenticated runtime execution work under the least-privilege `helix_runtime` role (NOSUPERUSER / NOBYPASSRLS), add a reproducible runtime-role check to CI, and record exact measured outputs.
-- **Baseline HEAD:** `d57eaf5a10e3aded6850939bf5e86b254183541e` (origin/main; run `47851235325` success)
-- **Branch:** `agent/A/r13d` (Helix-CX); `profile/featured-systems` (profile repo, PR #11)
-- **Files owned:** `AGENTS.md`, `backend/app/services/authentication.py`, `backend/app/core/deps.py`, `backend/tests/**` (runtime-role test), `.github/workflows/ci.yml` (runtime-role step only), `docs/closure/TEST_COUNTS.md`, `docs/closure/evidence.md`; profile repo `README.md`.
-- **Do NOT touch:** `PLAN.md`, `README.md`, `CONSTITUTION.md`, migrations, unrelated code, any credential; agent B's shared-tree files (I incorporate `authentication.py` after review, never overwrite the shared tree).
-- **Dependencies / blocked by:** agent B's uncommitted R13-D `authentication.py` in the shared tree; reviewed and incorporated. Local `helix-test-db` on port 5439 for verification.
-- **Sign-out (UTC):**
-- **Result:**
-- **Commits:**
-- **CI run:**
-- **Evidence:**
-- **Next:**
+- **Baseline HEAD:** `617ea4ba180f9ab0f4aea3e32484374a9388e668` (origin/main; run `47864339192` success)
+- **Branch:** `agent/A/r13d` (Helix-CX; pushed to `main`); `profile/featured-systems` (profile repo, PR #11)
+- **Files owned:** `AGENTS.md`, `backend/app/services/authentication.py`, `backend/app/core/deps.py`, `backend/app/web.py`, `backend/app/api/auth.py`, `backend/app/api/voice.py`, `backend/tests/agents/test_hmac_tenant_context.py`, `.github/workflows/ci.yml` (runtime-role step only), `docs/closure/TEST_COUNTS.md`; profile repo `README.md`.
+- **Do NOT touch:** `PLAN.md`, `README.md`, `CONSTITUTION.md`, migrations, unrelated code, any credential; agent B's shared-tree files (I reviewed and re-implemented the fix in this worktree, never overwriting the shared tree).
+- **Dependencies / blocked by:** agent B's uncommitted R13-D `authentication.py` in the shared tree; reviewed, defects identified (`set_tenant_context(session, "")`, transaction-local context lost across commits, N+1 tenant scan) and re-implemented. Local `helix-test-db` on port 5439 for verification.
+- **Sign-out (UTC):** 2026-12-07T16:58:00Z
+- **Result:** COMPLETE. (P-2) PR #11 carries Helix-CX in the Featured table with the exact status line and CI `617ea4b` / run `47864339192`; the LIVE Support Assistant cell now states 0/8 refusal set, 6/52 out-of-scope and 1 deployed-path edge case. (R13-D) N12 fixed: every auth path resolves the tenant and sets the HMAC context before an RLS-scoped read, re-applies it after each commit, and the no-tenant sign-in walks active tenants instead of scanning `users`. Proof under a NOSUPERUSER/NOBYPASSRLS role: before the fix `SELECT count(*) FROM users` returned 0 and a correct credential raised `AuthenticationError`; after it the same call returns the user. The smoke job now seeds one tenant+user and passes 8/8 checks (sign-in with and without tenant, `/auth/me`, cross-tenant 401, refresh, logout, revoked-token 401) with the app connected as `helix_runtime`. Local end-to-end as a login role that `SET ROLE`s into `helix_runtime` passed 9/9. N13-N15 remain; verdict NO-GO.
+- **Commits:** Helix-CX `438b07b` (fix + test + CI step); profile repo `12671be` (P-2), claim `617ea4b`.
+- **CI run:** `47870687633` on `438b07b` — success, both jobs: `pytest` **1170 passed, 11 skipped, 0 failed** (258.38s) and "Stub-provider production boot" green including the new runtime-role authentication step (8/8 PASS). `ruff check` and `ruff format --check` clean; `mypy app` no issues in 107 files.
+- **Evidence:** pasted above from run `47870687633`; `docs/closure/TEST_COUNTS.md` row for `438b07b`; local repro `LOGIN FAILED: AuthenticationError` (before) vs `LOGIN OK` (after) as `helix_runtime`; local E2E 9/9 under `helix_app` → `SET ROLE helix_runtime`; targeted pytest (auth files) 206 passed, 5 skipped. A local full-suite run without Postgres/Redis/Ollama produced 21 failures and 43 errors, all in environment-dependent files (`test_rls_integration`, `test_tenant_secret_guard`, live-provider tests) and none in the changed modules; CI on the service stack is the authoritative count.
+- **Next:** agent C independently re-verifies N12 and the runtime-role coverage; agent B closes the N15 write-policy test gap; owner decides N13/N14 and merges profile PR #11.
 
 ### 2026-12-07T14:52:00Z — P-1 Featured section for the profile README — CodeBuddy (agent A, docs/integrator)
 
