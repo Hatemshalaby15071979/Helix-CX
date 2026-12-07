@@ -224,6 +224,7 @@ Before you stop:
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
+| R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | IN PROGRESS | `agent/A/r13e` | 2026-12-07T14:25Z | — | this entry; §1 findings and gate rows |
 
 ### Entry template (copy verbatim)
 
@@ -249,6 +250,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T14:25:00Z — R13-E correct the pending-task records — CodeBuddy (agent A, docs/integrator)
+
+- **Agent / client:** CodeBuddy CLI (agent A, docs/integrator only; no code, tests, scripts or migrations)
+- **Sign-in (UTC):** 2026-12-07T14:25:00Z
+- **Scope:** Records only. Correct §1: add N12-N16 with owners (N12 HIGH, agent B; N13 owner decision after agent B's report; N14; N15 LOW, agent B; N16), record N11 as PASS on this host (t=6, 57.5 ms author, 68.2 ms independent; re-measure on the pilot host), set R11-B and R11-D to "drafted in R12-H/R12-I, awaiting verification; E1 OPEN (N8)", remove any "fixing N12 unblocks Tier 1" wording and state the real Tier 1 conditions, and record engineering acceptance as superuser-CI-only until R13-D lands. Keep the BUDAI.md owner question and the N6/N8 download question.
+- **Baseline HEAD:** `9aef09ef85302717ee33f783b525406ff0faeda0` (origin/main)
+- **Branch:** `agent/A/r13e`
+- **Files owned:** `AGENTS.md` only (this claim row, the §1 corrections, and the sign-in/out entries).
+- **Do NOT touch:** application code, tests, migrations, scripts, CI workflows, `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, `BUDAI.md`, any credential; agent B's uncommitted R13-D work in the shared tree.
+- **Dependencies / blocked by:** none; main green at `9aef09e` (run `47714366523`, success). R13-D (agent B) is not landed, so N12 stays open.
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-06T22:55:27Z — Portfolio sync: public record reconciled to main — CodeBuddy (owner-directed)
 
