@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-07 (portfolio sync: CI head/run reconciled to `02788f5` / `47709199616`; R13-C records unchanged: N9 fixed and independently reproduced, N12-N16 open, E1/E3 OPEN, E4 SELF-ASSESSED; verdict NO-GO).
+**Last updated:** 2026-12-07 (R13-E records correction: N12-N16 listed with owners — N12 HIGH and N15 owned by agent B, N13/N14 owner decisions, N16 agent A; N11 PASS on this host only; R11-B/R11-D drafted and awaiting verification; engineering acceptance limited to the superuser CI configuration; verdict NO-GO, Tier 1 NOT AVAILABLE).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** the R13-C sign-out commit
@@ -46,25 +46,26 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED on `02788f50d7931fe077ec3f8c4200a9c94699bbfa`** | Run `47709199616` succeeded (both jobs) on the R13-C sign-out commit. Not an outside-person gate |
+| Engineering acceptance | **SATISFIED only for the superuser CI configuration; not demonstrated under the runtime role** | Run `47709199616` succeeded (both jobs) on the R13-C sign-out commit, but CI exercises the superuser database role only. Not demonstrated under `helix_runtime` until R13-D lands. Not an outside-person gate |
 | E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | **N11 PASS on this development host only:** Argon2 `t=6` measured 57.5 ms (agent B) and 68.2 ms (R13-V); re-measure on the pilot host. Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
+| E3 — infrastructure | **OPEN** | **N11 PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host.** Six R12-I §15 items remain NOT RUN, and N12 means login fails under `helix_runtime` |
 | E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified script to exit 0 at schema head `b7e4c1a9d2f5`. Toy-scale, same-host restore: RTO 11 s; RPO not measured. Production-equivalent restore and operator sign-off remain open |
 | Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V, but N12-N15 remain; an external firm has not assessed the system and is required for INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 **What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
-Tier 1 (closed friendly pilot) is **NOT AVAILABLE**: the runtime-role login
-failure N12 and open E3 items block a pilot. Tier 2 (commercial use in Egypt or the Gulf)
-requires real independent legal, security and accessibility sign-offs and
-cannot be reached by simulation.
+Tier 1 (closed friendly pilot) is **NOT AVAILABLE**. Tier 1 needs E2 and the
+security gate at SELF-ASSESSED, N12 fixed with a green runtime-role CI job, and
+the owner's written risk-acceptance note; today none of these holds. Tier 2
+(commercial use in Egypt or the Gulf) requires real independent legal, security
+and accessibility sign-offs and cannot be reached by simulation.
 
 | Tier | Allowed | Not allowed |
 |---|---|---|
 | 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
-| 1 — closed friendly pilot | **NOT AVAILABLE** until N12 is fixed, required self-assessments are complete, and the owner records risk acceptance | Public internet exposure, paying clients, sensitive data |
+| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED, N12 is fixed with a green runtime-role CI job, and the owner records written risk acceptance (none holds today) | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
@@ -80,15 +81,24 @@ D6 assisted-mode thresholds are now in
 `ops/voice-evidence/provider_eval/thresholds.yml`; the real-time gate (p95 ≤
 2000 ms at n=8 on a GPU path) is NOT MEASURED.
 
-**Findings:** N6 (Piper TTS engine GPL-3.0; owner position unchanged), N7 (AMD
-ROCm path unverified), N8 (pinned speech image fails Arabic TTS, 0/180), N9
-(FIXED at the database layer and independently reproduced in R13-V), N10
-(CLOSED; unmodified restore script exits 0), N11 (above 50 ms on this host
-only), **N12 HIGH** (login fails under `helix_runtime` because tenant context
-is absent), **N13 MEDIUM** (`tenants` exposes cross-tenant metadata),
-**N14 LOW** (`retention_runs` exposes global counters), **N15 LOW** (write-side
-RLS checks for `messages` and `user_roles` are untested), and N16 INFO (the
-R13-A report names the wrong query-plan index).
+**Findings (owners and status).**
+
+| Finding | Severity | Owner | Status / summary |
+|---|---|---|---|
+| N6 | — | owner | Piper TTS engine GPL-3.0; owner position unchanged |
+| N7 | — | agent B | AMD ROCm path unverified |
+| N8 | — | agent B | Pinned speech image fails Arabic TTS (0/180) |
+| N9 | — | agent B | FIXED at the database layer and independently reproduced in R13-V |
+| N10 | — | agent B | CLOSED; unmodified restore script exits 0 |
+| N11 | — | agent B | PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host |
+| **N12** | **HIGH** | **agent B** | App cannot run under `helix_runtime`; CI never exercises the runtime role; production role to be confirmed in R13-D |
+| **N13** | **MEDIUM** | owner decision (after agent B's report) | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session |
+| N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content |
+| N15 | LOW | agent B | Write-side RLS checks for `messages` and `user_roles` are untested |
+| N16 | INFO | agent A | The R13-A report names the wrong query-plan index |
+
+N12 and N15 are engineering tasks owned by agent B, not agent A. N12 stays
+open until R13-D lands a green runtime-role CI job.
 
 ### Runtime-role RLS audit (R13-V)
 
@@ -104,15 +114,17 @@ R13-A report names the wrong query-plan index).
 `fbd5393755e216eb4d85959a1592902117627a96`. Confirm whether it should be
 restored, moved under `docs/`, or remain deleted.
 
-**Next action:** resolve N12 and add runtime-role coverage; obtain owner
+**Next action:** agent B: resolve N12 (app cannot run under `helix_runtime`; CI
+never exercises the runtime role; production role to be confirmed in R13-D) and
+add runtime-role coverage, and close the N15 write-policy test gap; obtain owner
 acceptance or a narrower access path for N13 and record the global-data
-decision for N14; close the N15 write-policy test gap; remeasure N11 on the
-pilot host; make the speech image reproducible for N8 and obtain the N6 licence
-decision. Agent B must state the `libtashkeel_model.ort` size before download
-and stop to ask the owner before pulling anything larger than about 200 MB.
-E1-E3, legal gates and owner authorization remain open; the E4 production
-rehearsal and operator sign-off remain open despite the technical
-SELF-ASSESSED result above. Tier 1 remains NOT AVAILABLE.
+decision for N14; remeasure N11 on the pilot host; make the speech image
+reproducible for N8 and obtain the N6 licence decision. Agent B must state the
+`libtashkeel_model.ort` size before download and stop to ask the owner before
+pulling anything larger than about 200 MB. E1-E3, legal gates and owner
+authorization remain open; the E4 production rehearsal and operator sign-off
+remain open despite the technical SELF-ASSESSED result above. Tier 1 remains
+NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
 1. E1 — Owner speech acceptance: make the N6 licence decision and sign
@@ -203,9 +215,9 @@ Before you stop:
 | Stage | Owner | Status | Branch | Started (UTC) | Finished (UTC) | Evidence |
 |---|---|---|---|---|---|---|
 | R11-A Documentation hygiene | CodeBuddy (DeepSeek-V4.1-Flash) | DONE | `main` | 2026-12-05T14:50Z | 2026-12-05T15:10Z | `docs/closure/evidence.md` §R11-A |
-| R11-B E1 threshold + measurement record | Claude (GLM via CodeBuddy, agent A) | DONE in R12-H | `main` | 2026-12-05T22:20Z | (in R12-H) | `ops/voice-evidence/provider_eval/thresholds.yml` + `docs/closure/evidence.md` §R12-H |
+| R11-B E1 threshold + measurement record | Claude (GLM via CodeBuddy, agent A) | drafted in R12-H/R12-I, awaiting verification; E1 OPEN (N8) | `main` | 2026-12-05T22:20Z | (in R12-H) | `ops/voice-evidence/provider_eval/thresholds.yml` + `docs/closure/evidence.md` §R12-H |
 | R11-C GPU feasibility (N7) | unclaimed (agent B) | TODO | — | — | — | — |
-| R11-D E1 owner sign-off pack | Claude (GLM via CodeBuddy, agent A) | DONE in R12-H (signature block EMPTY; owner must sign) | `main` | 2026-12-05T22:20Z | (in R12-H) | `docs/closure/E1_ACCEPTANCE_PACK.md` |
+| R11-D E1 owner sign-off pack | Claude (GLM via CodeBuddy, agent A) | drafted in R12-H/R12-I, awaiting verification; E1 OPEN (N8) | `main` | 2026-12-05T22:20Z | (in R12-H) | `docs/closure/E1_ACCEPTANCE_PACK.md` |
 | R11-E E2 reviewer pack | unclaimed (agent C + A) | TODO | — | — | — | — |
 | R11-F E3/E4 rehearsal | unclaimed (agent B; owner provides pilot target) | TODO | — | — | — | — |
 | R11-G Security assessment engagement | unclaimed (agent C + owner) | TODO | — | — | — | — |
@@ -255,7 +267,7 @@ Before you stop:
 
 - **Agent / client:** CodeBuddy CLI (agent A, docs/integrator only; no code, tests, scripts or migrations)
 - **Sign-in (UTC):** 2026-12-07T14:25:00Z
-- **Scope:** Records only. Correct §1: add N12-N16 with owners (N12 HIGH, agent B; N13 owner decision after agent B's report; N14; N15 LOW, agent B; N16), record N11 as PASS on this host (t=6, 57.5 ms author, 68.2 ms independent; re-measure on the pilot host), set R11-B and R11-D to "drafted in R12-H/R12-I, awaiting verification; E1 OPEN (N8)", remove any "fixing N12 unblocks Tier 1" wording and state the real Tier 1 conditions, and record engineering acceptance as superuser-CI-only until R13-D lands. Keep the BUDAI.md owner question and the N6/N8 download question.
+- **Scope:** Records only. Correct §1: add N12-N16 with owners (N12 HIGH, agent B; N13 owner decision after agent B's report; N14; N15 LOW, agent B; N16), record N11 as PASS on this host (t=6, 57.5 ms author, 68.2 ms independent; re-measure on the pilot host), set R11-B and R11-D to "drafted in R12-H/R12-I, awaiting verification; E1 OPEN (N8)", replace any claim that fixing N12 alone opens Tier 1 with the real Tier 1 conditions, and record engineering acceptance as superuser-CI-only until R13-D lands. Keep the BUDAI.md owner question and the N6/N8 download question.
 - **Baseline HEAD:** `9aef09ef85302717ee33f783b525406ff0faeda0` (origin/main)
 - **Branch:** `agent/A/r13e`
 - **Files owned:** `AGENTS.md` only (this claim row, the §1 corrections, and the sign-in/out entries).
@@ -282,7 +294,7 @@ Before you stop:
 - **Commits:** this commit.
 - **CI run:** the push on this commit.
 - **Evidence:** GitHub Actions run `47709199616` on `02788f5`; `docs/closure/TEST_COUNTS.md`.
-- **Next:** agent A: resolve N12; owner gates and independent security assessment remain open.
+- **Next:** agent B: resolve N12 (agent A is docs/integrator only); owner gates and independent security assessment remain open.
 
 ### 2026-12-06T21:16:31Z — R13-C fold R13-A into the records — CodeBuddy (agent A)
 
@@ -321,7 +333,7 @@ Before you stop:
   `47704247256` succeeded on `fa3fc99d2d29cdcfbae9c1ffc9018e2785d1a8c2`.
 - **Evidence:** `docs/closure/R13A_REPORT.md`; `docs/closure/evidence.md` §R13-A.
 - **Next:** Agent B: N8 reproducible image (confirm model size and ask before
-  pulling anything over about 200 MB); agent A: resolve N12; owner gates and
+  pulling anything over about 200 MB); agent B: resolve N12 (agent A is docs/integrator only); owner gates and
   independent security assessment remain open.
 
 ### 2026-12-06T21:10:20Z — R13-V independent verification of R13-A — GitHub Copilot (agent C)
