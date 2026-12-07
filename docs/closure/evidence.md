@@ -3824,3 +3824,104 @@ over-exposed (ids, names, domains, settings). That is the existing pre-auth
 path, not a new exposure, but N13 remains an owner decision. N12's
 independent re-verification by agent C has not been re-run. Verdict remains
 **NO-GO**; Tier 1 remains **NOT AVAILABLE**.
+
+### R13-F — archive superseded R13-D files and verify N12 on main (2026-12-07)
+
+**Provenance.** The verification below was run by agent A at the owner's
+direction, in the agent C role. Agent C (GitHub Copilot) did not run it, and
+the author of the fix performed the check: this is self-verification, not an
+independent third-party assessment.
+
+**Archive of agent B's uncommitted R13-D work.** The shared tree
+(`agent/opencode/r13d`, HEAD `9aef09e`, an ancestor of `main`) held two
+modified files and three untracked scripts. They were copied, with the patch
+and SHA256 sums, to
+`projects/cloned_repos/r13d-agent-b-archive-2026-12-07/` (outside the
+repository, with a `MANIFEST.md` and a restore command), then the tracked
+files were restored to HEAD and the untracked scripts moved into the archive.
+
+Coverage proof that `438b07b` supersedes the archived `authentication.py`:
+
+```text
+$ git show 438b07b:backend/app/services/authentication.py | grep -c _commit_keeping_tenant
+5
+$ git show 438b07b:backend/app/services/authentication.py | grep -c 'set_tenant_context(session, "")'
+0
+$ grep -c _commit_keeping_tenant <archived authentication.py>
+0
+$ grep -n 'set_tenant_context(session, "")' <archived authentication.py>
+…:        await set_tenant_context(session, "")
+```
+
+The shared tree afterwards:
+
+```text
+$ git status --short
+(no output)
+```
+
+**Verification environment.** Fresh clone of `main` at `8933f5b` (fix at
+`438b07b`), Python 3.11.16, PostgreSQL 16 + pgvector in a new database
+`helix_n12v` migrated to the single head `b7e4c1a9d2f5`, fresh HMAC secret.
+The application connects directly as `helix_runtime_test` (LOGIN,
+NOSUPERUSER, NOBYPASSRLS — no `SET ROLE`). Two tenants and four users seeded
+as the admin role, including one email duplicated across tenants.
+
+```text
+$ python /tmp/verify_n12.py
+PASS  effective role is least-privilege — current_user=helix_runtime_test superuser=off bypassrls=False
+PASS  RLS hides users without context — users visible=0; tenants visible=2 (N13 exposure, expected)
+PASS  sign-in with tenant — HTTP 200
+PASS  /auth/me returns the right tenant — HTTP 200 tenant=439aaf0e-…
+PASS  cross-tenant access token refused — HTTP 401
+PASS  sign-in without tenant (unique email) — HTTP 200
+PASS  ambiguous email demands a tenant — HTTP 400 {"detail":"This email exists in several tenants; supply the tenant parameter"}
+PASS  wrong tenant refused — HTTP 401
+PASS  wrong password refused — HTTP 401
+PASS  lockout counter persisted under RLS — failed_login_attempts=1
+PASS  sign-in after a failure — HTTP 200
+PASS  success writes are persisted under RLS — failed=0 last_login=2026-12-07 17:26:19.940102+00:00
+PASS  refresh rotation — HTTP 200
+PASS  refresh-token replay refused — HTTP 401
+PASS  replay bumps token_version under RLS — token_version=2
+PASS  logout — HTTP 204
+PASS  refresh after logout refused — HTTP 401
+PASS  no tenant context survives the request — tenant_id='' token_len=0 users_visible=0
+
+18/18 checks passed
+VERIFY_N12=OK
+```
+
+Clean-database regression test on a second migrated database:
+
+```text
+$ TEST_HMAC_DATABASE_URL=… TEST_HMAC_RUNTIME_URL=… pytest tests/agents/test_hmac_tenant_context.py -q
+7 passed in 1.13s
+```
+
+CI on the same code:
+
+```text
+$ gh run view 47870687633 --json headSha,conclusion -q '.headSha[0:7], .conclusion'
+438b07b success
+$ gh run view 47873150844 --json headSha,conclusion -q '.headSha[0:7], .conclusion'
+bb0b3a2 success
+$ gh run view 47878141038 --json headSha,conclusion -q '.headSha[0:7], .conclusion'
+8933f5b success
+```
+
+**Harness caveat.** `backend/tests/conftest.py` runs `Base.metadata.drop_all`
+at session teardown against `TEST_DATABASE_URL`, so a pytest run against a
+migrated database removes the business tables when it exits (the five
+`checkpoint_*` tables are not in `Base.metadata` and remain). Harmless in CI
+on a disposable database; do not point a pytest run at a verification or pilot
+database. The checks above used dedicated databases.
+
+**Acceptance.** N12: 18/18 behavioural checks PASS as a direct runtime-role
+login, on `main`, with CI green on the exact commit. **NOT VERIFIED:** N15
+write-side tests; every authenticated endpoint (only the auth surface and
+`/auth/me` were driven); any third-party independence. N13 and N14 remain
+owner decisions; the three-bullet trade-off is in `AGENTS.md` §1.
+
+**Verdict.** N12 PASS (self-verified). Verdict remains **NO-GO**; Tier 1
+remains **NOT AVAILABLE**.
