@@ -9,11 +9,12 @@ role or reaches it through a login role that ``SET ROLE`` s into it.
 """
 
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 ROLE_QUERY = "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
 
 
-async def assert_runtime_role_safe(conn) -> None:
+async def assert_runtime_role_safe(conn: AsyncConnection) -> None:
     """Raise ``RuntimeError`` when the connected role can bypass RLS.
 
     ``conn`` is an async SQLAlchemy connection (anything with an awaitable
