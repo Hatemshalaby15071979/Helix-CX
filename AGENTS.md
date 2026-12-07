@@ -236,7 +236,7 @@ Before you stop:
 | R13-A (amended) Green main, then N9/N10/N11/N8 | OpenCode (agent B) | PARTIAL (N8 not done) | `agent/B/r13a` | 2026-12-06T18:54Z | 2026-12-06T22:40Z | `docs/closure/R13A_REPORT.md`; PR #8 `47691641359`, PR #9 `47698555564` |
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
-| R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | IN PROGRESS | `agent/A/r13e` | 2026-12-07T14:25Z | — | this entry; §1 findings and gate rows |
+| R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | DONE | `main` | 2026-12-07T14:25Z | 2026-12-07T14:39Z | this entry; §1 findings table and gate rows; commits `b3a9143`, `8adfa31`; CI `47842216948` success |
 
 ### Entry template (copy verbatim)
 
@@ -273,12 +273,12 @@ Before you stop:
 - **Files owned:** `AGENTS.md` only (this claim row, the §1 corrections, and the sign-in/out entries).
 - **Do NOT touch:** application code, tests, migrations, scripts, CI workflows, `PLAN.md`, `README.md`, `docs/closure/evidence.md`, `CONSTITUTION.md`, `BUDAI.md`, any credential; agent B's uncommitted R13-D work in the shared tree.
 - **Dependencies / blocked by:** none; main green at `9aef09e` (run `47714366523`, success). R13-D (agent B) is not landed, so N12 stays open.
-- **Sign-out (UTC):**
-- **Result:**
-- **Commits:**
-- **CI run:**
-- **Evidence:**
-- **Next:**
+- **Sign-out (UTC):** 2026-12-07T14:39:00Z
+- **Result:** COMPLETE for the records. §1 now lists N12-N16 with owners (N12 HIGH and N15 owned by agent B, N13/N14 owner decisions, N16 agent A), records N11 as PASS on this host only (t=6, 57.5 ms author, 68.2 ms independent; re-measure on the pilot host), sets R11-B/R11-D to drafted and awaiting verification (E1 OPEN, N8), states the real Tier 1 conditions (E2 and the security gate at SELF-ASSESSED, N12 fixed with a green runtime-role CI job, and the owner's written risk-acceptance note — none holds today), and limits engineering acceptance to the superuser CI configuration until R13-D lands. The BUDAI.md owner question and the N6/N8 download question are retained. Verdict remains NO-GO; Tier 1 NOT AVAILABLE.
+- **Commits:** `b3a9143` (claim); `8adfa31` (corrections); this sign-out commit.
+- **CI run:** `47842216948` on `8adfa31` — success (both jobs: "Lock, lint, migrate, test, build, audit" and "Stub-provider production boot"). The CI run for this sign-out commit is the push on it.
+- **Evidence:** this entry; the §1 findings table and gate rows in `AGENTS.md`.
+- **Next:** agent B: R13-D (N12 login under `helix_runtime` + N15 write-side RLS tests); owner: N13 and N14 decisions; agent C: independent re-verification after R13-D; owner-only gates and the independent security assessment remain open.
 
 ### 2026-12-06T22:55:27Z — Portfolio sync: public record reconciled to main — CodeBuddy (owner-directed)
 
