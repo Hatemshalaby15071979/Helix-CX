@@ -266,6 +266,7 @@ Before you stop:
 | P-2 Finalize profile PR #11: add Helix-CX to the Featured table (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T16:16Z | 2026-12-07T16:35Z | PR #11; commit `12671be`; Helix-CX claim `617ea4b`; CI `47864339192` success; verification table in the PR body |
 | R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | DONE (N12 fixed; independent re-verification pending) | `main` | 2026-12-07T16:16Z | 2026-12-07T16:58Z | commit `438b07b`; CI `47870687633` success (both jobs; 1170 passed / 11 skipped; 8/8 runtime-role auth checks); `docs/closure/TEST_COUNTS.md` |
 | R13-F Archive agent B's superseded R13-D files; verify N12 on `main` under `helix_runtime`; record the N13 login trade-off | CodeBuddy (agent A; verification run in the agent C role at the owner's direction — **not** an independent party) | DONE (N12 PASS, self-verified; agent C has not re-run it) | `main` | 2026-12-07T17:23Z | 2026-12-07T17:35Z | commit `8933f5b` (claim) plus the sign-out commit; CI `47878141038` success; `docs/closure/verification/R13F_N12_VERIFICATION.md` |
+| R13-G Make runtime-role coverage permanent in CI, guard the destructive test fixture, answer the production-role question | OpenCode (agent B) | IN PROGRESS | `agent/B/r13g` | 2026-12-07T21:36Z | — | this entry; `docs/closure/R13G_REPORT.md` |
 
 ### Entry template (copy verbatim)
 
@@ -291,6 +292,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T21:36:00Z — R13-G runtime-role CI, destructive-fixture guard, production-role answer — OpenCode (agent B)
+
+- **Agent / client:** OpenCode (agent B, code and tests)
+- **Sign-in (UTC):** 2026-12-07T21:36:00Z
+- **Scope:** (1) Answer the production-role question and add a fail-closed startup guard test for both outcomes; (2) make runtime-role coverage permanent with a second CI job that runs the integration suite with the app connected as `helix_runtime` (not `helix_runtime_test`) and migrations by the owner role; (3) guard the destructive pytest session fixture (N17); (4) add permanent catalog-driven write-side RLS tests for every writable table plus login pytest cases (N15); (5) report N8 sizes and hold N13.
+- **Baseline HEAD:** `a07a0bd` (shared tree; `main` `326902d` is an ancestor — the rebase onto `origin/main` was a no-op, the tree was one commit ahead, not behind)
+- **Branch:** `agent/B/r13g`
+- **Files owned:** `backend/**` (app, tests, migrations only if required), `ops/**`, `scripts/**` (non-agent), `.github/workflows/ci.yml`; `AGENTS.md` §4 claim row and §5 entries only; `docs/closure/R13G_REPORT.md`; the production rollout runbook named in STEP 1.
+- **Do NOT touch:** `PLAN.md`, `README.md`, `CONSTITUTION.md`, other `docs/` files, other agents' files; no `r3-*` containers or any database on port 5433; never `UPDATE app.tenant_auth_secret`; never add a GRANT by hand outside a migration with a test.
+- **Dependencies / blocked by:** local throwaway PostgreSQL on port 5439 (`helix-test-db`) that I create databases in; GitHub Actions.
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-07T21:00:00Z — R13-D verification: N12 fixed, N15 write-side RLS tested — OpenCode (agent B)
 
