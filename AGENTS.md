@@ -237,7 +237,7 @@ Before you stop:
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
 | R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | DONE | `main` | 2026-12-07T14:25Z | 2026-12-07T14:39Z | this entry; §1 findings table and gate rows; commits `b3a9143`, `8adfa31`; CI `47842216948` success |
-| P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | IN PROGRESS | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | — | PR in the profile repo; verification table in the PR body |
+| P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | 2026-12-07T15:13Z | PR #11 https://github.com/Hatemshalaby15071979/Hatemshalaby15071979/pull/11; commit `4e74746`; Helix-CX claim `1e8610b`; CI `47849032840` success |
 
 ### Entry template (copy verbatim)
 
@@ -274,12 +274,12 @@ Before you stop:
 - **Files owned:** `README.md` in the profile repo; in Helix-CX `AGENTS.md` only this claim row and the sign-in/out entries.
 - **Do NOT touch:** Helix-CX code, tests, migrations, scripts, CI workflows, `PLAN.md`, `docs/`, `CONSTITUTION.md`, `BUDAI.md`, any credential; the profile repo's `master`.
 - **Dependencies / blocked by:** none.
-- **Sign-out (UTC):**
-- **Result:**
-- **Commits:**
-- **CI run:**
-- **Evidence:**
-- **Next:**
+- **Sign-out (UTC):** 2026-12-07T15:13:00Z
+- **Result:** COMPLETE. PR #11 is open on `profile/featured-systems` in the profile repo (not merged; the owner merges). The README now has a 3-system Featured section (LIVE Support Assistant, n8n Production Starter, Helix Prime), the full 16-repo table collapsed in `<details>`, the exact Helix-CX status line, and a collapsed "Portfolio status and open gates" section; nothing was deleted. Verified before writing: n8n backup/restore re-ran **PASS** here on 2026-12-07; Helix Prime **2,107** tests collected here; LSA CI green on `96fc1405` (2026-11-27). The phrase "0 unsupported answers" was dropped in favour of the 0/8 author-written refusal set plus the recorded 6/52 out-of-scope and 1 deployed-path unsafe answers. Full LSA and Helix Prime suites were not completed here and are labelled as such.
+- **Commits:** profile repo `4e74746` on `profile/featured-systems`; Helix-CX `1e8610b` (claim).
+- **CI run:** Helix-CX `47849032840` on `1e8610b` — success (both jobs). Profile PR #11 checks green: CodeQL, gitleaks, root-document hygiene (×2).
+- **Evidence:** PR #11 https://github.com/Hatemshalaby15071979/Hatemshalaby15071979/pull/11; verification table in the PR body; `tests/roundtrip.sh` PASS log (2026-12-07).
+- **Next:** owner decides whether Helix-CX joins the Featured table (default: full table only) and merges PR #11.
 
 ### 2026-12-07T14:25:00Z — R13-E correct the pending-task records — CodeBuddy (agent A, docs/integrator)
 
