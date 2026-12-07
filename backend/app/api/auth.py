@@ -24,6 +24,7 @@ from app.core.security_events import (
     emit_security_event,
 )
 from app.db import get_session
+from app.db.tenant_context import set_tenant_context
 from app.models import RefreshToken, User
 from app.services.authentication import (
     AccountLockedError,
@@ -170,6 +171,11 @@ async def refresh_token(
     except TokenError as exc:
         raise _INVALID_CREDENTIALS from exc
 
+    # refresh_tokens and users are RLS-protected. The token is signature-
+    # verified, so its tenant claim is a trustworthy context to look the row up
+    # in; a token naming another tenant simply finds nothing.
+    await set_tenant_context(session, str(payload.tenant_id))
+
     stored = (
         await session.execute(select(RefreshToken).where(RefreshToken.jti == payload.jti))
     ).scalar_one_or_none()
@@ -268,6 +274,10 @@ async def logout(
         # Logging out with an already-invalid token is not an error the client
         # can act on; return success so the UI can clear its state.
         return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    # RLS: refresh_tokens is tenant-scoped and the UPDATE below would match
+    # nothing without a verified context.
+    await set_tenant_context(session, str(payload.tenant_id))
 
     await session.execute(
         update(RefreshToken)

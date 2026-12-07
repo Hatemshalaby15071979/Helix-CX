@@ -22,6 +22,7 @@ from app.core.security_events import (
     RATE_LIMIT_VIOLATION,
     emit_security_event,
 )
+from app.db.tenant_context import set_tenant_context
 from app.models import Tenant, User
 from app.services.throttling import (
     ThrottleError,
@@ -74,6 +75,19 @@ def _email_pseudonym(email: str) -> str:
     return _hmac_account_key(email)
 
 
+async def _commit_keeping_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> None:
+    """Commit, then restore the RLS tenant context for the next transaction.
+
+    ``set_config(..., is_local=True)`` is transaction-scoped: the context set
+    for the SELECT is gone as soon as the transaction commits, and every
+    commit below is followed by more tenant-scoped work (the lockout UPDATE,
+    the post-commit refresh, the refresh-token INSERT). Without re-applying
+    it, RLS hides those rows under the least-privilege runtime role.
+    """
+    await session.commit()
+    await set_tenant_context(session, str(tenant_id))
+
+
 async def authenticate_user(
     session: AsyncSession,
     *,
@@ -119,9 +133,35 @@ async def authenticate_user(
         if tenant_row is None or not tenant_row.is_active:
             verify_password(password, DUMMY_HASH)
             raise AuthenticationError("incorrect email or password")
+        # RLS: the users policy compares tenant_id to app.current_tenant_id(),
+        # which is NULL until the verified context is set. Set it before the
+        # SELECT or a correct credential returns zero rows under helix_runtime.
+        await set_tenant_context(session, str(tenant_row.id))
         stmt = stmt.where(User.tenant_id == tenant_row.id)
+        candidates = list((await session.execute(stmt)).scalars())
+    else:
+        # Email is unique per tenant, not globally, so the same address may
+        # exist in several organisations. A global scan of users is impossible
+        # under RLS, so walk the active tenants one at a time, each inside its
+        # own verified context.
+        candidates = []
+        tenant_ids = list(
+            (await session.execute(select(Tenant.id).where(Tenant.is_active.is_(True)))).scalars()
+        )
+        for tenant_id in tenant_ids:
+            await set_tenant_context(session, str(tenant_id))
+            found = list(
+                (
+                    await session.execute(
+                        select(User).where(
+                            func.lower(User.email) == email,
+                            User.tenant_id == tenant_id,
+                        )
+                    )
+                ).scalars()
+            )
+            candidates.extend(found)
 
-    candidates = list((await session.execute(stmt)).scalars())
     if not candidates:
         # Uniform failure: no account enumeration. Clear the account counter
         # so a guessed address cannot starve a real one, but never 429.
@@ -139,6 +179,10 @@ async def authenticate_user(
         )
 
     user = candidates[0]
+    # The write path below must run under the user's own tenant. The no-tenant
+    # branch above ends with the last tenant it probed, which need not be this
+    # user's.
+    await set_tenant_context(session, str(user.tenant_id))
 
     now = datetime.now(UTC)
     if user.locked_until is not None and as_aware(user.locked_until) > now:
@@ -176,7 +220,7 @@ async def authenticate_user(
                 .where(User.locked_until == old_locked)
                 .values(locked_until=None, failed_login_attempts=0)
             )
-            await session.commit()
+            await _commit_keeping_tenant(session, user.tenant_id)
             await session.refresh(user)
             base = user.failed_login_attempts or 0
 
@@ -191,7 +235,7 @@ async def authenticate_user(
                     locked_until=now + timedelta(minutes=settings.LOCKOUT_MINUTES),
                 )
             )
-            await session.commit()
+            await _commit_keeping_tenant(session, user.tenant_id)
             await session.refresh(user)
             if result.rowcount == 0:
                 raise AuthenticationError("incorrect email or password")
@@ -211,7 +255,7 @@ async def authenticate_user(
             .where(User.failed_login_attempts == base)
             .values(failed_login_attempts=new_attempts)
         )
-        await session.commit()
+        await _commit_keeping_tenant(session, user.tenant_id)
         await session.refresh(user)
         if result.rowcount == 0:
             raise AuthenticationError("incorrect email or password")
@@ -228,7 +272,7 @@ async def authenticate_user(
     if settings.PASSWORD_REHASH_ON_LOGIN and needs_rehash(user.password_hash):
         values["password_hash"] = get_password_hash(password)
     await session.execute(update(User).where(User.id == user.id).values(**values))
-    await session.commit()
+    await _commit_keeping_tenant(session, user.tenant_id)
 
     if ip:
         await clear_account_throttle(email)

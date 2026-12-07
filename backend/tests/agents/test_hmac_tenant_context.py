@@ -91,6 +91,15 @@ async def _ensure_runtime_grants(admin_url: str) -> None:
             await conn.execute(
                 f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO helix_runtime_test"
             )
+        # The application sign-in path also touches these tenant-scoped tables
+        # (users for lockout counters, refresh_tokens on issue, and the eager
+        # selectin relationships on User).
+        for table in ("users", "refresh_tokens"):
+            await conn.execute(
+                f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO helix_runtime_test"
+            )
+        for table in ("tenants", "roles", "user_roles", "conversations", "messages"):
+            await conn.execute(f"GRANT SELECT ON {table} TO helix_runtime_test")
         await conn.execute("REVOKE ALL ON app.tenant_auth_secret FROM helix_runtime_test")
     finally:
         await conn.close()
@@ -208,3 +217,70 @@ async def test_pg_hmac_startup_validator_with_runtime_credentials():
 
     results = await validate_tenant_context_mechanism(runtime_url)
     assert all(results.values()), results
+
+
+@pytest.mark.asyncio
+async def test_pg_app_login_under_runtime_role():
+    """The sign-in path itself must work as the least-privilege role.
+
+    The tests above prove the RLS policies with raw SQL. This one calls
+    ``authenticate_user`` — the single implementation behind ``/auth/token``
+    and the HTMX login route — as a NOSUPERUSER/NOBYPASSRLS role. Before
+    R13-D it returned zero candidate rows under RLS and refused a correct
+    credential (N12).
+    """
+    admin_url, runtime_url = _urls()
+    import asyncpg
+
+    from app.core.security import get_password_hash
+    from app.services.authentication import AuthenticationError, authenticate_user
+
+    admin_url = admin_url.replace("postgresql+asyncpg://", "postgresql://", 1)
+    await _ensure_runtime_grants(admin_url)
+
+    tenant_id = uuid.uuid4()
+    domain = f"{uuid.uuid4().hex[:10]}.test"
+    email = f"login-{uuid.uuid4().hex[:8]}@example.test"
+    admin = await asyncpg.connect(admin_url, timeout=5)
+    try:
+        await admin.execute(
+            "INSERT INTO tenants(id,name,domain,settings,is_active,created_at,updated_at) "
+            "VALUES($1,'runtime-login',$2,'{}'::json,true,now(),now())",
+            tenant_id,
+            domain,
+        )
+        await admin.execute(
+            "INSERT INTO users(id,tenant_id,email,password_hash,full_name,is_active,"
+            "is_verified,created_at,failed_login_attempts,token_version,preferences,settings) "
+            "VALUES($1,$2,$3,$4,'Runtime Login',true,false,now(),0,1,'{}'::json,'{}'::json)",
+            uuid.uuid4(),
+            tenant_id,
+            email,
+            get_password_hash("Password123!"),
+        )
+    finally:
+        await admin.close()
+
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.orm import sessionmaker
+
+    engine = create_async_engine(runtime_url)
+    try:
+        async with sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)() as session:
+            user = await authenticate_user(
+                session, email=email, password="Password123!", tenant=domain
+            )
+            assert user.email == email
+            assert str(user.tenant_id) == str(tenant_id)
+            assert user.last_login is not None
+
+            # The same address under a different tenant must not authenticate.
+            with pytest.raises(AuthenticationError):
+                await authenticate_user(
+                    session,
+                    email=email,
+                    password="Password123!",
+                    tenant=f"{uuid.uuid4().hex[:10]}.test",
+                )
+    finally:
+        await engine.dispose()

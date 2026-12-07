@@ -131,6 +131,10 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
         redeemed = await consume_ticket(
             session, ticket, expected_session=uuid.UUID(websocket.path_params.get("session_id", ""))
         )
+        # RLS: users is tenant-scoped; set the ticket's tenant before reading it.
+        from app.db.tenant_context import set_tenant_context
+
+        await set_tenant_context(session, str(redeemed.tenant_id))
         user = await session.get(User, redeemed.actor_id)
         if user is None or not user.is_active or user.tenant_id != redeemed.tenant_id:
             raise HTTPException(
@@ -139,9 +143,6 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
         tenant = await session.get(Tenant, redeemed.tenant_id)
         if tenant is None or not tenant.is_active:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="tenant inactive")
-        from app.db.tenant_context import set_tenant_context
-
-        await set_tenant_context(session, str(redeemed.tenant_id))
         return Principal(
             user=user, tenant_id=redeemed.tenant_id, roles=tuple(user.active_role_names)
         )
@@ -159,6 +160,11 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
             status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token"
         ) from exc
 
+    # RLS: users is tenant-scoped; set the token's tenant before reading it.
+    from app.db.tenant_context import set_tenant_context
+
+    await set_tenant_context(session, str(tenant_id))
+
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if user is None or not user.is_active or user.tenant_id != tenant_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid principal")
@@ -170,9 +176,6 @@ async def _authenticate_websocket(websocket: WebSocket, session: AsyncSession) -
     if tenant is None or not tenant.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="tenant inactive")
 
-    from app.db.tenant_context import set_tenant_context
-
-    await set_tenant_context(session, str(tenant_id))
     return Principal(user=user, tenant_id=tenant_id, roles=tuple(user.active_role_names))
 
 

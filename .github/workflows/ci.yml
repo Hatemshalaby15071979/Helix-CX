@@ -225,6 +225,119 @@ jobs:
       - name: Assert smoke API is healthy
         run: curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:18000/api/v1/health
 
+      # N12: the smoke API already runs as helix_runtime (NOSUPERUSER /
+      # NOBYPASSRLS), but booting is not authenticating. Seed one tenant and
+      # user through the admin role, then exercise sign-in, an authenticated
+      # request, refresh rotation, logout and a cross-tenant refusal against
+      # that runtime connection.
+      - name: Assert authentication under helix_runtime
+        run: |
+          docker compose -f backend/docker-compose.smoke.yml exec -T \
+            -e DATABASE_URL=postgresql+asyncpg://postgres:pg@db:5432/ecc \
+            api python - <<'PY'
+          import asyncio
+
+          from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+          from sqlalchemy.orm import sessionmaker
+
+          from app.core.security import get_password_hash
+          from app.models import Tenant, User
+
+
+          async def main() -> None:
+              engine = create_async_engine("postgresql+asyncpg://postgres:pg@db:5432/ecc")
+              async with sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)() as s:
+                  tenant = Tenant(name="Smoke", domain="smoke.test", is_active=True)
+                  s.add(tenant)
+                  await s.flush()
+                  s.add(
+                      User(
+                          tenant_id=tenant.id,
+                          email="smoke@smoke.test",
+                          password_hash=get_password_hash("SmokePass123!"),
+                          full_name="Smoke User",
+                          is_active=True,
+                      )
+                  )
+                  await s.commit()
+                  print(f"SEEDED tenant={tenant.id}")
+              await engine.dispose()
+
+
+          asyncio.run(main())
+          PY
+          python3 - <<'PY'
+          import json
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          BASE = "http://127.0.0.1:18000/api/v1"
+          EMAIL = "smoke@smoke.test"
+          PASSWORD = "SmokePass123!"
+
+
+          def call(method, path, *, form=None, payload=None, token=None):
+              headers = {}
+              data = None
+              if form is not None:
+                  data = urllib.parse.urlencode(form).encode()
+              elif payload is not None:
+                  data = json.dumps(payload).encode()
+                  headers["Content-Type"] = "application/json"
+              if token:
+                  headers["Authorization"] = f"Bearer {token}"
+              req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as r:
+                      return r.status, r.read().decode()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()
+
+
+          def check(label, condition, detail=""):
+              print(f"{'PASS' if condition else 'FAIL'}  {label}{' — ' + detail if detail else ''}")
+              if not condition:
+                  raise SystemExit(1)
+
+
+          status, body = call(
+              "POST", "/auth/token?tenant=smoke.test", form={"username": EMAIL, "password": PASSWORD}
+          )
+          check("POST /auth/token (tenant-scoped)", status == 200, f"HTTP {status} {body}")
+          tokens = json.loads(body)
+
+          status, body = call("GET", "/auth/me", token=tokens["access_token"])
+          check("GET /auth/me", status == 200, f"HTTP {status} {body}")
+          check("identity matches", json.loads(body)["email"] == EMAIL, body)
+
+          status, body = call("POST", "/auth/token", form={"username": EMAIL, "password": PASSWORD})
+          check("POST /auth/token (no tenant)", status == 200, f"HTTP {status} {body}")
+
+          status, body = call(
+              "POST",
+              "/auth/token?tenant=unknown.test",
+              form={"username": EMAIL, "password": PASSWORD},
+          )
+          check("cross-tenant login refused", status == 401, f"HTTP {status}")
+
+          status, body = call(
+              "POST", "/auth/token/refresh", payload={"refresh_token": tokens["refresh_token"]}
+          )
+          check("POST /auth/token/refresh", status == 200, f"HTTP {status} {body}")
+          rotated = json.loads(body)
+
+          status, body = call(
+              "POST", "/auth/logout", payload={"refresh_token": rotated["refresh_token"]}
+          )
+          check("POST /auth/logout", status == 204, f"HTTP {status}")
+
+          status, body = call(
+              "POST", "/auth/token/refresh", payload={"refresh_token": rotated["refresh_token"]}
+          )
+          check("revoked refresh token refused", status == 401, f"HTTP {status}")
+          PY
+
       # F2: connectivity proof, not just config inspection. The stub provider
       # lives on ecc-egress; api must reach it, retention must not.
       - name: Assert egress network isolation (F2)

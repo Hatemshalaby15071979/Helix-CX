@@ -120,6 +120,12 @@ async def current_principal(request: Request, session: AsyncSession) -> Principa
     except ValueError as exc:
         raise _UNAUTHENTICATED from exc
 
+    # RLS: set the verified tenant context before the users SELECT, otherwise
+    # the row is invisible under the least-privilege runtime role.
+    from app.db.tenant_context import set_tenant_context
+
+    await set_tenant_context(session, str(tenant_id))
+
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if user is None or not user.is_active:
         raise _UNAUTHENTICATED

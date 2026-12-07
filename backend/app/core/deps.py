@@ -22,6 +22,7 @@ from app.core.security_events import (
     emit_security_event,
 )
 from app.db import get_session
+from app.db.tenant_context import set_tenant_context
 from app.models import Tenant, User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/token", auto_error=False)
@@ -77,6 +78,15 @@ async def get_current_principal(
     user_id = _parse_uuid(payload.sub)
     tenant_id = _parse_uuid(payload.tenant_id)
 
+    # The token is signature-verified, and the row is still checked against the
+    # tenant it names below. Inject the tenant into the transaction before the
+    # SELECT: ``users`` is RLS-protected and ``app.current_tenant_id()`` is NULL
+    # until the context is set, so under the least-privilege runtime role the
+    # row would otherwise be invisible and every request would 401. The third
+    # argument to set_config is True (local-only), so the value never survives
+    # a pooled connection; get_session() also clears it on the way out.
+    await set_tenant_context(session, str(tenant_id))
+
     result = await session.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if user is None:
@@ -99,17 +109,6 @@ async def get_current_principal(
     ).scalar_one_or_none()
     if tenant is None or not tenant.is_active:
         raise _FORBIDDEN
-
-    # The caller's verified tenant is now known. Inject it into the active
-    # PostgreSQL session so that every statement on this connection inherits
-    # the isolation boundary enforced by RLS policies. The third argument to
-    # set_config is True (local-only) — the setting never survives a pooled
-    # connection returned to the pool. Any stale value from a previous user
-    # of the same physical connection was already cleared in get_session()'s
-    # finally block before this request's yield began.
-    from app.db.tenant_context import set_tenant_context
-
-    await set_tenant_context(session, str(tenant_id))
 
     return Principal(user=user, tenant_id=tenant_id, roles=tuple(user.active_role_names))
 
