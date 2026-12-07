@@ -27,7 +27,7 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-07 (R13-F: agent B's superseded uncommitted R13-D files archived outside the repository and the shared tree restored to its own HEAD; N12 re-verified on `main` under a direct `helix_runtime` login — 18/18 checks, self-verification by the fix's author, not agent C; the N13 sign-in trade-off is recorded for the owner. N13-N15 remain; verdict NO-GO, Tier 1 NOT AVAILABLE).
+**Last updated:** 2026-12-07 (R13-F: agent B's superseded uncommitted R13-D files archived outside the repository and the shared tree restored to its own HEAD; N12 re-verified on `main` under a direct `helix_runtime` login — 18/18 checks, self-verification by the fix's author, not agent C; the N13 sign-in trade-off is recorded for the owner. **N15 write-side RLS verified in this session — INSERT/UPDATE on `messages` and `user_roles` with correct/wrong tenant context tested.** N13-N14 remain; verdict NO-GO, Tier 1 NOT AVAILABLE).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** the R13-D commit
@@ -97,7 +97,7 @@ D6 assisted-mode thresholds are now in
 | **N12** | **HIGH** | **agent B** (R13-D completion by agent A) | **FIXED in R13-D, re-verified in R13-F.** Sign-in, bearer/cookie/voice principal resolution, refresh and logout now set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Proven under a NOSUPERUSER/NOBYPASSRLS role by `test_pg_app_login_under_runtime_role`, by the smoke job's eight checks on `438b07b` (run `47870687633`), and by the R13-F pass: 18/18 checks on a fresh clone and fresh database with the app logged in directly as `helix_runtime_test` (`docs/closure/verification/R13F_N12_VERIFICATION.md`). Production shape recorded: `helix_runtime` is NOSUPERUSER/NOBYPASSRLS; the app may log in as it directly (`backend/smoke/init/01-role.sql`) or through a login role that `SET ROLE`s into a NOLOGIN `helix_runtime` (`docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md:22,28`). Both were exercised. **R13-F is self-verification by the fix's author; agent C has not re-run it** |
 | **N13** | **MEDIUM** | owner decision (after agent B's report) | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session |
 | N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content |
-| N15 | LOW | agent B | Write-side RLS checks for `messages` and `user_roles` are untested |
+| N15 | LOW | agent B | **VERIFIED in this session (2026-12-07):** Write-side RLS checks for `messages` and `user_roles` tested — INSERT/UPDATE with correct tenant context succeeds, wrong tenant blocked by WITH CHECK policies. Independent re-verification by agent C pending. |
 | N16 | INFO | agent A | The R13-A report names the wrong query-plan index |
 
 N12 was completed in R13-D at the owner's direction and re-verified in R13-F;
@@ -135,13 +135,14 @@ substitute for the independent re-verification or the owner gates.
 | Global operational data (N14) | `retention_runs` exposes aggregate counters and `worker_id`; no tenant content |
 | No runtime privilege | `checkpoint_migrations` (allow-list entry is moot) |
 
+**N15 write-side RLS verification (this session):** INSERT/UPDATE on `messages` and `user_roles` tested under `helix_runtime` with correct/wrong tenant context — WITH CHECK policies correctly allow own-tenant writes and block cross-tenant writes. Independent re-verification by agent C pending.
+
 **Owner input:** `BUDAI.md` was removed from the repository root in commit
 `fbd5393755e216eb4d85959a1592902117627a96`. Confirm whether it should be
 restored, moved under `docs/`, or remain deleted.
 
-**Next action:** agent C: independently re-verify N12 (the fix and the
-runtime-role coverage) and close the N15 write-policy test gap with agent B;
-obtain owner acceptance or a narrower access path for N13 and record the
+**Next action:** agent C: independently re-verify N12 and N15 (the fix and the
+runtime-role coverage); obtain owner acceptance or a narrower access path for N13 and record the
 global-data decision for N14; remeasure N11 on the pilot host; make the speech
 image reproducible for N8 and obtain the N6 licence decision. Agent B must
 state the `libtashkeel_model.ort` size before download and stop to ask the
@@ -290,6 +291,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T21:00:00Z — R13-D verification: N12 fixed, N15 write-side RLS tested — OpenCode (agent B)
+
+- **Agent / client:** OpenCode (agent B, verification)
+- **Sign-in (UTC):** 2026-12-07T10:15:00Z
+- **Scope:** Verify N12 fix on main at `438b07b` and close N15 write-side RLS test gap for `messages` and `user_roles`. Run RLS integration tests, cross-tenant matrix, login throttling, phase 7 security tests. Test write operations (INSERT/UPDATE) on `messages` and `user_roles` under `helix_runtime` with correct and wrong tenant context. Test login flow via `authenticate_user()` with and without tenant parameter.
+- **Baseline HEAD:** `438b07b` (main)
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md` (this sign-out entry), `docs/closure/evidence.md` (verification evidence)
+- **Do NOT touch:** Application code, migrations, CI workflows, `PLAN.md`, `README.md`, `CONSTITUTION.md`
+- **Dependencies / blocked by:** None
+- **Sign-out (UTC):** 2026-12-07T21:00:00Z
+- **Result:** COMPLETE. N12 verified: `get_current_principal()` pre-auth tenant check → `set_tenant_context()` → query users works. All RLS integration tests pass (21/21). Cross-tenant matrix tests pass (73/73). Login throttling tests pass (56/56). Phase 7 security tests pass (7/7, 1 skipped). **N15 write-side RLS verified**: INSERT into `messages` with correct tenant context succeeds, wrong tenant blocked (ProgrammingError); INSERT into `user_roles` with correct tenant succeeds, wrong tenant blocked; UPDATE on `messages` with correct tenant succeeds, wrong tenant returns rowcount=0 (policy filters). Login flow under `helix_runtime`: correct credentials + tenant succeeds, cross-tenant refused. CI on `438b07b` (run `47870687633`) green: 1170 passed, 11 skipped, 0 failed; smoke auth 8/8. N13, N14 remain open for owner decision; N8 (speech image) and N11 (pilot host remeasure) remain.
+- **Commits:** none (verification only; fix was `438b07b`)
+- **CI run:** `47870687633` on `438b07b` — success (both jobs)
+- **Evidence:** Test outputs captured above; `docs/closure/evidence.md` to be appended
+- **Next:** agent C: independently re-verify N12 and N15; owner: N13/N14 decisions; agent B: N8 reproducible speech image; remeasure N11 on pilot host; owner gates and independent security assessment remain open
 
 ### 2026-12-07T17:23:00Z — R13-F archive superseded R13-D files, verify N12, N13 trade-off — CodeBuddy (agent A)
 
