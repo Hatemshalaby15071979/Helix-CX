@@ -238,6 +238,8 @@ Before you stop:
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
 | R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | DONE | `main` | 2026-12-07T14:25Z | 2026-12-07T14:39Z | this entry; §1 findings table and gate rows; commits `b3a9143`, `8adfa31`; CI `47842216948` success |
 | P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | 2026-12-07T15:13Z | PR #11 https://github.com/Hatemshalaby15071979/Hatemshalaby15071979/pull/11; commit `4e74746`; Helix-CX claim `1e8610b`; CI `47849032840` success |
+| P-2 Finalize profile PR #11: add Helix-CX to the Featured table (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A) | IN PROGRESS | `profile/featured-systems` (profile repo) | 2026-12-07T16:16Z | — | PR #11; verification table in the PR body |
+| R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | IN PROGRESS | `agent/A/r13d` | 2026-12-07T16:16Z | — | this entry; `backend/app/services/authentication.py`; `backend/app/core/deps.py`; runtime-role test; `docs/closure/TEST_COUNTS.md` |
 
 ### Entry template (copy verbatim)
 
@@ -263,6 +265,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T16:16:00Z — P-2 profile PR finalize + R13-D/N12 completion — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI (agent A; docs plus the R13-D completion code the owner requested)
+- **Sign-in (UTC):** 2026-12-07T16:16:00Z
+- **Scope:** (P-2) Add Helix-CX to the Featured table in profile PR #11 using only verified Helix-CX facts and the exact status line; keep LIVE Support Assistant metrics neutral and accurate; re-run render, link/badge, gitleaks and hygiene checks; leave the PR open. (R13-D) Finish N12: make login and authenticated runtime execution work under the least-privilege `helix_runtime` role (NOSUPERUSER / NOBYPASSRLS), add a reproducible runtime-role check to CI, and record exact measured outputs.
+- **Baseline HEAD:** `d57eaf5a10e3aded6850939bf5e86b254183541e` (origin/main; run `47851235325` success)
+- **Branch:** `agent/A/r13d` (Helix-CX); `profile/featured-systems` (profile repo, PR #11)
+- **Files owned:** `AGENTS.md`, `backend/app/services/authentication.py`, `backend/app/core/deps.py`, `backend/tests/**` (runtime-role test), `.github/workflows/ci.yml` (runtime-role step only), `docs/closure/TEST_COUNTS.md`, `docs/closure/evidence.md`; profile repo `README.md`.
+- **Do NOT touch:** `PLAN.md`, `README.md`, `CONSTITUTION.md`, migrations, unrelated code, any credential; agent B's shared-tree files (I incorporate `authentication.py` after review, never overwrite the shared tree).
+- **Dependencies / blocked by:** agent B's uncommitted R13-D `authentication.py` in the shared tree; reviewed and incorporated. Local `helix-test-db` on port 5439 for verification.
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-07T14:52:00Z — P-1 Featured section for the profile README — CodeBuddy (agent A, docs/integrator)
 
