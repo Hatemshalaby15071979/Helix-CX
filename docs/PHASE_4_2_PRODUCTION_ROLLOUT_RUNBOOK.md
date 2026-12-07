@@ -28,6 +28,17 @@ Rules:
 - Application connects as a login role that may `SET ROLE helix_runtime`; the login role must not inherit privileged roles.
 - Verify: `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN (...)`.
 
+**R13-G — enforced at startup.** The application refuses to start when
+`ENVIRONMENT=production` and `current_user` is a superuser or has `BYPASSRLS`
+(`app/db/runtime_role.py`; the query is
+`SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`).
+The check uses `current_user`, so it holds whether the app logs in directly as
+`helix_runtime` or through a login role that `SET ROLE`s into it. Migrations
+run with the `helix_migrator` (owner) credential, never with `helix_runtime`;
+the runtime role cannot perform DDL. The smoke stack in
+`backend/docker-compose.smoke.yml` uses the same split: `api` connects as
+`helix_runtime`, `migrate` runs as the owner (`postgres`).
+
 ## 2. HMAC secret generation and storage
 1. Generate 32 random bytes: `openssl rand -hex 32`.
 2. Store the hex value in the secret manager (Vault/K8s Secret) as `TENANT_CONTEXT_HMAC_SECRET`.
@@ -81,7 +92,7 @@ Expect RLS + FORCE on all tenant tables and three checkpoint policies using `app
 
 ## 8. Application startup verification
 Production startup fails closed unless all pass:
-- main DB role: `rolsuper=false`, `rolbypassrls=false`;
+- main DB role: `rolsuper=false`, `rolbypassrls=false` (enforced by `app/db/runtime_role.py`, R13-G);
 - checkpoint role: same strict check (`strict_runtime_role=True`);
 - HMAC validator (9 checks): verifier exists, is SECURITY DEFINER, owner is admin, locked search_path, secret table exists, secret not readable by runtime, app-minted token accepted, forged token rejected, tenant/token mismatch rejected.
 

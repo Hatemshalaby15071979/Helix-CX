@@ -100,26 +100,15 @@ async def lifespan(app_instance: FastAPI):
             raise RuntimeError(f"Redis unavailable at startup: {exc}") from exc
         print(f"[startup] Redis unavailable: {exc}")
 
-    # Validate main DB runtime role in production (P4.2.5-A).
+    # Validate main DB runtime role in production (P4.2.5-A, R13-G). A superuser
+    # or BYPASSRLS role would silently defeat every tenant_isolation policy, so
+    # production refuses to start instead of serving with RLS off.
     if settings.is_production:
-        try:
-            from sqlalchemy import text
+        from app.db import engine
+        from app.db.runtime_role import assert_runtime_role_safe
 
-            from app.db import engine
-
-            async with engine.connect() as conn:
-                row = (
-                    await conn.execute(
-                        text(
-                            "SELECT rolsuper, rolbypassrls FROM pg_roles "
-                            "WHERE rolname = current_user"
-                        )
-                    )
-                ).first()
-            if not row or row[0] or row[1]:
-                raise RuntimeError(f"main database runtime role is unsafe: {row}")
-        except Exception:
-            raise
+        async with engine.connect() as conn:
+            await assert_runtime_role_safe(conn)
 
     # Validate the HMAC-authenticated tenant-context boundary using the actual
     # runtime credentials (P4.2.7). Production refuses to start if the verifier
