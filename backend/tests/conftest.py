@@ -19,6 +19,13 @@ from app.db import Base
 from app.models import Role, Tenant, User, UserRole
 from app.services import throttling as throttling_module
 
+# R13-G: the runtime-role integration suite needs a migrated database and a
+# least-privilege login. It is collected only when HELIX_RUNTIME_INTEGRATION is
+# set (its own CI job); the superuser suite neither runs it nor pays a skip.
+collect_ignore: list[str] = []
+if os.environ.get("HELIX_RUNTIME_INTEGRATION", "").lower() not in {"1", "true", "yes"}:
+    collect_ignore.append("test_runtime_role_integration.py")
+
 # Test database URL - use sqlite in-memory for faster tests
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 
@@ -171,9 +178,41 @@ def override_redis_for_tests(fakeredis_client, monkeypatch):
     monkeypatch.setattr(config_module.settings, "THROTTLE_REDIS_FAILURE_POLICY", original_policy)
 
 
+def _assert_destructive_test_database_allowed(url: str) -> None:
+    """Refuse to run the destructive session fixture on a non-throwaway DB.
+
+    ``async_engine`` runs ``Base.metadata.create_all`` and, at session end,
+    ``drop_all`` against ``TEST_DATABASE_URL``. Pointing it at a pilot or
+    production database would drop real tables. The database name must end in
+    ``_test``, or the operator must set ``HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1``
+    and the name must still contain ``test``. In-memory SQLite is inherently
+    throwaway and is allowed.
+    """
+    from sqlalchemy.engine import make_url
+
+    parsed = make_url(url)
+    if parsed.get_backend_name() == "sqlite" and parsed.database in {None, "", ":memory:"}:
+        return
+    name = parsed.database or ""
+    opt_in = os.environ.get("HELIX_ALLOW_DESTRUCTIVE_TEST_DB", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if name.endswith("_test") or (opt_in and "test" in name.lower()):
+        return
+    raise RuntimeError(
+        "refusing to run the destructive pytest session fixture: database "
+        f"{name!r} is not a throwaway test database. Use a name ending in "
+        "'_test', or set HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1 and keep 'test' in "
+        "the name. The fixture runs create_all/drop_all and would destroy data."
+    )
+
+
 @pytest_asyncio.fixture(scope="session")
 async def async_engine():
     """Create async database engine for testing."""
+    _assert_destructive_test_database_allowed(TEST_DATABASE_URL)
     engine = create_async_engine(
         TEST_DATABASE_URL,
         connect_args={"check_same_thread": False} if "sqlite" in TEST_DATABASE_URL else {},

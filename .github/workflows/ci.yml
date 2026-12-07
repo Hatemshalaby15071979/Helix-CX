@@ -26,11 +26,11 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: pg
-          POSTGRES_DB: aiccp
+          POSTGRES_DB: aiccp_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d aiccp"
+          --health-cmd "pg_isready -U postgres -d aiccp_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -46,15 +46,15 @@ jobs:
           --health-retries 10
     env:
       REDIS_URL_TEST: redis://localhost:6379/0
-      TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
-      TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
-      TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
-      TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
-      TEST_HMAC_RUNTIME_URL: postgresql://helix_runtime_test:helix_runtime_test@localhost:5432/aiccp
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_HMAC_RUNTIME_URL: postgresql://helix_runtime_test:helix_runtime_test@localhost:5432/aiccp_test
       # The app Settings default is postgres:postgres (a development value).
       # Tests that exercise the app/RLS path read settings.DATABASE_URL, so
       # point it at the service credentials explicitly (G1).
-      DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+      DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       CI: "true"
       # TEST-DOUBLE hex for the migration head guard (G15): deliberately
       # patterned, never a deployable key. Production supplies its own via the
@@ -124,7 +124,7 @@ jobs:
           import asyncpg
 
           async def main() -> None:
-              conn = await asyncpg.connect("postgresql://postgres:pg@localhost:5432/aiccp")
+              conn = await asyncpg.connect("postgresql://postgres:pg@localhost:5432/aiccp_test")
               try:
                   exists = await conn.fetchval(
                       "SELECT 1 FROM pg_roles WHERE rolname = 'helix_runtime_test'"
@@ -143,7 +143,7 @@ jobs:
 
       - name: Alembic upgrade head on fresh service database
         env:
-          DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp
+          DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
         run: uv run --frozen --no-sync alembic upgrade head
 
       - name: Assert exactly one Alembic head
@@ -195,6 +195,133 @@ jobs:
             backend/pip-audit.json
             backend/pip-audit-summary.txt
           if-no-files-found: error
+
+  # R13-G: the verify job runs the suite as the database owner (postgres),
+  # which bypasses RLS. This job runs the runtime-role integration suite with
+  # the app connected as `helix_runtime` (NOSUPERUSER / NOBYPASSRLS) and
+  # migrations run by the owner. It makes runtime-role coverage permanent
+  # rather than a one-off smoke check.
+  runtime-role:
+    name: Runtime-role integration (helix_runtime)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: pg
+          POSTGRES_DB: aiccp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aiccp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      REDIS_URL_TEST: redis://localhost:6379/0
+      ENVIRONMENT: development
+      DEBUG: "false"
+      # The app under test connects as helix_app, a login role that SET ROLEs
+      # into the NOLOGIN helix_runtime (the runbook design). current_user is
+      # therefore helix_runtime and the startup guard accepts it.
+      DATABASE_URL: postgresql+asyncpg://helix_app:app@localhost:5432/aiccp_test
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      TEST_HMAC_RUNTIME_URL: postgresql://helix_app:app@localhost:5432/aiccp_test
+      # Opt this suite into collection (see backend/tests/conftest.py).
+      HELIX_RUNTIME_INTEGRATION: "1"
+      CI: "true"
+      # CI-only throwaway values; never deployable credentials.
+      SECRET_KEY: runtime-role-ci-test-secret-0123456789abcdef
+      THROTTLE_ACCOUNT_KEY_SECRET: runtime-role-ci-throttle-secret-0123456789abcdef
+      TENANT_CONTEXT_HMAC_SECRET: a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718
+      MAX_TEST_SKIPS: "11"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2 (node24)
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2 (node24)
+        with:
+          version: "0.13.1"
+          python-version: "3.11"
+          enable-cache: false
+
+      - name: Cache uv packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (node24)
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('backend/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Import application (undeclared-dependency guard)
+        run: uv run --frozen --no-sync python -c "import app.main; print('app.main import OK')"
+
+      # Migrations run as the owner, never as the runtime role: helix_runtime
+      # has no DDL privilege. The 217a migration creates helix_runtime NOLOGIN.
+      - name: Migrate as the owner role
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+        run: uv run --frozen --no-sync alembic upgrade head
+
+      # The runbook design: helix_runtime is NOLOGIN; the app connects as a
+      # login role that SET ROLEs into it. current_user is helix_runtime.
+      - name: Create the least-privilege runtime login
+        run: |
+          uv run --frozen --no-sync python - <<'PY'
+          import asyncio
+
+          import asyncpg
+
+          async def main() -> None:
+              conn = await asyncpg.connect("postgresql://postgres:pg@localhost:5432/aiccp_test")
+              try:
+                  exists = await conn.fetchval(
+                      "SELECT 1 FROM pg_roles WHERE rolname = 'helix_app'"
+                  )
+                  if not exists:
+                      await conn.execute(
+                          "CREATE ROLE helix_app LOGIN PASSWORD 'app' "
+                          "NOSUPERUSER NOBYPASSRLS NOREPLICATION"
+                      )
+                  await conn.execute("GRANT helix_runtime TO helix_app")
+                  await conn.execute("ALTER ROLE helix_app SET role = helix_runtime")
+                  print("helix_app -> helix_runtime ready")
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
+
+      - name: Runtime-role integration suite
+        run: >-
+          uv run --frozen --no-sync pytest
+          tests/test_runtime_role_integration.py
+          tests/test_runtime_role_guard.py
+          tests/test_cross_tenant_matrix.py
+          -q
 
   # TEST DOUBLE — stub Ollama + production settings, never a deployment.
   # Proves the real startup probes (providers, Redis, DB role, tenant HMAC,

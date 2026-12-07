@@ -99,6 +99,11 @@ recorded in [`../docs/closure/evidence.md`](../docs/closure/evidence.md).
 
 Skipped tests are the real-provider/Ollama cases; they are not silently passed.
 
+The session fixture drops every table on exit, so it refuses to run unless the
+test database name ends in `_test` (or `HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1` is
+set and the name still contains `test`). Never point `TEST_DATABASE_URL` at a
+pilot or production database.
+
 ## RBAC roles
 
 | Role | Description | Hierarchy |
