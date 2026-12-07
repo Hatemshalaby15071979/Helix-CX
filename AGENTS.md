@@ -267,6 +267,7 @@ Before you stop:
 | R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | DONE (N12 fixed; independent re-verification pending) | `main` | 2026-12-07T16:16Z | 2026-12-07T16:58Z | commit `438b07b`; CI `47870687633` success (both jobs; 1170 passed / 11 skipped; 8/8 runtime-role auth checks); `docs/closure/TEST_COUNTS.md` |
 | R13-F Archive agent B's superseded R13-D files; verify N12 on `main` under `helix_runtime`; record the N13 login trade-off | CodeBuddy (agent A; verification run in the agent C role at the owner's direction — **not** an independent party) | DONE (N12 PASS, self-verified; agent C has not re-run it) | `main` | 2026-12-07T17:23Z | 2026-12-07T17:35Z | commit `8933f5b` (claim) plus the sign-out commit; CI `47878141038` success; `docs/closure/verification/R13F_N12_VERIFICATION.md` |
 | R13-G Make runtime-role coverage permanent in CI, guard the destructive test fixture, answer the production-role question | OpenCode (agent B) | DONE (merged) | `agent/B/r13g` | 2026-12-07T21:36Z | 2026-12-07T22:25Z | this entry; `docs/closure/R13G_REPORT.md`; PR #10 merge `78f1640`; CI on main `47931556495` success (1181 passed / 11 skipped; 90 runtime-role tests) |
+| R13-H Fold R13-F and R13-G into the records; fix evidence provenance; set up the owner decisions | CodeBuddy (agent A, docs/integrator only) | IN PROGRESS | `main` | 2026-12-07T22:47Z | — | this entry; `docs/closure/evidence.md` §R13-H; `docs/closure/TEST_COUNTS.md` |
 
 ### Entry template (copy verbatim)
 
@@ -292,6 +293,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T22:47:00Z — R13-H fold R13-F/R13-G into the records, fix provenance, owner decisions — CodeBuddy (agent A, docs/integrator)
+
+- **Agent / client:** CodeBuddy (agent A, docs/integrator only; no code, tests, scripts or migrations)
+- **Sign-in (UTC):** 2026-12-07T22:47:00Z
+- **Scope:** (1) Verify the R13-F and R13-G claims against `git log` and `gh run list` with full SHAs; (2) correct evidence provenance in `docs/closure/evidence.md` and `AGENTS.md` — N12 fixed but self-verified and CI-covered under the runtime role, N15/N17 closed with permanent tests, the 5433 database and the superseded agent B R13-D session recorded as tainted and non-citable; (3) restate §1 gates; (4) add an "Owner decisions needed" block; (5) update `docs/closure/TEST_COUNTS.md`; (6) record the shared-tree open question.
+- **Baseline HEAD:** `a20cc167705efa43b48cfd711cad9dd76cec450b` (origin/main; run `47933765992` success)
+- **Branch:** `main` (documentation only)
+- **Files owned:** `AGENTS.md`, `docs/closure/evidence.md`, `docs/closure/TEST_COUNTS.md`, `docs/closure/R13G_REPORT.md` (provenance note only), `docs/closure/verification/R13F_N12_VERIFICATION.md` (provenance note only), `docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md` only if a cited line must change.
+- **Do NOT touch:** application code, tests, migrations, scripts, `.github/workflows/**`, `PLAN.md`, `README.md`, `CONSTITUTION.md`, `docs/archive/**`, any credential; agent B's committed history.
+- **Dependencies / blocked by:** `gh` for run inspection; the R13-G report and the R13-F verification record; no local database needed (documentation only).
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-07T21:36:00Z — R13-G runtime-role CI, destructive-fixture guard, production-role answer — OpenCode (agent B)
 
