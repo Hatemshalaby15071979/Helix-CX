@@ -237,6 +237,7 @@ Before you stop:
 | R13-V Independent verification of R13-A | GitHub Copilot (agent C) | DONE (R13-A read isolation PASS; new HIGH N12) | `main` | 2026-12-06T21:10Z | 2026-12-06T21:29Z | `docs/closure/verification/R13_INDEPENDENT_VERIFICATION.md`; commit `d035963`; CI `47702996433` success |
 | R13-C Fold R13-A into the records | CodeBuddy (agent A) | DONE | `main` | 2026-12-06T21:16Z | 2026-12-06T22:15Z | `docs/closure/evidence.md` §R13-A; `docs/closure/TEST_COUNTS.md`; R13A_REPORT reconciliation |
 | R13-E Correct the pending-task records (N12-N16, N11, R11-B/D, Tier 1, engineering acceptance) | CodeBuddy (agent A, docs/integrator) | DONE | `main` | 2026-12-07T14:25Z | 2026-12-07T14:39Z | this entry; §1 findings table and gate rows; commits `b3a9143`, `8adfa31`; CI `47842216948` success |
+| P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | IN PROGRESS | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | — | PR in the profile repo; verification table in the PR body |
 
 ### Entry template (copy verbatim)
 
@@ -262,6 +263,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T14:52:00Z — P-1 Featured section for the profile README — CodeBuddy (agent A, docs/integrator)
+
+- **Agent / client:** CodeBuddy CLI (agent A, docs/integrator only; no code, tests, scripts or migrations)
+- **Sign-in (UTC):** 2026-12-07T14:52:00Z
+- **Scope:** Profile repo `Hatemshalaby15071979/Hatemshalaby15071979` only. Add a 3-system Featured section at the top of `README.md`, keep the full repo table (collapsed in `<details>`), keep an honest status line, and verify every number before it is shown. Open a PR on `profile/featured-systems`; do not merge.
+- **Baseline HEAD:** Helix-CX `6f44f1d08f69926979c7ed15496c6cf94b592fd2` (main, green run `47844425513`); profile repo `master` at `eea03c3798` (run `47839404586` success).
+- **Branch:** `profile/featured-systems` in the profile repo (a separate repository).
+- **Files owned:** `README.md` in the profile repo; in Helix-CX `AGENTS.md` only this claim row and the sign-in/out entries.
+- **Do NOT touch:** Helix-CX code, tests, migrations, scripts, CI workflows, `PLAN.md`, `docs/`, `CONSTITUTION.md`, `BUDAI.md`, any credential; the profile repo's `master`.
+- **Dependencies / blocked by:** none.
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-07T14:25:00Z — R13-E correct the pending-task records — CodeBuddy (agent A, docs/integrator)
 
