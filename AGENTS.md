@@ -243,6 +243,7 @@ Before you stop:
 | P-1 Featured section for the GitHub profile README (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A, docs/integrator) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T14:52Z | 2026-12-07T15:13Z | PR #11 https://github.com/Hatemshalaby15071979/Hatemshalaby15071979/pull/11; commit `4e74746`; Helix-CX claim `1e8610b`; CI `47849032840` success |
 | P-2 Finalize profile PR #11: add Helix-CX to the Featured table (repo: `Hatemshalaby15071979/Hatemshalaby15071979`) | CodeBuddy (agent A) | DONE (PR #11 open; owner merges) | `profile/featured-systems` (profile repo) | 2026-12-07T16:16Z | 2026-12-07T16:35Z | PR #11; commit `12671be`; Helix-CX claim `617ea4b`; CI `47864339192` success; verification table in the PR body |
 | R13-D Fix helix_runtime login/runtime execution (N12) — completion on agent B's shared-tree work | CodeBuddy (agent A) | DONE (N12 fixed; independent re-verification pending) | `main` | 2026-12-07T16:16Z | 2026-12-07T16:58Z | commit `438b07b`; CI `47870687633` success (both jobs; 1170 passed / 11 skipped; 8/8 runtime-role auth checks); `docs/closure/TEST_COUNTS.md` |
+| R13-F Archive agent B's superseded R13-D files; verify N12 on `main` under `helix_runtime`; record the N13 login trade-off | CodeBuddy (agent A; verification run in the agent C role at the owner's direction — **not** an independent party) | IN PROGRESS | `main` | 2026-12-07T17:23Z | — | this entry; `docs/closure/verification/R13F_N12_VERIFICATION.md` |
 
 ### Entry template (copy verbatim)
 
@@ -268,6 +269,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-07T17:23:00Z — R13-F archive superseded R13-D files, verify N12, N13 trade-off — CodeBuddy (agent A)
+
+- **Agent / client:** CodeBuddy CLI (agent A). The verification pass is run in the agent C role at the owner's direction; it is **self-verification by the fix's author, not an independent third party**.
+- **Sign-in (UTC):** 2026-12-07T17:23:00Z
+- **Scope:** (1) Confirm `438b07b` on `main` covers agent B's uncommitted R13-D work in the shared tree, archive that work outside the repository with checksums, then restore the shared tree to its own HEAD. (2) Verify N12 on `main` (`bb0b3a2`) under a NOSUPERUSER/NOBYPASSRLS role with a fresh clone, fresh database, and Python 3.11; record the result in §1 and `docs/closure/evidence.md`. (3) State the N13 login trade-off in three bullets for the owner. (4) Sign out with verdict NO-GO.
+- **Baseline HEAD:** `bb0b3a2` (origin/main; run `47873150844` success)
+- **Branch:** `main` (docs only)
+- **Files owned:** `AGENTS.md`, `docs/closure/evidence.md`, `docs/closure/verification/R13F_N12_VERIFICATION.md`; the shared tree's uncommitted R13-D files (archive and restore only).
+- **Do NOT touch:** application code, tests, migrations, CI workflows, `PLAN.md`, `README.md`, `CONSTITUTION.md`, `docs/closure/TEST_COUNTS.md`, any credential; agent B's committed history.
+- **Dependencies / blocked by:** local `helix-test-db` on port 5439 for the fresh verification database; `gh` for run inspection. Agent C (a different client) is not available, which limits the independence of the verification.
+- **Sign-out (UTC):**
+- **Result:**
+- **Commits:**
+- **CI run:**
+- **Evidence:**
+- **Next:**
 
 ### 2026-12-07T16:16:00Z — P-2 profile PR finalize + R13-D/N12 completion — CodeBuddy (agent A)
 
