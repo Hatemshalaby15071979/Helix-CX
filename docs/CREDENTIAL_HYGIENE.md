@@ -24,7 +24,10 @@ working password.**
   history not rewritten; not production.
 - Committed `BUILD_LEDGER.md` **Entry 009** contains `password: pg` for a
   **disposable** `helix-pg` `127.0.0.1:5433` test DB. Not production; not a
-  real credential; **ledger not rewritten**; history not rewritten.
+  real credential; **ledger not rewritten**; history not rewritten. *(R13-H:
+  that database is now tainted for evidence purposes — hand-made grants and an
+  altered `app.tenant_auth_secret` — see `docs/closure/evidence.md` §R13-H. The
+  credential statement above still holds; do not reuse the instance.)*
 - `docker-compose.yml` previously `ecc_secure_password` / `admin`; replaced;
   `ENVIRONMENT=development`.
 - Gitleaks historical `generic-api-key` on empty `THROTTLE_ACCOUNT_KEY_SECRET=`

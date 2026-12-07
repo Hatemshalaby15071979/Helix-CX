@@ -4,6 +4,7 @@
 
 | Measured (UTC+2) | Commit | Command | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-08 | `a20cc167705efa43b48cfd711cad9dd76cec450b` (R13-H records head; R13-G code already in `78f1640`) | GitHub Actions, run `47933765992`, three jobs | **`verify`: 1181 passed, 11 skipped, 0 failed**; **`runtime-role`: 90 passed, 0 failed**; `smoke`: 8/8 runtime-role auth checks | The 73-test `tests/test_cross_tenant_matrix.py` runs in **both** the `verify` job and the `runtime-role` job, so **the two numbers must not be added** — 90 is not a third disjoint suite. `runtime-role` = 13 `test_runtime_role_integration.py` + 4 `test_runtime_role_guard.py` + the same 73 matrix tests, with the app as `helix_runtime` (`helix_app` → `SET ROLE`) and migrations by the owner. `verify` moved 1170 → 1181 because the 4 guard tests and 7 destructive-fixture tests (N17) run there. `MAX_TEST_SKIPS=11` unchanged; the runtime-role file is `collect_ignore`d in the superuser run and consumes no skip. |
 | 2026-12-07 | `438b07b24d8cec6b927486e52fb75180d92f6ae5` (R13-D: N12 tenant context on every auth path) | GitHub Actions `pytest -q` (CI service Postgres + Redis) | **1170 passed, 11 skipped, 0 failed** (258.38s) | Green run `47870687633`. +1 over the 1169 baseline: `test_pg_app_login_under_runtime_role` calls `authenticate_user` as the NOSUPERUSER/NOBYPASSRLS test role. The same run's smoke job asserted sign-in, `/auth/me`, refresh, logout and a cross-tenant refusal against the app running as `helix_runtime` (8/8 PASS). `MAX_TEST_SKIPS=11` unchanged. |
 | 2026-12-06 | `3cb6d4b594cdba6a958ffbfa377c9f0f6a208695` (R13-A amended: N9 RLS + Argon2 t=6) | GitHub Actions `pytest -q` (CI service Postgres + Redis) | **1169 passed, 11 skipped, 0 failed** (258.32s) | Authoritative CI count on the green run `47698555564`. 11 skips are the real-provider/Ollama tests. `MAX_TEST_SKIPS=11` unchanged. |
 | 2026-12-06 | `d0359633b1485b522200de0e128cf65fd4a45a7f` (R13-V report; documentation only after the R13-A code merge) | GitHub Actions `pytest -q` (CI service Postgres + Redis) | **1169 passed, 11 skipped, 0 failed** (252.65s) | Green run `47702996433`; this is the latest full-suite run in the R13-A/R13-V evidence chain. |
@@ -15,10 +16,16 @@
 
 Skip ceiling: `MAX_TEST_SKIPS=11` (unchanged, never raised). All 11 skips are the real-provider/Ollama-dependent tests; none were added or weakened in R9-B.
 
-**Latest completed R13-C records head:** `b4566fbc68f4caa4579200a1fa02a289cb5d9a97`.
-The R13-A code commit, R13-V report, R13-V sign-out, and R13-C records head
-each measured 1169 passed, 11 skipped, 0 failed; the final sign-out commit is
-documentation-only and has its own CI run.
+**Latest completed head:** `a20cc167705efa43b48cfd711cad9dd76cec450b`
+(run `47933765992`, all three jobs green). `verify` measured 1181 passed,
+11 skipped, 0 failed; `runtime-role` measured 90 passed. The 73 cross-tenant
+matrix tests are inside both counts — do not add them.
+
+**Counts must not be combined across jobs.** A green run is a set of jobs, each
+with its own count. Only `verify` is the full suite; `runtime-role` is a subset
+of it plus the runtime-role-only files. The R13-A code commit, R13-V report,
+R13-V sign-out and R13-C records head each measured 1169 passed, 11 skipped,
+0 failed.
 
 Exact environment used for the measurement:
 

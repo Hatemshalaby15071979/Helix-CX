@@ -27,18 +27,35 @@ Do not create a new root-level Markdown file. The root document set is exactly
 
 ## 1. Current status snapshot (authoritative)
 
-**Last updated:** 2026-12-07 (R13-F: agent B's superseded uncommitted R13-D files archived outside the repository and the shared tree restored to its own HEAD; N12 re-verified on `main` under a direct `helix_runtime` login — 18/18 checks, self-verification by the fix's author, not agent C; the N13 sign-in trade-off is recorded for the owner. **N15 write-side RLS verified in this session — INSERT/UPDATE on `messages` and `user_roles` with correct/wrong tenant context tested.** N13-N14 remain; verdict NO-GO, Tier 1 NOT AVAILABLE).
+### Owner decisions needed (R13-H)
+
+Each line is one decision. Nothing below is decided by an agent; until the owner
+answers, the gate stays where the table says.
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| 1 | **N13** — `tenants` is readable by any runtime session (ids, names, emails, domains, settings) | **Option 1:** require a tenant identifier at sign-in plus a narrow `SECURITY DEFINER` lookup that returns only a tenant id; **Option 2:** accept the exposure in writing | **Option 1.** Option 2 only for a closed single-tenant pilot with the exposure recorded as accepted residual risk |
+| 2 | **N14** — `retention_runs` exposes global counters and `worker_id` | Accept the exposure, or narrow the table to the runtime role | Narrow it; accept only if the pilot is single-tenant |
+| 3 | **N8** — approve the two speech downloads and pick the voice source | Tashkeel model **10,261,536 bytes**, sha256 `9f27090af3e0f661913af048a739632a3f577b3233512551d8c90580ccad4aa8`; voice **63,221,984 bytes**, sha256 `51b34b7b88800a6c76ec6e7ea9a6f968b7c8a76803ca7cf4410b0fc801bc8a09` (R10-F record). The `rhasspy/piper-voices` mirror serves the same length with a **different** digest `4425e9e5…` | Approve both; pin the `speaches-ai` copy whose digest is recorded, or state that the `rhasspy` copy is the one to pin and use its digest |
+| 4 | **N6** — Piper engine licence (GPL-3.0) | Run Piper as a separate GPL service, or drop Piper for a permissively licensed engine | Separate service; dropping Piper re-opens E1 provider selection |
+| 5 | **BUDAI.md** — 44-line agent-memory file, deleted in `fbd5393` | Keep deleted, restore under `docs/`, or restore to the repository root | Keep deleted; it is not a product document and the root set is fixed |
+| 6 | **Name the outside parties** | The **E2** screen-reader reviewer, the **E3** pilot host, the **E4** backup source, and the **security firm** | Name all four; none of the four gates can move to INDEPENDENTLY_SIGNED without a named party |
+
+**Last updated:** 2026-12-07 (R13-H: R13-F and R13-G folded into the records. Engineering is green on `a20cc16` — **1181 passed, 11 skipped, 0 failed**, and the new `runtime-role` job **90 passed** under `helix_runtime`. N12 is **fixed**, **self-verified by the fix's author** (R13-F) and **covered by a CI leg under the runtime role** (R13-G) — **not independently verified**. N15 and N17 are **closed with permanent tests (agent B, self-assessed)**. The shared `5433` database and the superseded agent B R13-D session are recorded as **tainted, non-citable** evidence. The owner decisions are collected in the block at the top of this section. N13/N14/N6/N8 and every outside-party gate remain open; verdict **NO-GO**, Tier 1 **NOT AVAILABLE**).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
-**Engineering:** the R13-D commit
-`438b07b24d8cec6b927486e52fb75180d92f6ae5` passed CI run `47870687633` (both
-jobs green) with **1170 passed, 11 skipped, 0 failed**, and the smoke job's
-eight runtime-role authentication checks all PASS. The previous head
-`02788f50d7931fe077ec3f8c4200a9c94699bbfa` measured 1169 passed on run
-`47709199616`.
-**Verdict: NO-GO.** CI is green on the latest head and N12 is fixed, but the
-owner-owned gates, the independent security assessment and the empty approval
-register still block acceptance.
+**Engineering:** `a20cc167705efa43b48cfd711cad9dd76cec450b` passed CI run
+`47933765992` (all three jobs green): `verify` **1181 passed, 11 skipped,
+0 failed**, and `runtime-role` **90 passed** with the app connected as
+`helix_runtime` (`helix_app` → `SET ROLE`), migrations by the owner role. The
+smoke job's eight runtime-role authentication checks are 8/8 PASS. The 73-test
+`test_cross_tenant_matrix.py` runs in **both** jobs, so the two counts must not
+be added. `MAX_TEST_SKIPS=11` unchanged. Earlier: `438b07b` measured 1170
+passed on run `47870687633`.
+**Verdict: NO-GO.** CI is green and N12 is fixed, but N12 is not independently
+verified, the owner decisions at the top of this section are unanswered, the
+independent security assessment has not happened, and the approval register is
+empty.
 
 **Gate vocabulary (R12).** Every gate is exactly one of **OPEN**,
 **SELF-ASSESSED** (done by the agents, with pasted evidence, not independent),
@@ -48,27 +65,27 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SATISFIED for the superuser CI suite and, for sign-in / authenticated request / refresh / logout, demonstrated under the runtime role** | Run `47870687633` succeeded (both jobs) on `438b07b`: `pytest` ran as superuser, and the smoke job's "Assert authentication under helix_runtime" step passed 8/8 against the app connected as `helix_runtime` (NOSUPERUSER/NOBYPASSRLS). The rest of the suite still runs as superuser. Not an outside-person gate |
-| E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. Owner acceptance of the unchanged GPL-3.0 Piper engine (N6) is pending; signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
-| E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a named human screen-reader reviewer produces INDEPENDENTLY_SIGNED |
-| E3 — infrastructure | **OPEN** | **N11 PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host.** Six R12-I §15 items remain NOT RUN. N12 is fixed with runtime-role CI coverage (R13-D) |
-| E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified script to exit 0 at schema head `b7e4c1a9d2f5`. Toy-scale, same-host restore: RTO 11 s; RPO not measured. Production-equivalent restore and operator sign-off remain open |
-| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V, and N12 is fixed with runtime-role CI coverage, but N13-N15 remain; an external firm has not assessed the system and is required for INDEPENDENTLY_SIGNED |
+| Engineering acceptance | **SELF-ASSESSED** — demonstrated under the runtime role in CI; independent verification pending | Run `47933765992` on `a20cc16`: `verify` 1181 passed / 11 skipped, and the `runtime-role` job 90 passed with the app as `helix_runtime` (`helix_app` → `SET ROLE`), migrations by the owner. The smoke job's 8 runtime-role auth checks are 8/8 PASS. The runtime-role leg is **self-assessed**: no outside party has re-run it. Not an outside-person gate |
+| E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. The owner must approve the two downloads and pick the voice source (owner decision 3) and decide the GPL-3.0 Piper position (N6, decision 4); the signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
+| E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a **named** human screen-reader reviewer produces INDEPENDENTLY_SIGNED. The reviewer is not yet named (decision 6) |
+| E3 — infrastructure | **OPEN** | **N11 PASS on this host only** (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host, which is not yet named (decision 6). Six R12-I §15 items remain NOT RUN. N12 is fixed and CI-covered under the runtime role, but self-verified |
+| E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified `scripts/restore_rehearsal.sh` to exit 0 at schema head `b7e4c1a9d2f5` (commit `d035963`, 2026-12-06). **No migration has landed since** (last migration commit `9c6ebf6`, 2026-12-06T20:16Z, which predates R13-V), so the rehearsal is **not stale with respect to the schema**; it has **not** been re-run on the current `main` (`a20cc16`), which changes only tests, CI and documents. Toy-scale, same-host: RTO 11 s; RPO not measured. The production-equivalent rehearsal, the backup source and the operator sign-off remain open |
+| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V. N12 is fixed but **self-verified only**. N13, N14 and N15/N17 carry self-assessed results, not an outside review. No firm has been engaged (decision 6) and one is required for INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 **What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
 Tier 1 (closed friendly pilot) is **NOT AVAILABLE**. Tier 1 needs E2 and the
-security gate at SELF-ASSESSED, a green runtime-role CI job (N12 — now green),
-and the owner's written risk-acceptance note; E2, the security gate and the
-owner note are still open, so Tier 1 is not available. Tier 2 (commercial use
-in Egypt or the Gulf) requires real independent legal, security and
-accessibility sign-offs and cannot be reached by simulation.
+security gate at SELF-ASSESSED, a green runtime-role CI job (N12 — that job now
+exists and is green), and the owner's written risk-acceptance note; E2, the
+security gate and the owner note are still open, so Tier 1 is not available.
+Tier 2 (commercial use in Egypt or the Gulf) requires real independent legal,
+security and accessibility sign-offs and cannot be reached by simulation.
 
 | Tier | Allowed | Not allowed |
 |---|---|---|
 | 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
-| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED and the owner records written risk acceptance (N12 is fixed and green; those three are not) | Public internet exposure, paying clients, sensitive data |
+| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED and the owner records written risk acceptance (the runtime-role job is green and N12 is fixed, but self-verified; those three are not) | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
@@ -88,42 +105,47 @@ D6 assisted-mode thresholds are now in
 
 | Finding | Severity | Owner | Status / summary |
 |---|---|---|---|
-| N6 | — | owner | Piper TTS engine GPL-3.0; owner position unchanged |
+| N6 | — | owner | Piper TTS engine is GPL-3.0. **Owner decision 4**: separate GPL service, or drop Piper |
 | N7 | — | agent B | AMD ROCm path unverified |
-| N8 | — | agent B | Pinned speech image fails Arabic TTS (0/180) |
+| N8 | — | agent B | **OPEN.** Pinned speech image fails Arabic TTS (0/180). The two assets are measured and held: tashkeel model 10,261,536 bytes, sha256 `9f27090a…`; voice 63,221,984 bytes, sha256 `51b34b7b…`. **Nothing downloaded.** Awaiting owner approval and the choice of voice source (decision 3) |
 | N9 | — | agent B | FIXED at the database layer and independently reproduced in R13-V |
 | N10 | — | agent B | CLOSED; unmodified restore script exits 0 |
-| N11 | — | agent B | PASS on this host (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host |
-| **N12** | **HIGH** | **agent B** (R13-D completion by agent A) | **FIXED in R13-D, re-verified in R13-F.** Sign-in, bearer/cookie/voice principal resolution, refresh and logout now set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Proven under a NOSUPERUSER/NOBYPASSRLS role by `test_pg_app_login_under_runtime_role`, by the smoke job's eight checks on `438b07b` (run `47870687633`), and by the R13-F pass: 18/18 checks on a fresh clone and fresh database with the app logged in directly as `helix_runtime_test` (`docs/closure/verification/R13F_N12_VERIFICATION.md`). Production shape recorded: `helix_runtime` is NOSUPERUSER/NOBYPASSRLS; the app may log in as it directly (`backend/smoke/init/01-role.sql`) or through a login role that `SET ROLE`s into a NOLOGIN `helix_runtime` (`docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md:22,28`). Both were exercised. **R13-F is self-verification by the fix's author; agent C has not re-run it** |
-| **N13** | **MEDIUM** | owner decision (after agent B's report) | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session |
-| N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content |
-| N15 | LOW | agent B | **VERIFIED in this session (2026-12-07):** Write-side RLS checks for `messages` and `user_roles` tested — INSERT/UPDATE with correct tenant context succeeds, wrong tenant blocked by WITH CHECK policies. Independent re-verification by agent C pending. |
+| N11 | — | agent B | PASS on this host only (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host |
+| **N12** | **HIGH** | **agent B** (fix landed in R13-D) | **FIXED — self-verified, not independent.** Sign-in, bearer/cookie/voice principal resolution, refresh and logout set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Evidence: (a) R13-F re-ran 18/18 behavioural checks on a fresh clone and a fresh database with the app logged in **directly** as `helix_runtime_test` (`docs/closure/verification/R13F_N12_VERIFICATION.md`) — **run by the fix's author**, so self-verification; (b) R13-G added a permanent CI leg, the `runtime-role` job, which runs the integration suite with the app as `helix_runtime` via `helix_app` → `SET ROLE` and migrations by the owner — 90 passed on `a20cc16`, run `47933765992`; (c) the smoke job's 8 runtime-role auth checks are 8/8 PASS. **No outside party has re-run it.** Cannot support INDEPENDENTLY_SIGNED |
+| **N13** | **MEDIUM** | owner decision | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session. **Owner decision 1** (option 1 recommended) |
+| N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content. **Owner decision 2** |
+| N15 | LOW | agent B | **CLOSED with permanent tests (agent B, self-assessed).** R13-G added `backend/tests/test_runtime_role_integration.py`: for every table the runtime role can write, enumerated from `information_schema.role_table_grants`, cross-tenant `INSERT`/`UPDATE`/`DELETE` fails or affects 0 rows, a mismatched `tenant_id` fails `WITH CHECK`, forged and absent context see nothing, and SELECT-only tables deny `INSERT` by privilege. 13 tests, green in the `runtime-role` CI job. **Self-assessed; agent C has not re-run it** |
 | N16 | INFO | agent A | The R13-A report names the wrong query-plan index |
+| **N17** | **MEDIUM** | agent B | **CLOSED with permanent tests (agent B, self-assessed).** The pytest session fixture runs `Base.metadata.create_all`/`drop_all`; it now refuses to run unless the database name ends `_test` (or `HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1` and the name still contains `test`). In-memory SQLite stays allowed. 7 tests in `backend/tests/test_destructive_fixture_guard.py`, run in the `verify` job; CI's database was renamed `aiccp_test` so the guard holds in CI |
 
 N12 was completed in R13-D at the owner's direction and re-verified in R13-F;
-N15 is still an engineering task owned by agent B. N12's fix is not a
-substitute for the independent re-verification or the owner gates.
+N15 and N17 were closed by agent B in R13-G. None of the three is an independent
+verification, and none substitutes for the independent security assessment or
+the owner gates.
 
 ### N13 owner decision — sign-in trade-off (R13-F)
 
-- **Require a tenant identifier (slug or domain) at sign-in.** This removes the
-  only pre-authentication read of `tenants`, so the table can be closed to the
-  runtime role and the cross-tenant names, email addresses, domains and
-  settings disappear. Cost: every client must know its tenant before login
-  (subdomain, tenant picker or a new required field), the `/auth/token`
+The two options the owner is choosing between are **option 1** and **option 2**
+in the "Owner decisions needed" block above.
+
+- **Option 1 — require a tenant identifier (slug or domain) at sign-in.** This
+  removes the only pre-authentication read of `tenants`, so the table can be
+  closed to the runtime role and the cross-tenant names, email addresses,
+  domains and settings disappear. Cost: every client must know its tenant before
+  login (subdomain, tenant picker or a new required field), the `/auth/token`
   contract and the HTMX form change, and an unknown-tenant response becomes an
-  enumeration surface that must be timing-equalised like the password path.
-- **Keep the email-only lookup.** No client change, and the existing "email
-  exists in several tenants, supply the tenant" behaviour is preserved. Cost:
-  `tenants` stays readable to any runtime session (N13), and sign-in costs one
-  query per active tenant, so the pre-auth path grows with the tenant count and
-  is a cheap amplification target.
-- **What the decision settles.** Only the first option (or a narrower
-  SECURITY DEFINER lookup that returns just tenant id and domain for an email,
-  which needs its own reviewed migration) lets N13 be closed; choosing the
-  second means the owner accepts the exposure in writing as residual risk, and
-  the external security assessment will carry it. The current code implements
-  the second option; nothing here changes N13's status.
+  enumeration surface that must be timing-equalised like the password path. The
+  narrow `SECURITY DEFINER` lookup that returns only a tenant id is part of this
+  option and needs its own reviewed migration.
+- **Option 2 — keep the email-only lookup and accept the exposure in writing.**
+  No client change, and the existing "email exists in several tenants, supply the
+  tenant" behaviour is preserved. Cost: `tenants` stays readable to any runtime
+  session (N13), and sign-in costs one query per active tenant, so the pre-auth
+  path grows with the tenant count and is a cheap amplification target. Acceptable
+  only for a closed single-tenant pilot, with the exposure recorded as accepted
+  residual risk that the external assessment will carry.
+- **What the decision settles.** Only option 1 lets N13 be closed. The current
+  code implements option 2; nothing here changes N13's status.
 
 ### Runtime-role RLS audit (R13-V)
 
@@ -135,21 +157,57 @@ substitute for the independent re-verification or the owner gates.
 | Global operational data (N14) | `retention_runs` exposes aggregate counters and `worker_id`; no tenant content |
 | No runtime privilege | `checkpoint_migrations` (allow-list entry is moot) |
 
-**N15 write-side RLS verification (this session):** INSERT/UPDATE on `messages` and `user_roles` tested under `helix_runtime` with correct/wrong tenant context — WITH CHECK policies correctly allow own-tenant writes and block cross-tenant writes. Independent re-verification by agent C pending.
+**N15 write-side RLS:** closed with permanent tests in R13-G — 13 catalog-driven
+tests in `backend/tests/test_runtime_role_integration.py`, green in the
+`runtime-role` job. Self-assessed by agent B; see the findings table.
 
-**Owner input:** `BUDAI.md` was removed from the repository root in commit
-`fbd5393755e216eb4d85959a1592902117627a96`. Confirm whether it should be
-restored, moved under `docs/`, or remain deleted.
+### Evidence provenance and tainted sources (R13-H)
 
-**Next action:** agent C: independently re-verify N12 and N15 (the fix and the
-runtime-role coverage); obtain owner acceptance or a narrower access path for N13 and record the
-global-data decision for N14; remeasure N11 on the pilot host; make the speech
-image reproducible for N8 and obtain the N6 licence decision. Agent B must
-state the `libtashkeel_model.ort` size before download and stop to ask the
-owner before pulling anything larger than about 200 MB. E1-E3, legal gates and
-owner authorization remain open; the E4 production rehearsal and operator
-sign-off remain open despite the technical SELF-ASSESSED result above. Tier 1
-remains NOT AVAILABLE.
+Two sources are **tainted and must not be cited as evidence**:
+
+1. **The shared `5433` database** (`pgvector/pgvector:pg16` container
+   `r3-prod-only-mig`, database `helix`). It was modified out-of-band: **grants
+   were added by hand**, the **`app.tenant_auth_secret` row was altered**, and
+   the schema state no longer matches a fresh `alembic upgrade head`. Any PASS
+   produced against it reflects that hand-modified state, not the repository.
+   Affected records are listed in `docs/closure/evidence.md` §R13-H and carry a
+   NON-CITABLE banner: the R12-F E3/E4 tables are the main ones. Current E3/E4
+   claims rest on R13-V and R13-I (fresh, disposable databases), not on 5433.
+2. **The superseded agent B R13-D session.** Its uncommitted work in the shared
+   tree was archived outside the repository by R13-F and was never merged. Any
+   measurement taken in that session is superseded by the committed fix at
+   `438b07b` and by the R13-F/R13-G runs. Do not cite the archived files or the
+   session's local results.
+
+Rule going forward: a database is evidence only if it was created for the run,
+migrated by `alembic upgrade head` from empty, and named `*_test` (the N17
+guard enforces the naming for the pytest fixture).
+
+### Open question — the shared working tree moves itself
+
+**The shared working tree was moved to `main` by an outside process twice during
+R13-G** (2026-12-07), each time while a branch was checked out and with
+uncommitted work present. No data was lost — `git reflog` shows
+`checkout: moving from agent/B/r13g to main` followed by
+`pull --rebase origin main: Fast-forward` — but a commit made in that window
+would have landed on `main` or been lost. **Identify the process** (editor sync,
+cron job, or another agent) and stop it, or document it so agents expect it.
+Owner or agent C to answer.
+
+**Owner input:** `BUDAI.md` was a 44-line agent-memory file, deleted from the
+repository root by the owner in commit
+`fbd5393755e216eb4d85959a1592902117627a96` (2026-12-06). It is not in the tree
+now. **Owner decision 5**: keep it deleted (recommended — it is not a product
+document and the root set is fixed), restore it under `docs/`, or restore it to
+the root.
+
+**Next action:** the owner answers decisions 1–6 in the block at the top of this
+section. Agent C independently re-runs the `runtime-role` job and the N12
+behavioural pass — neither has had an outside party. After the owner's N8
+approval, agent B pins the two assets by digest and makes the speech image
+reproducible. E1–E3, the legal gates and the owner authorization remain open; the
+E4 production rehearsal, the backup source and the operator sign-off remain open
+despite the technical SELF-ASSESSED result. Tier 1 remains NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
 1. E1 — Owner speech acceptance: make the N6 licence decision and sign

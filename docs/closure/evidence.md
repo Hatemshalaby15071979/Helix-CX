@@ -528,7 +528,7 @@ Wrote `docs/closure/transcript_inventory.md` (R1-F/D1). **Every** place transcri
 
 **G16 setting only (purge NOT implemented).** Added `CHAT_RETENTION_DAYS` to `Settings` (`backend/app/core/config.py`): default **90**, `ge=1`, `le=MAX_RETENTION_DAYS` (**365**), description "Days of non-voice chat messages and conversations to keep before purge". `_production_guardrails` re-asserts `1 <= CHAT_RETENTION_DAYS <= 365` in production (the field bound already enforces it in every environment). Added to both `.env.example` files (`CHAT_RETENTION_DAYS=90`), `backend/docker-compose.prod.yml` (api + retention services, `${CHAT_RETENTION_DAYS:-90}`) and `backend/docker-compose.smoke.yml` (`"90"`, via the `*api-env` anchor). **No purge consumes the value yet** — G16 remains open.
 
-**Tests.** `tests/test_production_template_boot.py`: `CHAT_RETENTION_DAYS` added to `REQUIRED_IN_TEMPLATES`; `test_production_settings_load_from_template_values` asserts `90`; new `test_chat_retention_days_default_and_bounds` (default 90; 1 and 365 accepted; 0/-1/366 rejected). `tests/test_retention.py`: new `test_purge_preserves_audit_events_and_does_not_leak_transcript` seeds a voice transcript marker + an `audit_events` row, runs `run_retention`, and asserts the audit row survives and the marker does not appear in any audit row's `description`/`details` (G18 guard: retention neither deletes audit nor copies transcript into it). Results: `test_production_template_boot.py` **26 passed**; `test_retention.py` new/audit-selected **4 passed**; full `test_retention.py` **19 passed, 1 skipped, 1 failed** — the failure is the pre-existing `test_loop_reentry_when_lock_held_elsewhere`, which needs a live PostgreSQL on `127.0.0.1:5433` (connection refused in this environment); unrelated to this change.
+**Tests.** `tests/test_production_template_boot.py`: `CHAT_RETENTION_DAYS` added to `REQUIRED_IN_TEMPLATES`; `test_production_settings_load_from_template_values` asserts `90`; new `test_chat_retention_days_default_and_bounds` (default 90; 1 and 365 accepted; 0/-1/366 rejected). `tests/test_retention.py`: new `test_purge_preserves_audit_events_and_does_not_leak_transcript` seeds a voice transcript marker + an `audit_events` row, runs `run_retention`, and asserts the audit row survives and the marker does not appear in any audit row's `description`/`details` (G18 guard: retention neither deletes audit nor copies transcript into it). Results: `test_production_template_boot.py` **26 passed**; `test_retention.py` new/audit-selected **4 passed**; full `test_retention.py` **19 passed, 1 skipped, 1 failed** — the failure is the pre-existing `test_loop_reentry_when_lock_held_elsewhere`, which needs a live PostgreSQL on `127.0.0.1:5433` (connection refused in this environment); unrelated to this change. *(R13-H: 5433 is the tainted shared database — see §R13-H; the test needs a live PostgreSQL, not that specific one.)*
 
 **G17 (resume_dispatch outbox) — OPEN, not implemented.** Payloads still not redacted/purged on terminal status; recommendation unchanged (redact payload on terminal + retention window under tenant RLS; keep R3/G10 atomic claim).
 
@@ -2655,6 +2655,8 @@ A full local run without the CI database gave **925 passed, 123 skipped,
 suite (`test_rls_integration.py`, `test_tenant_secret_guard.py`,
 `test_retention.py::test_loop_reentry_when_lock_held_elsewhere`) because this
 host's `backend/.env` points at `localhost:5433/helix`, which does not exist.
+*(R13-H: the 5433 shared database is tainted — see §R13-H; the point here is only
+that no database was reachable.)*
 None is in a module touched by R12-B. CI, which provisions its own database, is
 the referee for those suites.
 
@@ -2833,6 +2835,15 @@ No gate closed. Verdict stays **NO-GO**.
 ---
 
 ## R12-F — self-hosted pilot substitute — E3 infrastructure + E4 restore rehearsal (2026-12-05)
+
+> **NON-CITABLE as of R13-H (2026-12-08).** Every command in this section was
+> run against the **shared `localhost:5433` database** (container
+> `r3-prod-only-mig`, database `helix`). That database was later modified
+> out-of-band — grants added by hand, the `app.tenant_auth_secret` row altered —
+> so its state no longer matches a fresh `alembic upgrade head`, and a PASS here
+> proves the hand-modified state, not the repository. Do not cite these tables
+> as evidence for E3 or E4. Current E3/E4 evidence is R12-I and R13-V, both on
+> disposable databases. See §R13-H.
 
 **Stage:** R12-F. **Agent:** CodeBuddy CLI / DeepSeek-V4.1-Flash.
 **Baseline HEAD:** `c75e184`. **Date:** 2026-12-05.
@@ -3925,3 +3936,157 @@ owner decisions; the three-bullet trade-off is in `AGENTS.md` §1.
 
 **Verdict.** N12 PASS (self-verified). Verdict remains **NO-GO**; Tier 1
 remains **NOT AVAILABLE**.
+
+---
+
+## R13-H — provenance corrections; R13-F and R13-G folded into the records (2026-12-08)
+
+**Stage:** R13-H. **Agent:** CodeBuddy (agent A, docs/integrator only).
+**Baseline HEAD:** `a20cc167705efa43b48cfd711cad9dd76cec450b`. **Date:** 2026-12-08.
+**Scope:** documentation only — no code, tests, scripts or migrations.
+
+### 1. Verification of the R13-F and R13-G claims
+
+Every figure below was re-read from `git log` and `gh run list`; nothing is
+quoted from memory or from another document.
+
+```text
+$ git log -1 --format='%H %s' 78f1640
+78f1640025364149c6eb5baac6eff6e70b638708 Merge pull request #10 from Hatemshalaby15071979/agent/B/r13g
+
+$ git log -1 --format='%H %s' a20cc16
+a20cc167705efa43b48cfd711cad9dd76cec450b docs(agents): R13-G sign-out COMPLETE, green on main (R13-G)
+
+$ git merge-base --is-ancestor 78f1640 a20cc16 && echo "78f1640 is ancestor of a20cc16: YES"
+78f1640 is ancestor of a20cc16: YES
+
+$ gh run view 47933765992 --json headSha,status,conclusion --jq '"head=\(.headSha) status=\(.status) conclusion=\(.conclusion)"'
+head=a20cc167705efa43b48cfd711cad9dd76cec450b status=completed conclusion=success
+
+$ gh run view 47933765992 --json jobs --jq '.jobs[] | "\(.name) | \(.conclusion) | \(.databaseId)"'
+Lock, lint, migrate, test, build, audit | success | 147028817333
+Runtime-role integration (helix_runtime) | success | 147028818137
+Stub-provider production boot | success | 147033293574
+
+$ gh run view --job 147028817333 --log | grep -E "[0-9]+ passed" | tail -1
+Lock, lint, migrate, test, build, audit  Pytest  … ========== 1181 passed, 11 skipped, 498 warnings in 298.90s (0:04:58) ==========
+
+$ gh run view --job 147028818137 --log | grep -E "[0-9]+ passed" | tail -1
+Runtime-role integration (helix_runtime)  Runtime-role integration suite  … ============================== 90 passed in 2.25s ==============================
+
+$ gh run view --job 147033293574 --log | grep -c "PASS  "
+8
+```
+
+**Result: no mismatch.** The three SHAs exist as stated, `78f1640` is an
+ancestor of `a20cc16`, run `47933765992` is green on all three jobs, and the
+counts are 1181 passed / 11 skipped / 0 failed and 90 passed with 8/8 smoke auth
+checks. One precision note, not a mismatch: run `47933765992` is the **sign-out
+commit** `a20cc16`, not the merge commit; the merge commit `78f1640` has its own
+green run `47931556495`. Both are green.
+
+### 2. Tainted sources — non-citable
+
+**(a) The shared `5433` database.** Container `r3-prod-only-mig`
+(`pgvector/pgvector:pg16`, host port 5433), database `helix`. It was modified
+out-of-band after the R12-F run:
+
+- **grants were added by hand** rather than by a migration with a test;
+- the **`app.tenant_auth_secret` row was altered**;
+- its schema state therefore does not correspond to a fresh
+  `alembic upgrade head` from empty.
+
+A PASS measured against that instance proves the hand-modified state, not the
+repository. **Every result produced against it is tainted and must not be cited
+as evidence.** The R12-F E3/E4 tables are the main affected records; they now
+carry a NON-CITABLE banner. Current E3 evidence is R12-I and the E3 runbook's
+§15 items; current E4 evidence is R13-V, both on disposable databases created
+for the run.
+
+**(b) The superseded agent B R13-D session.** Agent B's uncommitted R13-D work
+in the shared tree was never merged; R13-F archived it outside the repository
+(`projects/cloned_repos/r13d-agent-b-archive-2026-12-07/`, with SHA256 sums and
+a restore command) and restored the tree to its own HEAD. Any measurement taken
+in that session is superseded by the committed fix at `438b07b` and by the
+R13-F and R13-G runs. **Do not cite the archived files or that session's local
+results.**
+
+Rule going forward: a database is evidence only if it was created for the run,
+migrated by `alembic upgrade head` from empty, and named `*_test` (the N17
+guard enforces the naming for the pytest fixture).
+
+### 3. Every document line that still cites `5433`
+
+| Location | What it says | Disposition |
+|---|---|---|
+| `docs/closure/evidence.md:2857` (R12-F, E3 and E4 tables) | checks "executed against the existing pilot database on `localhost:5433`" | **Corrected** — NON-CITABLE banner added; not citable for E3/E4 |
+| `docs/closure/evidence.md:531` (R1-G tests) | a test "needs a live PostgreSQL on `127.0.0.1:5433` (connection refused)" | **Annotated** — it records a failure, not a PASS; the test needs *a* live PostgreSQL, not that instance |
+| `docs/closure/evidence.md:2657` (R12-B caveat) | "`backend/.env` points at `localhost:5433/helix`, which does not exist" | **Annotated** — a failure note, not a claim |
+| `docs/closure/evidence.md:1011` (R3 docker environment) | "a fresh PG16 cluster on port 5433 for the production-roles-only migration check" | **No change** — a *different, freshly created* cluster on the same port; not the tainted instance |
+| `docs/CREDENTIAL_HYGIENE.md:26` | `password: pg` for a "disposable" 5433 test DB | **Annotated** — credential statement still true; instance marked tainted, do not reuse |
+| `docs/RLS_ROLLBACK.md:170` | migration was applied on "shared disposable infrastructure (`helix-pg`, port 5433)" | **No change** — historical narrative about a migration decision, makes no PASS claim |
+| `AGENTS.md:167,174` | the taint record itself (this stage) | **Correct by construction** |
+| `AGENTS.md:379` | do-not-touch rule: "no `r3-*` containers or any database on port 5433" | **No change** — a rule, still correct |
+| `backend/IMPLEMENTATION_REMEDIATION_PLAN.md:76,77,413–416,452` | example commands against `127.0.0.1:5433` | **No change** — a historical plan; not evidence and not followed |
+| `backend/IMPLEMENTATION_STATUS.md:204` | "PostgreSQL … running at `localhost:5433`" | **No change** — historical status snapshot |
+| `docs/PHASE_4_2_2_COMPLETION_REPORT.md:28,29`, `docs/PHASE_4_2_2_FINAL_CLOSURE_REPORT.md:47`, `docs/PHASE_4_2_3_COMPLETION_REPORT.md:27`, `docs/PHASE_4_2_7_COMPLETION_REPORT.md:78`, `docs/PHASE_4_2_8_FINAL_ACCEPTANCE_REPORT.md:76` | Phase 4.2 acceptance reports measured on `helix-pg` port 5433 | **No change** — historical phase records; none is cited by `AGENTS.md` §1. If any is ever cited again, it inherits the taint |
+
+Nothing in `AGENTS.md` §1, `PLAN.md` or `README.md` rests on a 5433 result.
+
+### 4. N12, N15, N17 — provenance restated
+
+- **N12 — FIXED, self-verified, CI-covered, not independent.** The fix landed in
+  R13-D (`438b07b`). R13-F re-ran 18/18 behavioural checks on a fresh clone and
+  a fresh database with the app logged in **directly** as `helix_runtime_test`;
+  that pass was **run by the fix's author**, so it is self-verification. R13-G
+  added a permanent CI leg (`runtime-role`) that runs the integration suite with
+  the app as `helix_runtime` (`helix_app` → `SET ROLE`) and migrations by the
+  owner — 90 passed on `a20cc16`. The smoke job's eight runtime-role auth checks
+  are 8/8. **No outside party has re-run any of it**, so it cannot support
+  INDEPENDENTLY_SIGNED.
+- **N15 — CLOSED with permanent tests (agent B, self-assessed).** 13
+  catalog-driven tests in `backend/tests/test_runtime_role_integration.py`; the
+  table list comes from `information_schema.role_table_grants`, so a new table
+  is covered instead of skipped. Green in the `runtime-role` job. Agent C has
+  not re-run it.
+- **N17 — CLOSED with permanent tests (agent B, self-assessed).** The
+  destructive session fixture refuses to run unless the database name ends
+  `_test` (or `HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1` and the name still contains
+  `test`); 7 tests in `backend/tests/test_destructive_fixture_guard.py`, run in
+  `verify`. CI's database was renamed `aiccp_test` so the guard holds in CI.
+
+### 5. E4 staleness check
+
+`scripts/restore_rehearsal.sh` was last run unmodified by R13-V on 2026-12-06 at
+schema head `b7e4c1a9d2f5` (commit `d035963`). The last commit that touched
+`backend/alembic/versions` is `9c6ebf6` (2026-12-06T20:16Z, the R13-A RLS
+migration that defines that head); **no migration has landed since**, and
+`git log 9c6ebf6..HEAD -- backend/alembic/versions` is empty. The rehearsal is
+therefore **not stale with respect to the schema**. It has **not** been re-run
+on the current `main` (`a20cc16`), which differs from the rehearsal commit only
+in tests, CI and documents. E4 stays **SELF-ASSESSED**; the
+production-equivalent rehearsal, the backup source and the operator sign-off
+remain open.
+
+### 6. Owner decisions
+
+The six decisions are collected at the top of `AGENTS.md` §1: N13 (option 1 or
+option 2), N14, N8 (approve the two downloads and pick the voice source), N6
+(licence position), BUDAI.md (keep deleted, move to `docs/`, or restore to the
+root), and naming the E2 reviewer, the E3 host, the E4 backup source and the
+security firm.
+
+### 7. Open question — the shared working tree
+
+The shared working tree was moved to `main` by an outside process **twice**
+during R13-G, each time while a branch was checked out and uncommitted work was
+present. `git reflog` shows `checkout: moving from agent/B/r13g to main`
+followed by `pull --rebase origin main: Fast-forward`. No data was lost, but a
+commit in that window would have landed on `main` or been lost. The process
+(editor sync, cron, or another agent) is unidentified. **Owner or agent C to
+answer.**
+
+### Verdict
+
+Provenance corrected; no gate moved. Verdict remains **NO-GO**; Tier 1 remains
+**NOT AVAILABLE**.
