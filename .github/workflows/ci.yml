@@ -242,6 +242,9 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://helix_app:app@localhost:5432/aiccp_test
       TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      # Without this the parallel-sessions PG test skips here (12 skips >
+      # the 11 ceiling) while running in the verify job — keep env parity.
+      TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_HMAC_RUNTIME_URL: postgresql://helix_app:app@localhost:5432/aiccp_test
       # Opt this suite into collection (see backend/tests/conftest.py).
