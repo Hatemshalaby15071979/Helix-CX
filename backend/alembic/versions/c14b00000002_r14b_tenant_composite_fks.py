@@ -29,8 +29,8 @@ Edges deliberately *not* converted:
 PostgreSQL-only; SQLite test databases enforce the same composite FKs from
 the models (``create_all``), without RLS.
 
-Revision ID: r14bfk000001
-Revises: r14bgrant001
+Revision ID: c14b00000002
+Revises: c14b00000001
 Create Date: 2026-12-08
 """
 
@@ -38,8 +38,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision: str = "r14bfk000001"
-down_revision: str | None = "r14bgrant001"
+revision: str = "c14b00000002"
+down_revision: str | None = "c14b00000001"
 branch_labels: str | None = None
 depends_on: str | None = None
 

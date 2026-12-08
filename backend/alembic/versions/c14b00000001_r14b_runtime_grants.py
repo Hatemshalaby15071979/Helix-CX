@@ -35,7 +35,7 @@ Policies strengthened in the same revision (all still fail closed when
 
 PostgreSQL-only; SQLite test databases skip it and rely on explicit predicates.
 
-Revision ID: r14bgrant001
+Revision ID: c14b00000001
 Revises: b7e4c1a9d2f5
 Create Date: 2026-12-08
 """
@@ -44,7 +44,7 @@ from __future__ import annotations
 
 from alembic import op
 
-revision: str = "r14bgrant001"
+revision: str = "c14b00000001"
 down_revision: str | None = "b7e4c1a9d2f5"
 branch_labels: str | None = None
 depends_on: str | None = None
