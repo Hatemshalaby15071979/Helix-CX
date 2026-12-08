@@ -55,6 +55,17 @@ async def engine():
     await eng.dispose()
 
 
+@pytest_asyncio.fixture(scope="module")
+async def owner_engine():
+    """Owner engine for seeding (DDL/range writes the runtime role must not
+    have — e.g. INSERT INTO tenants). Falls back to DATABASE_URL when no
+    separate owner URL is configured (the superuser suite)."""
+    url = os.environ.get("TEST_DATABASE_URL") or DATABASE_URL
+    eng = create_async_engine(url)
+    yield eng
+    await eng.dispose()
+
+
 def _token(secret: bytes, tenant_id: str) -> str:
     return hmac.new(secret, tenant_id.encode(), hashlib.sha256).hexdigest()
 
@@ -136,10 +147,11 @@ async def _seed_two_tenants(conn) -> tuple[str, str, str, str]:
 
 
 @pytest.mark.asyncio
-async def test_messages_tenant_isolation(engine):
+async def test_messages_tenant_isolation(engine, owner_engine):
     """N9 regression: messages must fail closed and filter to the tenant."""
-    async with engine.begin() as conn:
+    async with owner_engine.begin() as conn:
         ta, _tb, _ca, tok = await _seed_two_tenants(conn)
+    async with engine.begin() as conn:
 
         async def count(tid, token):
             await conn.execute(text("SET LOCAL ROLE helix_runtime"))

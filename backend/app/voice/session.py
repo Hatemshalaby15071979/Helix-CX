@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import Principal
+from app.db.tenant_context import commit_and_refresh
 from app.models import Conversation, VoiceSession
 from app.models.audit_event import AuditEventType
 from app.models.voice_session import VoiceSessionStatus, can_transition
@@ -66,8 +67,7 @@ async def create_session(
         details={"conversation_id": str(conversation_id), "language": row.language},
         category=AuditEventType.USER_ACTION,
     )
-    await session.commit()
-    await session.refresh(row)
+    await commit_and_refresh(session, row, row.tenant_id)
     return row
 
 
@@ -107,8 +107,7 @@ async def transition(
     if target in VoiceSessionStatus.TERMINAL:
         row.completed_at = row.last_activity_at
         row.ended_reason = reason[:80]
-    await session.commit()
-    await session.refresh(row)
+    await commit_and_refresh(session, row, row.tenant_id)
     return row
 
 
@@ -121,8 +120,7 @@ async def begin_turn(session: AsyncSession, row: VoiceSession) -> VoiceSession:
     row.response_status = "idle"
     row.cancellation_requested = False
     row.last_activity_at = datetime.now(UTC)
-    await session.commit()
-    await session.refresh(row)
+    await commit_and_refresh(session, row, row.tenant_id)
     return row
 
 
@@ -130,8 +128,7 @@ async def request_cancellation(session: AsyncSession, row: VoiceSession) -> Voic
     """Mark cancellation; the transport invalidates stale generation ids."""
     row.cancellation_requested = True
     row.last_activity_at = datetime.now(UTC)
-    await session.commit()
-    await session.refresh(row)
+    await commit_and_refresh(session, row, row.tenant_id)
     return row
 
 

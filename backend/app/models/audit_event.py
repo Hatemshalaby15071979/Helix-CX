@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -45,9 +45,7 @@ class AuditEvent(Base):
     )
 
     # Actor info
-    actor_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     actor_type: Mapped[str] = mapped_column(String(20), nullable=False)  # user, system, agent, api
 
     # Event details
@@ -75,9 +73,7 @@ class AuditEvent(Base):
     )
 
     # Related entities
-    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("conversations.id"), nullable=True
-    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Metadata
     severity: Mapped[str] = mapped_column(String(20), default=AuditEventSeverity.INFO)
@@ -89,6 +85,16 @@ class AuditEvent(Base):
     conversation = relationship("Conversation", back_populates="audit_events")
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "actor_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_audit_events_tenant_actor_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "conversation_id"],
+            ["conversations.tenant_id", "conversations.id"],
+            name="fk_audit_events_tenant_conversation_id",
+        ),
         Index("idx_audit_events_tenant_time", "tenant_id", "occurred_at"),
         Index("idx_audit_events_action", "action"),
         Index("idx_audit_events_actor", "actor_id"),

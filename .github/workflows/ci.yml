@@ -196,11 +196,14 @@ jobs:
             backend/pip-audit-summary.txt
           if-no-files-found: error
 
-  # R13-G: the verify job runs the suite as the database owner (postgres),
-  # which bypasses RLS. This job runs the runtime-role integration suite with
-  # the app connected as `helix_runtime` (NOSUPERUSER / NOBYPASSRLS) and
-  # migrations run by the owner. It makes runtime-role coverage permanent
-  # rather than a one-off smoke check.
+  # R13-G/R14-B: the verify job runs the suite as the database owner
+  # (postgres), which bypasses RLS. This job runs the FULL suite with the
+  # app connected as `helix_runtime` (NOSUPERUSER / NOBYPASSRLS, via the
+  # helix_app login role) and migrations run by the owner, so the whole
+  # suite — not just the runtime-role files — proves the app works under
+  # least privilege. Owner connections remain only for migrations and
+  # DDL fixtures (TEST_DATABASE_URL), never for app session defaults:
+  # DATABASE_URL below is the runtime login every app engine uses.
   runtime-role:
     name: Runtime-role integration (helix_runtime)
     runs-on: ubuntu-latest
@@ -239,6 +242,9 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://helix_app:app@localhost:5432/aiccp_test
       TEST_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_POSTGRES_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
+      # Without this the parallel-sessions PG test skips here (12 skips >
+      # the 11 ceiling) while running in the verify job — keep env parity.
+      TEST_PARALLEL_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_HMAC_DATABASE_URL: postgresql+asyncpg://postgres:pg@localhost:5432/aiccp_test
       TEST_HMAC_RUNTIME_URL: postgresql://helix_app:app@localhost:5432/aiccp_test
       # Opt this suite into collection (see backend/tests/conftest.py).
@@ -279,6 +285,34 @@ jobs:
       - name: Import application (undeclared-dependency guard)
         run: uv run --frozen --no-sync python -c "import app.main; print('app.main import OK')"
 
+      # Test-only RLS role (same as the verify job): several integration
+      # suites SET ROLE into it. Created before migrations so the
+      # migrations' optional test-role grants apply exactly as in verify.
+      - name: Provision test-only RLS role
+        run: |
+          uv run --frozen --no-sync python - <<'PY'
+          import asyncio
+
+          import asyncpg
+
+          async def main() -> None:
+              conn = await asyncpg.connect("postgresql://postgres:pg@localhost:5432/aiccp_test")
+              try:
+                  exists = await conn.fetchval(
+                      "SELECT 1 FROM pg_roles WHERE rolname = 'helix_runtime_test'"
+                  )
+                  if not exists:
+                      await conn.execute(
+                          "CREATE ROLE helix_runtime_test LOGIN PASSWORD "
+                          "'helix_runtime_test' NOSUPERUSER NOBYPASSRLS NOREPLICATION"
+                      )
+                  print("helix_runtime_test role present")
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
+
       # Migrations run as the owner, never as the runtime role: helix_runtime
       # has no DDL privilege. The 217a migration creates helix_runtime NOLOGIN.
       - name: Migrate as the owner role
@@ -315,13 +349,15 @@ jobs:
           asyncio.run(main())
           PY
 
-      - name: Runtime-role integration suite
-        run: >-
-          uv run --frozen --no-sync pytest
-          tests/test_runtime_role_integration.py
-          tests/test_runtime_role_guard.py
-          tests/test_cross_tenant_matrix.py
-          -q
+      # R14-B: the FULL backend suite under the runtime role (owner only for
+      # migrations and DDL fixtures via TEST_DATABASE_URL / separate engines
+      # in the tests themselves). No test is deselected here: anything that
+      # cannot run as helix_runtime must be fixed or explicitly listed with
+      # a reason in docs/closure/R14B_REPORT.md — never silently skipped.
+      # Counts note: the cross-tenant matrix runs in both jobs by design;
+      # the two jobs' counts must not be added together.
+      - name: Full suite under the runtime role
+        run: uv run --frozen --no-sync pytest -q
 
   # TEST DOUBLE — stub Ollama + production settings, never a deployment.
   # Proves the real startup probes (providers, Redis, DB role, tenant HMAC,

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -94,6 +95,22 @@ class Document(Base):
         Index("ix_documents_tenant_content_hash", "tenant_id", "content_hash"),
         Index("ix_documents_tenant_effective", "tenant_id", "effective_from", "effective_to"),
         UniqueConstraint("tenant_id", "storage_key", name="uq_documents_tenant_storage_key"),
+        UniqueConstraint("tenant_id", "id", name="uq_documents_tenant_id_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "created_by"],
+            ["users.tenant_id", "users.id"],
+            name="fk_documents_tenant_created_by",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "previous_version_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_documents_tenant_previous_version_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "superseded_by_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_documents_tenant_superseded_by_id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -147,9 +164,7 @@ class Document(Base):
     # Version chain. A new version is a new row pointing at the previous one;
     # the old row is archived rather than overwritten, so citations to a
     # published version keep resolving.
-    previous_version_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id"), nullable=True
-    )
+    previous_version_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Metadata and tags
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -157,9 +172,7 @@ class Document(Base):
     custom_metadata: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict)
 
     # Author and revision tracking
-    created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     # Timestamps
@@ -181,9 +194,7 @@ class Document(Base):
     # ``previous_version_id`` only records backwards.
     effective_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     effective_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    superseded_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id"), nullable=True
-    )
+    superseded_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Relationships
     tenant = relationship("Tenant", back_populates="documents")
@@ -212,12 +223,15 @@ class DocumentChunk(Base):
         Index("ix_document_chunks_tenant", "tenant_id"),
         Index("ix_document_chunks_tenant_document", "tenant_id", "document_id"),
         UniqueConstraint("document_id", "chunk_index", name="uq_document_chunks_document_index"),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_document_chunks_tenant_document_id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    document_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id"), nullable=False
-    )
+    document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     # Denormalised so a vector query filters by tenant without a join. Retrieval
     # must never rely on filtering after the fact.
     tenant_id: Mapped[uuid.UUID] = mapped_column(

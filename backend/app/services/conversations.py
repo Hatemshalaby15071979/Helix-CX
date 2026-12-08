@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.tenant_context import commit_and_refresh
 from app.models.conversation import Conversation, ConversationStatus
 from app.models.message import Message, MessageContentType
 from app.schemas.conversation import ConversationCreate, ConversationUpdate
@@ -33,8 +34,7 @@ async def create_conversation(
         status=ConversationStatus.ACTIVE.value,
     )
     session.add(conversation)
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, tenant_id)
     return conversation
 
 
@@ -71,8 +71,7 @@ async def update_conversation(
 ) -> Conversation:
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(conversation, field, value)
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, conversation.tenant_id)
     return conversation
 
 
@@ -105,8 +104,7 @@ async def add_message(
     )
     session.add(message)
     if commit:
-        await session.commit()
-        await session.refresh(message)
+        await commit_and_refresh(session, message, conversation.tenant_id)
     else:
         await session.flush()
     return message
@@ -134,8 +132,7 @@ async def close_conversation(session: AsyncSession, conversation: Conversation) 
         conversation.duration_seconds = int(
             (conversation.ended_at - conversation.started_at).total_seconds()
         )
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, conversation.tenant_id)
     return conversation
 
 
@@ -143,8 +140,7 @@ async def reopen_conversation(session: AsyncSession, conversation: Conversation)
     conversation.status = ConversationStatus.ACTIVE.value
     conversation.ended_at = None
     conversation.duration_seconds = None
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, conversation.tenant_id)
     return conversation
 
 
@@ -154,8 +150,7 @@ async def transfer_conversation(
     conversation.status = ConversationStatus.TRANSFERRED.value
     conversation.transferred_to = target_user_id
     conversation.agent_id = target_user_id
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, conversation.tenant_id)
     return conversation
 
 
@@ -164,6 +159,5 @@ async def escalate_conversation(
 ) -> Conversation:
     conversation.status = ConversationStatus.ESCALATED.value
     conversation.escalation_reason = reason
-    await session.commit()
-    await session.refresh(conversation)
+    await commit_and_refresh(session, conversation, conversation.tenant_id)
     return conversation

@@ -83,8 +83,16 @@ async def test_injected_transcript_cannot_reach_agent(db_session, test_tenant):
 
 
 @pytest.mark.asyncio
-async def test_forged_verbal_approval_is_not_authorization():
+async def test_forged_verbal_approval_is_not_authorization(monkeypatch):
     """An utterance containing 'I approve' is just text, not an approval decision."""
+
+    # The test's premise is "no checkpoint manager registered". Other tests
+    # in a full-suite run may have registered one globally; pin the
+    # precondition instead of depending on process-global state/order.
+    def _no_manager():
+        raise RuntimeError("no checkpoint manager registered (test premise)")
+
+    monkeypatch.setattr("app.voice.orchestrator.get_checkpoint_manager", _no_manager)
     from app.voice.orchestrator import handle_final_transcript
     from app.voice.stt import FinalTranscript
 

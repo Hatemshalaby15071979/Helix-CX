@@ -37,8 +37,9 @@ services:
     environment:
       # Owner/migrator identity for the database itself. It owns the schema and
       # runs Alembic; it is NOT the application runtime role. Provision
-      # `helix_runtime` separately (NOSUPERUSER / NOBYPASSRLS) — see the
-      # production rollout runbook §1.
+      # `helix_runtime` (NOLOGIN) plus the `helix_app` LOGIN role that SET
+      # ROLEs into it (ALTER ROLE helix_app SET role = helix_runtime) —
+      # exact SQL in docs/closure/E3_INFRASTRUCTURE_RUNBOOK.md §5.
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD - strong, not a placeholder}
       POSTGRES_DB: ${POSTGRES_DB:-arabic_ecc}
@@ -66,13 +67,15 @@ services:
       redis: { condition: service_healthy }
     environment:
       # Database (asyncpg driver; required, not a localhost/placeholder default).
-      # MUST be the least-privilege runtime login — `helix_runtime`, or a login
-      # role that SET ROLEs into it — with NOSUPERUSER and NOBYPASSRLS. In
+      # MUST be the least-privilege runtime login: the `helix_app` LOGIN role
+      # whose session role defaults to NOLOGIN `helix_runtime`
+      # (ALTER ROLE helix_app SET role = helix_runtime — see E3 runbook §5).
+      # Connecting AS helix_runtime directly is impossible (NOLOGIN). In
       # production the app refuses to start when current_user is a superuser or
       # has BYPASSRLS (app/db/runtime_role.py), because either defeats RLS.
       # Migrations run separately with the owner/migrator credential; see
       # docs/PHASE_4_2_PRODUCTION_ROLLOUT_RUNBOOK.md §4.
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL=postgresql+asyncpg://helix_runtime:PASS@db:5432/DBNAME}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL=postgresql+asyncpg://helix_app:PASS@db:5432/DBNAME}
       # Security — required, no usable default
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY - random >=32 chars, not a placeholder}
       THROTTLE_ACCOUNT_KEY_SECRET: ${THROTTLE_ACCOUNT_KEY_SECRET:?Set THROTTLE_ACCOUNT_KEY_SECRET - random >=32 chars}
@@ -186,7 +189,7 @@ services:
     environment:
       # Same least-privilege runtime DSN as `api` (helix_runtime, NOSUPERUSER /
       # NOBYPASSRLS). The retention worker is subject to the same startup guard.
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL=postgresql+asyncpg://helix_runtime:PASS@db:5432/DBNAME}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL=postgresql+asyncpg://helix_app:PASS@db:5432/DBNAME}
       TENANT_CONTEXT_HMAC_SECRET: ${TENANT_CONTEXT_HMAC_SECRET:?Set TENANT_CONTEXT_HMAC_SECRET}
       ENVIRONMENT: production
       RETENTION_LOOP_INTERVAL_SECONDS: ${RETENTION_LOOP_INTERVAL_SECONDS:-3600}

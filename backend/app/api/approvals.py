@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.db import get_session
+from app.db.tenant_context import commit_and_refresh
 from app.models import Approval
 from app.models.audit_event import AuditEventSeverity, AuditEventType
 from app.schemas import (
@@ -148,8 +149,7 @@ async def create_approval(
         category=AuditEventType.USER_ACTION,
     )
 
-    await session.commit()
-    await session.refresh(approval)
+    await commit_and_refresh(session, approval, approval.tenant_id)
     return approval
 
 
@@ -213,8 +213,7 @@ async def _decide(
         severity=AuditEventSeverity.WARNING,
     )
 
-    await session.commit()
-    await session.refresh(approval)
+    await commit_and_refresh(session, approval, approval.tenant_id)
     return approval
 
 

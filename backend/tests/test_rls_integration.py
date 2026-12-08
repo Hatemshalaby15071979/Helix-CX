@@ -548,9 +548,15 @@ class TestRetentionTenantIdsSecurity:
     async def test_retention_tenant_ids_unrelated_role_cannot_execute(self, pg_engine):
         """Create a probe role and prove it cannot reach the function."""
         probe = f"retention_probe_{uuid.uuid4().hex[:8]}"
+        # Role DDL needs the owner (the runtime role cannot CREATE ROLE);
+        # use the owner URL when configured, like the fixtures do.
+        import os as _os
+
+        _owner_url = _os.environ.get("TEST_DATABASE_URL") or DATABASE_URL
+        _owner_engine = create_async_engine(_owner_url)
         # ``pg_session`` and ``pg_engine`` share the pool; ensure we are not
         # left on a connection where SET ROLE was applied.
-        async with pg_engine.begin() as conn:
+        async with _owner_engine.begin() as conn:
             await conn.execute(text("RESET ROLE"))
             await conn.execute(text(f'CREATE ROLE "{probe}" NOSUPERUSER NOLOGIN'))
         try:
@@ -565,9 +571,10 @@ class TestRetentionTenantIdsSecurity:
                 blocked = True
             assert blocked, "unrelated role executed retention_tenant_ids()"
         finally:
-            async with pg_engine.begin() as conn:
+            async with _owner_engine.begin() as conn:
                 await conn.execute(text("RESET ROLE"))
                 await conn.execute(text(f'DROP ROLE IF EXISTS "{probe}"'))
+            await _owner_engine.dispose()
 
     async def test_retention_tenant_ids_execute_only_granted_roles(self, pg_session: AsyncSession):
         rows = (

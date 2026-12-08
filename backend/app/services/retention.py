@@ -841,6 +841,26 @@ async def _purge_tenant(
             artifact.state = AudioArtifactState.DELETING
             attempted.add(artifact.id)
 
+        # Artifacts reference the session: null their session_id first so
+        # the session delete cannot trip the composite FK's SET NULL action
+        # (which would also null the NOT NULL tenant_id on dialects without
+        # column-scoped SET NULL). Artifact rows themselves are deleted
+        # below after unlink, or restored to READY on unlink failure.
+        if session_ids:
+            await session.execute(
+                update(VoiceAudioArtifact)
+                .where(VoiceAudioArtifact.session_id.in_(sorted(session_ids)))
+                .values(session_id=None)
+            )
+        # Tickets reference the session (NO ACTION): delete them first or the
+        # session delete below fails its FK. Tickets are short-lived rows;
+        # purging them with their (already terminal) session is intended.
+        if session_ids:
+            await session.execute(
+                delete(VoiceConnectionTicket).where(
+                    VoiceConnectionTicket.voice_session_id.in_(sorted(session_ids))
+                )
+            )
         counts.sessions_deleted += await _delete_ids(session, VoiceSession, sorted(session_ids))
         await session.commit()
 

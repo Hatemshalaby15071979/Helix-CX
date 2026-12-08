@@ -12,6 +12,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.tenant_context import commit_and_refresh
 from app.models import Customer
 from app.schemas.customer import CustomerCreate
 
@@ -41,6 +42,5 @@ async def create_customer(
 
     customer = Customer(tenant_id=tenant_id, **payload.model_dump(exclude_none=False))
     session.add(customer)
-    await session.commit()
-    await session.refresh(customer)
+    await commit_and_refresh(session, customer, tenant_id)
     return customer

@@ -4,7 +4,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -36,7 +47,25 @@ class Interaction(Base):
 
     __tablename__ = "interactions"
 
-    __table_args__ = (Index("ix_interactions_tenant_status", "tenant_id", "status"),)
+    __table_args__ = (
+        Index("ix_interactions_tenant_status", "tenant_id", "status"),
+        UniqueConstraint("tenant_id", "id", name="uq_interactions_tenant_id_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "agent_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_interactions_tenant_agent_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "approval_id"],
+            ["approvals.tenant_id", "approvals.id"],
+            name="fk_interactions_tenant_approval_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "conversation_id"],
+            ["conversations.tenant_id", "conversations.id"],
+            name="fk_interactions_tenant_conversation_id",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -44,9 +73,7 @@ class Interaction(Base):
     )
 
     # Agent info
-    agent_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
-    )
+    agent_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
 
     # Tool/Action details
     tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -58,9 +85,7 @@ class Interaction(Base):
 
     # Approval requirements
     requires_approval: Mapped[bool] = mapped_column(Boolean, default=False)
-    approval_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("approvals.id"), nullable=True
-    )
+    approval_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     approval_requested_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -90,9 +115,7 @@ class Interaction(Base):
     max_retries: Mapped[int] = mapped_column(Integer, default=3)
 
     # Conversation context
-    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("conversations.id"), nullable=True
-    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     message_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("messages.id"), nullable=True
     )

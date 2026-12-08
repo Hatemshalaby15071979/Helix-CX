@@ -17,6 +17,7 @@ from app.api.knowledge import get_embedder
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.db import get_session
+from app.db.tenant_context import commit_and_refresh
 from app.models import Interaction
 from app.services.tool_registry import (
     ToolContext,
@@ -113,8 +114,7 @@ async def create_interaction(
         status="pending",
     )
     session.add(interaction)
-    await session.commit()
-    await session.refresh(interaction)
+    await commit_and_refresh(session, interaction, interaction.tenant_id)
     return interaction
 
 

@@ -50,6 +50,7 @@ class User(Base):
     settings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_users_tenant_id_id"),
         UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),
         Index("ix_users_tenant_active", "tenant_id", "is_active"),
     )
