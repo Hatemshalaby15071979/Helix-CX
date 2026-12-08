@@ -178,6 +178,9 @@ async def rls_db(monkeypatch):
             "ON voice_sessions, conversations, messages TO helix_runtime_test"
         )
         await conn.execute("GRANT SELECT, INSERT ON tenants TO helix_runtime_test")
+        # The messages policy (R14-B sender check) subqueries users; the
+        # test role needs SELECT there to evaluate it, as helix_runtime has.
+        await conn.execute("GRANT SELECT ON users TO helix_runtime_test")
         await conn.close()
         yield name
     finally:
@@ -246,6 +249,23 @@ async def _seed_base(factory) -> tuple[uuid.UUID, uuid.UUID]:
         await session.flush()
         await session.commit()
         return tenant.id, user.id
+
+
+async def _add_actor(factory, tenant_id: uuid.UUID) -> uuid.UUID:
+    """A user belonging to ``tenant_id`` (seeds must satisfy composite FKs)."""
+    async with factory() as session:
+        user = User(
+            email=f"user-{uuid.uuid4().hex[:8]}@example.com",
+            full_name="Retention User B",
+            password_hash="placeholder",
+            tenant_id=tenant_id,
+            is_active=True,
+            is_verified=True,
+        )
+        session.add(user)
+        await session.flush()
+        await session.commit()
+        return user.id
 
 
 async def _add_conversation(factory, tenant_id: uuid.UUID) -> uuid.UUID:
@@ -819,10 +839,11 @@ async def _run_cross_tenant_assertion(retention_factory, *, run_role=None):
         )
         await s.commit()
     conv_b = await _add_conversation(retention_factory, tenant_b)
+    actor_b = await _add_actor(retention_factory, tenant_b)
     session_b = await _add_session(
         retention_factory,
         tenant_id=tenant_b,
-        actor_id=actor_a,
+        actor_id=actor_b,
         conversation_id=conv_b,
         completed_at=OLD,
     )
@@ -1271,10 +1292,11 @@ async def test_outbox_tenant_a_cannot_delete_tenant_b_rows(rls_retention_factory
         await s.commit()
 
     conv_b = await _add_chat_conversation(rls_retention_factory, tenant_id=tenant_b, when=OLD)
+    actor_b = await _add_actor(rls_retention_factory, tenant_b)
     approval_b = await _add_approval(
         rls_retention_factory,
         tenant_id=tenant_b,
-        requester_id=actor_a,
+        requester_id=actor_b,
         conversation_id=conv_b,
         status=ApprovalStatus.APPROVED,
     )

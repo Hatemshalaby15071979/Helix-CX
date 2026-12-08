@@ -25,6 +25,9 @@ from app.services import throttling as throttling_module
 collect_ignore: list[str] = []
 if os.environ.get("HELIX_RUNTIME_INTEGRATION", "").lower() not in {"1", "true", "yes"}:
     collect_ignore.append("test_runtime_role_integration.py")
+    # R14-B: the OpenAPI write-endpoint sweep needs the runtime-role login;
+    # it runs only in the runtime-role CI job, never as a skip elsewhere.
+    collect_ignore.append("test_runtime_write_endpoints.py")
 
 # Test database URL - use sqlite in-memory for faster tests
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")

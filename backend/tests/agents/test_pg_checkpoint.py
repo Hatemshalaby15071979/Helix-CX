@@ -54,12 +54,31 @@ async def _pg_reachable(url: str) -> bool:
         return False
 
 
+async def _create_manager(url, **kwargs):
+    """Prepare checkpoint schema as the owner, then open the saver pool.
+
+    The runtime role has no CREATE privilege (by design); in the
+    runtime-role CI job `url` may be the runtime login, whose setup() DDL
+    would be denied even though Alembic already created the tables. Run
+    setup once as the owner (TEST_POSTGRES_DATABASE_URL /
+    TEST_DATABASE_URL) when available, then open with run_setup=False.
+    """
+    owner_url = os.environ.get("TEST_POSTGRES_DATABASE_URL") or os.environ.get("TEST_DATABASE_URL")
+    if owner_url and owner_url != url:
+        owner_manager = await create_checkpoint_manager(
+            owner_url, min_size=1, max_size=2, run_setup=True
+        )
+        await close_checkpoint_manager(owner_manager)
+        kwargs["run_setup"] = False
+    return await create_checkpoint_manager(url, **kwargs)
+
+
 @pytest_asyncio.fixture
 async def pg_checkpointer():
     url = _pg_url()
     if not url or not await _pg_reachable(url):
         pytest.skip("PostgreSQL not available for checkpoint integration tests")
-    manager = await create_checkpoint_manager(url, min_size=1, max_size=2)
+    manager = await _create_manager(url, min_size=1, max_size=2)
     try:
         yield manager
     finally:
@@ -192,7 +211,7 @@ async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(db_sessi
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
 
-    manager1 = await create_checkpoint_manager(url, min_size=1, max_size=2)
+    manager1 = await _create_manager(url, min_size=1, max_size=2)
     try:
         compiled1 = build_agent_graph(ctx, session=db_session).compile(
             checkpointer=manager1.checkpointer
@@ -205,7 +224,7 @@ async def test_pg_checkpoint_restart_recovery_new_checkpointer_instance(db_sessi
     finally:
         await close_checkpoint_manager(manager1)
 
-    manager2 = await create_checkpoint_manager(url, min_size=1, max_size=2)
+    manager2 = await _create_manager(url, min_size=1, max_size=2)
     try:
         snap = await manager2.checkpointer.aget_tuple(config)
         assert snap is not None, "checkpoint must survive restart/new checkpointer instance"
@@ -752,7 +771,7 @@ async def test_pg_two_graph_instances_resume_same_execution_once(db_session, tes
     ctx = make_context(actor, test_tenant, ("manager",), conv.id, initial_input=state)
     config = execution_config(ctx)
 
-    manager = await create_checkpoint_manager(url, min_size=2, max_size=4)
+    manager = await _create_manager(url, min_size=2, max_size=4)
     try:
         compiled = build_agent_graph(ctx, session=db_session).compile(
             checkpointer=manager.checkpointer

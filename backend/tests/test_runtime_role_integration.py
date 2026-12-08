@@ -417,13 +417,36 @@ async def _check_writable_table(admin, runtime, table: str) -> None:
     )
     assert count == 0, "cross-tenant read returned rows"
 
-    updated = await runtime.execute(
-        f'UPDATE "{table}" SET tenant_id = tenant_id WHERE tenant_id = $1', str(tenant_b)
-    )
-    assert updated.endswith(" 0"), f"cross-tenant UPDATE affected rows ({updated})"
-
-    deleted = await runtime.execute(f'DELETE FROM "{table}" WHERE tenant_id = $1', str(tenant_b))
-    assert deleted.endswith(" 0"), f"cross-tenant DELETE affected rows ({deleted})"
+    # Tables the app never updates/deletes (dsr_requests is INSERT-only,
+    # consent_records has no DELETE) deny by privilege instead — that is
+    # also a correct denial, just a different mechanism. Assert per-privilege.
+    privs = {
+        r["privilege_type"]
+        for r in await runtime.fetch(
+            "SELECT privilege_type FROM information_schema.role_table_grants "
+            "WHERE grantee = current_user AND table_schema='public' AND table_name=$1",
+            table,
+        )
+    }
+    if "UPDATE" in privs:
+        updated = await runtime.execute(
+            f'UPDATE "{table}" SET tenant_id = tenant_id WHERE tenant_id = $1', str(tenant_b)
+        )
+        assert updated.endswith(" 0"), f"cross-tenant UPDATE affected rows ({updated})"
+    else:
+        with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+            await runtime.execute(
+                f'UPDATE "{table}" SET tenant_id = tenant_id WHERE tenant_id = $1',
+                str(tenant_b),
+            )
+    if "DELETE" in privs:
+        deleted = await runtime.execute(
+            f'DELETE FROM "{table}" WHERE tenant_id = $1', str(tenant_b)
+        )
+        assert deleted.endswith(" 0"), f"cross-tenant DELETE affected rows ({deleted})"
+    else:
+        with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+            await runtime.execute(f'DELETE FROM "{table}" WHERE tenant_id = $1', str(tenant_b))
 
     sql, params = await _build_insert(admin, table, tenant_b)
     with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
@@ -457,12 +480,55 @@ async def test_writable_tenant_tables_enforce_write_side_rls(admin_conn, runtime
     assert not failures, "write-side RLS gaps:\n" + "\n".join(failures)
 
 
+# Read-only by design (owner-visible allow-list, R14-B rule): a denial
+# assertion is only legitimate for tables on this list, each with its reason.
+# Everything else tenant-owned must be writable by the runtime role — the
+# previous version of this test instead asserted that *any* non-writable
+# tenant table denies INSERT, which quietly encoded the N19 breakage
+# (messages could not be posted at all) as expected behaviour.
+READ_ONLY_BY_DESIGN: dict[str, str] = {
+    # Global definitions: the app reads role names; the permission *matrix*
+    # lives in app/core/permissions.py. No app code writes these tables.
+    "roles": (
+        "read-only by design: global role definitions, "
+        "seeded by migrations/fixtures; app never writes"
+    ),
+    "permissions": (
+        "read-only by design: global permission definitions, "
+        "seeded by migrations/fixtures; app never writes"
+    ),
+    "permission_roles": (
+        "read-only by design: association seeded by migrations/fixtures; "
+        "app neither reads nor writes it"
+    ),
+    # Provisioned by operators (SQL/migrations), read by the app for tenant
+    # resolution (see N13 for the separate read-exposure decision).
+    "tenants": (
+        "read-only by design: tenant provisioning is operator/migration work; "
+        "the app only resolves tenants"
+    ),
+    # Migration bookkeeping only; never an app data path.
+    "alembic_version": (
+        "read-only by design: migration bookkeeping, written only by Alembic as the owner"
+    ),
+    "checkpoint_migrations": "read-only by design: LangGraph migration bookkeeping, owner/DDL only",
+}
+
+
 @pytest.mark.asyncio
 async def test_non_writable_tenant_tables_deny_insert(admin_conn, runtime_conn):
     role = await runtime_conn.fetchval("SELECT current_user")
     writable = set(await _writable_tables(admin_conn, role))
     tenant_tables = await _tenant_tables(admin_conn)
     read_only = sorted(set(tenant_tables) - writable)
+
+    unexpected = [t for t in read_only if t not in READ_ONLY_BY_DESIGN]
+    assert not unexpected, (
+        "tenant tables are not writable by the runtime role and are not on "
+        f"the read-only-by-design allow-list: {unexpected}. Grant the writes "
+        "the app performs (with a migration + test) or add a reasoned "
+        "allow-list entry above — do not just accept the denial."
+    )
 
     failures: list[str] = []
     for table in read_only:
@@ -475,6 +541,40 @@ async def test_non_writable_tenant_tables_deny_insert(admin_conn, runtime_conn):
         else:
             failures.append(table)
     assert not failures, "runtime role could INSERT into: " + ", ".join(failures)
+
+    # The global read-only allow-list tables must also deny INSERT. Minimal
+    # hand-built rows (these tables have no tenant_id to build generically).
+    global_probes = {
+        "tenants": (
+            "INSERT INTO tenants(id,name) VALUES($1,$2)",
+            (uuid.uuid4(), "probe-tenant"),
+        ),
+        "roles": ("INSERT INTO roles(id,name) VALUES($1,$2)", (uuid.uuid4(), "probe-role")),
+        "permissions": (
+            "INSERT INTO permissions(id,name,resource) VALUES($1,$2,$3)",
+            (uuid.uuid4(), "probe:perm", "probe"),
+        ),
+        "permission_roles": (
+            "INSERT INTO permission_roles(permission_id,role_id) VALUES($1,$2)",
+            (uuid.uuid4(), uuid.uuid4()),
+        ),
+        "alembic_version": (
+            "INSERT INTO alembic_version(version_num) VALUES($1)",
+            ("probe0000000",),
+        ),
+        "checkpoint_migrations": ("INSERT INTO checkpoint_migrations(v) VALUES($1)", (999999,)),
+    }
+    for table, (sql, params) in global_probes.items():
+        assert table in READ_ONLY_BY_DESIGN, f"{table} missing its allow-list reason"
+        await _set_context(runtime_conn, uuid.uuid4())
+        try:
+            await runtime_conn.execute(sql, *params)
+        except asyncpg.exceptions.InsufficientPrivilegeError:
+            continue
+        failures.append(f"{table} (global read-only allow-list)")
+    assert not failures, "runtime role could INSERT into allow-listed tables: " + ", ".join(
+        failures
+    )
 
 
 # --- Checkpoint tables (thread_id prefix policy) --------------------------
@@ -539,3 +639,474 @@ async def test_checkpoint_tables_enforce_thread_prefix_rls(admin_conn, runtime_c
             await _seed_checkpoint(runtime_conn, table, f"agent-{tenant_b}-{uuid.uuid4()}-t2")
 
     assert not failures, "checkpoint write-side RLS gaps:\n" + "\n".join(failures)
+
+
+# --- messages / user_roles write side (R14-B, N19) -------------------------
+# These tables have no tenant_id column; isolation is by parent-scoped
+# policy (conversation / user, plus sender / assigner checks from the
+# c14b00000001 migration). Own-tenant writes MUST succeed — that is the
+# regression R14 measured (HTTP 500 on post-message before the grants).
+
+
+@pytest_asyncio.fixture
+async def conversation_graph(admin_engine, identity):
+    """Seed a valid two-tenant FK graph via the owner ORM session.
+
+    Every parent entity exists in both tenants with real FK wiring, so the
+    catalog FK test below can copy a *valid* tenant-A child row and change
+    exactly one parent reference at a time.
+    """
+    from sqlalchemy import select as sa_select
+
+    from app.models import (
+        Approval,
+        AuditEvent,
+        Conversation,
+        Customer,
+        Document,
+        DocumentChunk,
+        Interaction,
+        Message,
+        RefreshToken,
+        ResumeDispatch,
+        Role,
+        SupportCase,
+        User,
+        UserRole,
+        VoiceAudioArtifact,
+        VoiceConnectionTicket,
+        VoiceSession,
+    )
+    from app.models.consent_record import ConsentRecord
+
+    factory = sessionmaker(admin_engine, class_=AsyncSession, expire_on_commit=False)
+    ta, tb = identity["tenant_a"], identity["tenant_b"]
+    ua = identity["user_id"]
+    async with factory() as s:
+        role = (await s.execute(sa_select(Role).where(Role.name == "agent"))).scalar_one_or_none()
+        if role is None:
+            role = Role(name="agent", description="probe role", is_system_role=True, is_active=True)
+            s.add(role)
+            await s.flush()
+        user_b = User(
+            id=uuid.uuid4(),
+            tenant_id=tb,
+            email=f"r13g-b-{uuid.uuid4().hex[:8]}@example.test",
+            password_hash="x",
+            full_name="User B",
+            is_active=True,
+            is_verified=True,
+        )
+        s.add(user_b)
+        await s.flush()
+        s.add(UserRole(user_id=user_b.id, role_id=role.id, is_active=True))
+        await s.flush()
+
+        cust_a = Customer(id=uuid.uuid4(), tenant_id=ta, name="Cust A")
+        cust_b = Customer(id=uuid.uuid4(), tenant_id=tb, name="Cust B")
+        s.add_all([cust_a, cust_b])
+        await s.flush()
+
+        conv_a = Conversation(
+            id=uuid.uuid4(), tenant_id=ta, customer_id=cust_a.id, agent_id=ua, channel="chat"
+        )
+        conv_b = Conversation(
+            id=uuid.uuid4(), tenant_id=tb, customer_id=cust_b.id, agent_id=user_b.id, channel="chat"
+        )
+        s.add_all([conv_a, conv_b])
+        await s.flush()
+
+        msg_a = Message(
+            id=uuid.uuid4(),
+            conversation_id=conv_a.id,
+            sender_id=ua,
+            sender_type="customer",
+            content="graph a",
+        )
+        msg_b = Message(
+            id=uuid.uuid4(),
+            conversation_id=conv_b.id,
+            sender_id=user_b.id,
+            sender_type="customer",
+            content="graph b",
+        )
+        s.add_all([msg_a, msg_b])
+        await s.flush()
+
+        doc_a = Document(
+            id=uuid.uuid4(), tenant_id=ta, title="Doc A", content="doc a", created_by=ua
+        )
+        doc_b = Document(
+            id=uuid.uuid4(), tenant_id=tb, title="Doc B", content="doc b", created_by=user_b.id
+        )
+        s.add_all([doc_a, doc_b])
+        await s.flush()
+        chunk_a = DocumentChunk(
+            id=uuid.uuid4(), document_id=doc_a.id, tenant_id=ta, text="chunk a", chunk_index=0
+        )
+        s.add(chunk_a)
+        await s.flush()
+
+        appr_a = Approval(
+            id=uuid.uuid4(),
+            tenant_id=ta,
+            requester_id=ua,
+            action_type="tool_use",
+            action_description="probe a",
+        )
+        appr_b = Approval(
+            id=uuid.uuid4(),
+            tenant_id=tb,
+            requester_id=user_b.id,
+            action_type="tool_use",
+            action_description="probe b",
+        )
+        s.add_all([appr_a, appr_b])
+        await s.flush()
+
+        inter_a = Interaction(
+            id=uuid.uuid4(),
+            tenant_id=ta,
+            agent_id=ua,
+            tool_name="toolx",
+            approval_id=appr_a.id,
+            conversation_id=conv_a.id,
+            message_id=msg_a.id,
+        )
+        inter_b = Interaction(
+            id=uuid.uuid4(),
+            tenant_id=tb,
+            agent_id=user_b.id,
+            tool_name="toolx",
+            approval_id=appr_b.id,
+            conversation_id=conv_b.id,
+            message_id=msg_b.id,
+        )
+        s.add_all([inter_a, inter_b])
+        await s.flush()
+
+        case_a = SupportCase(
+            id=uuid.uuid4(),
+            tenant_id=ta,
+            customer_id=cust_a.id,
+            conversation_id=conv_a.id,
+            case_number=f"CASE-G-{uuid.uuid4().hex[:6]}",
+            subject="s",
+            description="d",
+            created_by=ua,
+        )
+        s.add(case_a)
+        await s.flush()
+
+        consent_a = ConsentRecord(
+            id=uuid.uuid4(), tenant_id=ta, customer_id=cust_a.id, purpose="pilot"
+        )
+        s.add(consent_a)
+        await s.flush()
+
+        vs_a = VoiceSession(
+            id=uuid.uuid4(),
+            tenant_id=ta,
+            conversation_id=conv_a.id,
+            actor_id=ua,
+            turn_id=uuid.uuid4(),
+            generation_id=uuid.uuid4(),
+        )
+        vs_b = VoiceSession(
+            id=uuid.uuid4(),
+            tenant_id=tb,
+            conversation_id=conv_b.id,
+            actor_id=user_b.id,
+            turn_id=uuid.uuid4(),
+            generation_id=uuid.uuid4(),
+        )
+        s.add_all([vs_a, vs_b])
+        await s.flush()
+
+        s.add_all(
+            [
+                AuditEvent(
+                    id=uuid.uuid4(),
+                    tenant_id=ta,
+                    actor_id=ua,
+                    actor_type="user",
+                    action="act",
+                    resource_type="r",
+                    description="audit a",
+                    category="auth",
+                    conversation_id=conv_a.id,
+                ),
+                AuditEvent(
+                    id=uuid.uuid4(),
+                    tenant_id=tb,
+                    actor_id=user_b.id,
+                    actor_type="user",
+                    action="act",
+                    resource_type="r",
+                    description="audit b",
+                    category="auth",
+                    conversation_id=conv_b.id,
+                ),
+            ]
+        )
+        await s.flush()
+
+        s.add(
+            RefreshToken(
+                id=uuid.uuid4(),
+                user_id=ua,
+                tenant_id=ta,
+                jti=f"graph-jti-{uuid.uuid4().hex[:12]}",
+                expires_at=dt.datetime.now(dt.UTC) + dt.timedelta(days=7),
+            )
+        )
+        s.add(
+            ResumeDispatch(
+                id=uuid.uuid4(),
+                tenant_id=ta,
+                approval_id=appr_a.id,
+                conversation_id=conv_a.id,
+                turn_index=0,
+                execution_thread=f"agent-{ta}-graph",
+                idempotency_key=f"graph-idem-{uuid.uuid4().hex[:12]}",
+            )
+        )
+        s.add(
+            VoiceConnectionTicket(
+                id=uuid.uuid4(),
+                token_hash=f"graph-hash-{uuid.uuid4().hex[:16]}",
+                tenant_id=ta,
+                actor_id=ua,
+                voice_session_id=vs_a.id,
+                conversation_id=conv_a.id,
+                expires_at=dt.datetime.now(dt.UTC) + dt.timedelta(hours=1),
+            )
+        )
+        s.add(
+            VoiceAudioArtifact(
+                id=uuid.uuid4(),
+                tenant_id=ta,
+                session_id=vs_a.id,
+                storage_key=f"graph-{uuid.uuid4().hex[:12]}.wav",
+            )
+        )
+        await s.commit()
+        return {
+            "tenant_a": ta,
+            "tenant_b": tb,
+            "user_a": ua,
+            "user_b": user_b.id,
+            "role_id": role.id,
+            "cust_a": cust_a.id,
+            "cust_b": cust_b.id,
+            "conv_a": conv_a.id,
+            "conv_b": conv_b.id,
+            "msg_a": msg_a.id,
+            "msg_b": msg_b.id,
+            "doc_a": doc_a.id,
+            "doc_b": doc_b.id,
+            "approval_a": appr_a.id,
+            "approval_b": appr_b.id,
+            "interaction_a": inter_a.id,
+            "interaction_b": inter_b.id,
+            "case_a": case_a.id,
+            "consent_a": consent_a.id,
+            "session_a": vs_a.id,
+            "session_b": vs_b.id,
+        }
+
+
+@pytest.mark.asyncio
+async def test_messages_write_side_scoped_by_conversation_and_sender(
+    admin_conn, runtime_conn, identity, conversation_graph
+):
+    g = conversation_graph
+    # Own-tenant write must succeed (the N19 regression: it used to 500).
+    await _set_context(runtime_conn, g["tenant_a"])
+    msg_a = uuid.uuid4()
+    await runtime_conn.execute(
+        "INSERT INTO messages(id,conversation_id,sender_id,sender_type,content,"
+        "content_type,language,is_transcribed,ai_used,channel,metadata,tags,timestamp) "
+        "VALUES($1,$2,$3,'customer','own','text','ar',false,false,'chat','{}'::json,'[]'::json,now())",
+        msg_a,
+        g["conv_a"],
+        g["user_a"],
+    )
+    # Other tenant's conversation: WITH CHECK denial.
+    with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+        await runtime_conn.execute(
+            "INSERT INTO messages(id,conversation_id,sender_id,sender_type,content) "
+            "VALUES($1,$2,$3,'customer','foreign')",
+            uuid.uuid4(),
+            g["conv_b"],
+            g["user_b"],
+        )
+    # Own conversation but other tenant's sender: sender check denial.
+    with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+        await runtime_conn.execute(
+            "INSERT INTO messages(id,conversation_id,sender_id,sender_type,content) "
+            "VALUES($1,$2,$3,'customer','foreign-sender')",
+            uuid.uuid4(),
+            g["conv_a"],
+            g["user_b"],
+        )
+    # Update own message works; moving it to tenant B's conversation fails.
+    await runtime_conn.execute("UPDATE messages SET content='own-edited' WHERE id=$1", msg_a)
+    with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+        await runtime_conn.execute(
+            "UPDATE messages SET conversation_id=$1 WHERE id=$2", g["conv_b"], msg_a
+        )
+    # Foreign message (seeded as owner) is invisible/untouchable under A.
+    msg_b = uuid.uuid4()
+    await admin_conn.execute("SET session_replication_role = replica")
+    try:
+        await admin_conn.execute(
+            "INSERT INTO messages(id,conversation_id,sender_id,sender_type,content,"
+            "content_type,language,is_transcribed,ai_used,channel,metadata,tags,timestamp) "
+            "VALUES($1,$2,$3,'customer','b-msg','text','ar',false,false,'chat','{}'::json,'[]'::json,now())",
+            msg_b,
+            g["conv_b"],
+            g["user_b"],
+        )
+    finally:
+        await admin_conn.execute("SET session_replication_role = origin")
+    assert await runtime_conn.fetchval("SELECT count(*) FROM messages WHERE id=$1", msg_b) == 0
+    deleted = await runtime_conn.execute("DELETE FROM messages WHERE id=$1", msg_b)
+    assert deleted.endswith(" 0"), f"cross-tenant DELETE affected rows ({deleted})"
+
+
+@pytest.mark.asyncio
+async def test_user_roles_write_side_scoped_by_user_and_assigner(
+    admin_conn, runtime_conn, identity, conversation_graph
+):
+    g = conversation_graph
+    await _set_context(runtime_conn, g["tenant_a"])
+    # Own-tenant assignment must succeed.
+    await runtime_conn.execute(
+        "INSERT INTO user_roles(user_id,role_id,assigned_by,is_active,assigned_at) "
+        "VALUES($1,$2,$3,true,now())",
+        g["user_a"],
+        g["role_id"],
+        g["user_a"],
+    )
+    # Tenant B's user: policy denial.
+    with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+        await runtime_conn.execute(
+            "INSERT INTO user_roles(user_id,role_id,is_active,assigned_at) "
+            "VALUES($1,$2,true,now())",
+            g["user_b"],
+            g["role_id"],
+        )
+    # Own user but assigner from tenant B: assigner-check denial.
+    other_role = await admin_conn.fetchval(
+        "SELECT id FROM roles WHERE name='admin' ORDER BY created_at LIMIT 1"
+    )
+    if other_role is None:
+        await admin_conn.execute(
+            "INSERT INTO roles(id,name,description,is_system_role,is_active,hierarchy,created_at) "
+            "VALUES($1,'admin','probe admin',true,true,90,now())",
+            uuid.uuid4(),
+        )
+        other_role = await admin_conn.fetchval(
+            "SELECT id FROM roles WHERE name='admin' ORDER BY created_at LIMIT 1"
+        )
+    with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+        await runtime_conn.execute(
+            "INSERT INTO user_roles(user_id,role_id,assigned_by,is_active,assigned_at) "
+            "VALUES($1,$2,$3,true,now())",
+            g["user_a"],
+            other_role,
+            g["user_b"],
+        )
+    # Cleanup own assignment so reruns in the same DB stay clean.
+    await runtime_conn.execute(
+        "DELETE FROM user_roles WHERE user_id=$1 AND role_id=$2", g["user_a"], g["role_id"]
+    )
+
+
+# --- Composite FK integrity, catalog-generated (R14-B, N18) -----------------
+
+
+@pytest.mark.asyncio
+async def test_composite_fk_edges_reject_cross_tenant_parents(
+    admin_conn, runtime_conn, identity, conversation_graph
+):
+    """For every composite FK in the catalog: A-child → B-parent must fail,
+    and B-parent vs nonexistent-parent must raise the SAME error (no oracle).
+    """
+    g = conversation_graph
+    edges = await admin_conn.fetch(
+        """
+        SELECT conrelid::regclass::text AS child, conname,
+               (SELECT string_agg(a.attname, ',' ORDER BY k.ord)
+                  FROM unnest(conkey) WITH ORDINALITY AS k(attnum, ord)
+                  JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
+                 WHERE c.conkey[1] = k.attnum AND k.ord = 2) AS parent_col,
+               confrelid::regclass::text AS parent
+        FROM pg_constraint c
+        WHERE c.contype = 'f'
+          AND pg_get_constraintdef(c.oid) LIKE 'FOREIGN KEY (tenant_id, %'
+        ORDER BY child, conname
+        """
+    )
+    assert edges, "no composite tenant FKs found; check the c14b00000002 migration"
+
+    # One valid tenant-A child row per child table, from the seeded graph
+    # (conversation_graph wires every FK to tenant-A parents), plus the
+    # tenant-B counterpart id per parent table from the same graph.
+    seeded: dict[str, dict] = {}
+    for edge in edges:
+        child = edge["child"].strip('"')
+        if child not in seeded:
+            row = await admin_conn.fetchrow(
+                f'SELECT * FROM "{child}" WHERE tenant_id=$1 LIMIT 1', g["tenant_a"]
+            )
+            assert row is not None, f"could not seed a tenant-A row in {child}"
+            seeded[child] = dict(row)
+
+    parent_b: dict[str, object] = {
+        "users": g["user_b"],
+        "customers": g["cust_b"],
+        "conversations": g["conv_b"],
+        "documents": g["doc_b"],
+        "approvals": g["approval_b"],
+        "interactions": g["interaction_b"],
+        "voice_sessions": g["session_b"],
+    }
+
+    await _set_context(runtime_conn, g["tenant_a"])
+    failures: list[str] = []
+    for edge in edges:
+        child = edge["child"].strip('"')
+        parent = edge["parent"].strip('"')
+        parent_col = edge["parent_col"]
+        if not parent_col or parent_col == "tenant_id":
+            continue
+        base = dict(seeded[child])
+        if "id" not in base:
+            continue
+        errors: dict[str, str] = {}
+        for label, bad_parent in (("B", parent_b[parent]), ("nonexistent", uuid.uuid4())):
+            row = dict(base)
+            row["id"] = uuid.uuid4()
+            row[parent_col] = bad_parent
+            cols = list(row.keys())
+            placeholders = ", ".join(f"${i + 1}" for i in range(len(cols)))
+            try:
+                await runtime_conn.execute(
+                    f'INSERT INTO "{child}" ({", ".join(cols)}) VALUES ({placeholders})',
+                    *[row[c] for c in cols],
+                )
+                failures.append(f"{child}.{parent_col}: {label} parent was ACCEPTED")
+                errors[label] = ""
+            except Exception as exc:  # noqa: BLE001 — compared below
+                errors[label] = (
+                    f"{type(exc).__name__}:{getattr(exc, 'sqlstate', '')}:"
+                    + str(exc).splitlines()[0]
+                )
+        if errors.get("B") and errors.get("nonexistent") and errors["B"] != errors["nonexistent"]:
+            failures.append(
+                f"{child}.{parent_col}: B-parent error differs from nonexistent-parent error "
+                f"(existence oracle): B={errors['B']!r} nonexistent={errors['nonexistent']!r}"
+            )
+    assert not failures, "composite FK gaps:\n" + "\n".join(failures)
