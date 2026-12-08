@@ -1550,3 +1550,12 @@ Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalab
   against Helix-CX canonical masthead + house sections; README itself not rewritten in P3-C.
 - **Next:** commit `CONSTITUTION`, `GOVERNANCE`, archive, check + ledger; plain push; verify
   CI exact commit + readme-sync; keep pre-existing + vulnerability lanes separate.
+
+### 2026-12-08T23:24:00Z — P3-C hosted CI + readme-sync verified — Seaglass Alpha Free
+- **Result:** `d031dfc` CI run `48185210176` **success**. readme-sync N=17 match;
+  canonical scan N=17 for AGENTS + CONSTITUTION + canonical CONSTITUTION + GOVERNANCE +
+  logo + by-Helix; README required-section check only N=4/17; no full canonical claim.
+- **Commits:** `d031dfc` product/governance; ledger correction pending this append.
+- **Evidence:** GitHub Actions query `sha:d031dfc`; readme-sync verify output `match 17`;
+  local checks listed above. No unrelated. **Next:** push ledger; leave README section
+  restructuring + project pre-existing + vulnerabilities separate.
