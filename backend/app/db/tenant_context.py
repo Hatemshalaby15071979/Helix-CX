@@ -30,6 +30,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from sqlalchemy.engine import Connection
+    from sqlalchemy.orm import Session
+    from sqlalchemy.orm.session import SessionTransaction
+
 
 async def set_tenant_context(session: AsyncSession, tenant_id: str) -> None:
     """Set the ``app.tenant_id`` GUC for the duration of this transaction.
@@ -84,15 +89,18 @@ async def set_tenant_context(session: AsyncSession, tenant_id: str) -> None:
     # (ingestion stage transitions, answer pipeline, auth counters); without
     # this, the next statement in the same session runs with no tenant
     # context and RLS correctly - but unusably - hides the caller's own rows
-    # (R14-B/N19: ingestion UPDATE matched 0 rows). The Session "begin"
-    # listener below re-applies the context at the next transaction begin.
+    # (R14-B/N19: ingestion UPDATE matched 0 rows). The Session
+    # "after_begin" listener below re-applies the context at the next
+    # transaction begin (gated on a preceding commit — see there).
     try:
         session.info["helix_tenant_id"] = tenant_id
     except Exception:  # noqa: BLE001 - fake/minimal sessions in unit tests
         pass
 
 
-def _restore_tenant_context_on_begin(session, transaction, connection) -> None:
+def _restore_tenant_context_on_begin(
+    session: Session, transaction: SessionTransaction, connection: Connection
+) -> None:
     """Session 'after_begin' listener: re-apply the stashed tenant context.
 
     Runs in the sync Session greenlet (safe for sync cursor execution).
@@ -134,7 +142,7 @@ def _restore_tenant_context_on_begin(session, transaction, connection) -> None:
 _registered = False
 
 
-def _mark_restore_on_commit(session) -> None:
+def _mark_restore_on_commit(session: Session) -> None:
     """After a successful commit, the next transaction on this session
     should re-apply the stashed tenant context (mid-request commits in
     ingestion/answers/auth lose the transaction-local GUC)."""
@@ -142,7 +150,7 @@ def _mark_restore_on_commit(session) -> None:
         session.info["helix_restore_after_commit"] = True
 
 
-def _clear_stashed_context(session) -> None:
+def _clear_stashed_context(session: Session) -> None:
     """After a rollback, drop the stash: no context resurrection."""
     try:
         session.info.pop("helix_tenant_id", None)
