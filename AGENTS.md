@@ -41,7 +41,7 @@ answers, the gate stays where the table says.
 | 5 | **BUDAI.md** — 44-line agent-memory file, deleted in `fbd5393` | Keep deleted, restore under `docs/`, or restore to the repository root | Keep deleted; it is not a product document and the root set is fixed |
 | 6 | **Name the outside parties** | The **E2** screen-reader reviewer, the **E3** pilot host, the **E4** backup source, and the **security firm** | Name all four; none of the four gates can move to INDEPENDENTLY_SIGNED without a named party |
 
-**Last updated:** 2026-12-07 (R13-H: R13-F and R13-G folded into the records. Engineering is green on `a20cc16` — **1181 passed, 11 skipped, 0 failed**, and the new `runtime-role` job **90 passed** under `helix_runtime`. N12 is **fixed**, **self-verified by the fix's author** (R13-F) and **covered by a CI leg under the runtime role** (R13-G) — **not independently verified**. N15 and N17 are **closed with permanent tests (agent B, self-assessed)**. The shared `5433` database and the superseded agent B R13-D session are recorded as **tainted, non-citable** evidence. The owner decisions are collected in the block at the top of this section. N13/N14/N6/N8 and every outside-party gate remain open; verdict **NO-GO**, Tier 1 **NOT AVAILABLE**).
+**Last updated:** 2026-12-08 (R14-C: the R14 independent verification is recorded. N12 is **independently re-verified by a separate agent** (R14, fresh clone `3e1a0f7`, direct `helix_runtime`) — **not INDEPENDENTLY_SIGNED** (only an outside party can sign). The earlier claim **"demonstrated under the runtime role" is withdrawn**: auth flows only; **core write flows failing (N19)**. **N15 is REOPENED**; new findings **N18** (cross-tenant FK references accepted), **N19** (missing runtime grants) and **N20** (partial commit + deactivated-account timing) are opened for agent B. The a07a0bd sign-out is bannered NON-CITABLE (§5) and every 5433/a07a0bd citation is listed and corrected in §1 below. N17 stays closed. The owner decisions are collected in the block at the top of this section. N13/N14/N6/N8 and every outside-party gate remain open; verdict **NO-GO**, Tier 1 **NOT AVAILABLE**).
 **Release identity:** engineering release candidate **v0.1.0-rc2**; tag
 `v0.1.0-rc2` exists; rc1 is history. **Not deployed.**
 **Engineering:** `a20cc167705efa43b48cfd711cad9dd76cec450b` passed CI run
@@ -52,8 +52,17 @@ smoke job's eight runtime-role authentication checks are 8/8 PASS. The 73-test
 `test_cross_tenant_matrix.py` runs in **both** jobs, so the two counts must not
 be added. `MAX_TEST_SKIPS=11` unchanged. Earlier: `438b07b` measured 1170
 passed on run `47870687633`.
-**Verdict: NO-GO.** CI is green and N12 is fixed, but N12 is not independently
-verified, the owner decisions at the top of this section are unanswered, the
+**R14-C correction (2026-12-08):** those green counts cover the **auth flows**
+under the runtime role. R14 (fresh clone `3e1a0f7`, direct `helix_runtime`
+login, `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md`)
+independently re-verified the auth flows and found **core write flows
+failing (N19)**: posting a message returns HTTP 500 (`permission denied for
+table messages`), and cross-tenant FK references are accepted (N18). The
+engineering counts above are historical CI facts; they no longer support an
+engineering-acceptance claim (see the gate table).
+**Verdict: NO-GO.** CI is green on `a20cc16` and N12 is fixed and independently
+re-verified by a separate agent in R14 (not INDEPENDENTLY_SIGNED), but N18/N19/N20
+are open, the owner decisions at the top of this section are unanswered, the
 independent security assessment has not happened, and the approval register is
 empty.
 
@@ -65,27 +74,30 @@ or **INDEPENDENTLY_SIGNED** (a third-party human signed it). An agent may set
 
 | Gate | State | What closes it |
 |---|---|---|
-| Engineering acceptance | **SELF-ASSESSED** — demonstrated under the runtime role in CI; independent verification pending | Run `47933765992` on `a20cc16`: `verify` 1181 passed / 11 skipped, and the `runtime-role` job 90 passed with the app as `helix_runtime` (`helix_app` → `SET ROLE`), migrations by the owner. The smoke job's 8 runtime-role auth checks are 8/8 PASS. The runtime-role leg is **self-assessed**: no outside party has re-run it. Not an outside-person gate |
+| Engineering acceptance | **OPEN** — auth flows only; core write flows failing (N19) | R14-C withdraws the earlier SELF-ASSESSED/"demonstrated under the runtime role" claim. Historical CI fact: run `47933765992` on `a20cc16` (`verify` 1181/11, `runtime-role` 90 passed via `helix_app` → `SET ROLE`) covers auth flows. R14 independently re-verified the auth flows on a separate agent's fresh run (direct `helix_runtime`, fresh DB from migrations alone) and found core writes failing: message posting HTTP 500 (N19), cross-tenant FK references accepted (N18). Closes only when N18/N19/N20 are fixed and the runtime-role suite — including FK-mismatch and own-tenant write positives — passes and is independently re-verified. Not INDEPENDENTLY_SIGNED (no outside party) |
 | E1 — speech provider | **OPEN** | Pinned unpatched speech stack is 0/180 (N8); image is not reproducible. The owner must approve the two downloads and pick the voice source (owner decision 3) and decide the GPL-3.0 Piper position (N6, decision 4); the signature block in `docs/closure/E1_ACCEPTANCE_PACK.md` stays empty |
 | E2 — accessibility | **OPEN** | R12-D produces SELF-ASSESSED (owner-run Orca self-test); a **named** human screen-reader reviewer produces INDEPENDENTLY_SIGNED. The reviewer is not yet named (decision 6) |
-| E3 — infrastructure | **OPEN** | **N11 PASS on this host only** (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host, which is not yet named (decision 6). Six R12-I §15 items remain NOT RUN. N12 is fixed and CI-covered under the runtime role, but self-verified |
+| E3 — infrastructure | **OPEN** | **N11 PASS on this host only** (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host, which is not yet named (decision 6). Six R12-I §15 items remain NOT RUN. N12 is fixed, CI-covered under the runtime role, and independently re-verified by a separate agent in R14 (auth flows only; not INDEPENDENTLY_SIGNED) |
 | E4 — restore rehearsal | **SELF-ASSESSED** | R13-V ran the unmodified `scripts/restore_rehearsal.sh` to exit 0 at schema head `b7e4c1a9d2f5` (commit `d035963`, 2026-12-06). **No migration has landed since** (last migration commit `9c6ebf6`, 2026-12-06T20:16Z, which predates R13-V), so the rehearsal is **not stale with respect to the schema**; it has **not** been re-run on the current `main` (`a20cc16`), which changes only tests, CI and documents. Toy-scale, same-host: RTO 11 s; RPO not measured. The production-equivalent rehearsal, the backup source and the operator sign-off remain open |
-| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V. N12 is fixed but **self-verified only**. N13, N14 and N15/N17 carry self-assessed results, not an outside review. No firm has been engaged (decision 6) and one is required for INDEPENDENTLY_SIGNED |
+| Independent security assessment | **OPEN** | N9 is fixed and independently reproduced in R13-V. N12 is fixed and independently re-verified by a separate agent in R14 (auth flows only; **not INDEPENDENTLY_SIGNED**). N15 is **reopened** with N18/N19/N20 open (agent B); N13, N14, N17 carry self-assessed results, not an outside review. No firm has been engaged (decision 6) and one is required for INDEPENDENTLY_SIGNED |
 | G18 / G19 | **OPEN** | Provisional decisions are recorded; owner confirmation after local legal advice produces INDEPENDENTLY_SIGNED |
 | Owner authorization | **OPEN** | A named, signed approval in the register. It is intentionally empty |
 
 **What may be claimed today.** Tier 0 (portfolio and demo) with synthetic data.
 Tier 1 (closed friendly pilot) is **NOT AVAILABLE**. Tier 1 needs E2 and the
-security gate at SELF-ASSESSED, a green runtime-role CI job (N12 — that job now
-exists and is green), and the owner's written risk-acceptance note; E2, the
-security gate and the owner note are still open, so Tier 1 is not available.
+security gate at SELF-ASSESSED, a green runtime-role CI job (N12 — that job exists
+and is green, and R14 independently re-verified the auth flows by a separate
+agent, not INDEPENDENTLY_SIGNED), core write flows working under the runtime
+role (N19 — currently failing), and the owner's written risk-acceptance note;
+E2, the security gate, N19 and the owner note are still open, so Tier 1 is
+not available.
 Tier 2 (commercial use in Egypt or the Gulf) requires real independent legal,
 security and accessibility sign-offs and cannot be reached by simulation.
 
 | Tier | Allowed | Not allowed |
 |---|---|---|
 | 0 — portfolio/demo | Show the repo, run demos with synthetic data, present it | Real customer data |
-| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED and the owner records written risk acceptance (the runtime-role job is green and N12 is fixed, but self-verified; those three are not) | Public internet exposure, paying clients, sensitive data |
+| 1 — closed friendly pilot | **NOT AVAILABLE** until E2 and the security gate are at SELF-ASSESSED and the owner records written risk acceptance (the runtime-role job is green and N12 is fixed and independently re-verified by a separate agent in R14 — not INDEPENDENTLY_SIGNED — but N19 core writes are failing; E2, the security gate and the owner note are not met) | Public internet exposure, paying clients, sensitive data |
 | 2 — commercial use | Real legal advice, an independent security test, a human accessibility review | Cannot be reached by simulation |
 
 **Latest measured speech state (R12-I clean re-run, 2026-12-06):** Speaches (MIT) +
@@ -111,17 +123,21 @@ D6 assisted-mode thresholds are now in
 | N9 | — | agent B | FIXED at the database layer and independently reproduced in R13-V |
 | N10 | — | agent B | CLOSED; unmodified restore script exits 0 |
 | N11 | — | agent B | PASS on this host only (t=6, 57.5 ms author, 68.2 ms independent); re-measure on the pilot host |
-| **N12** | **HIGH** | **agent B** (fix landed in R13-D) | **FIXED — self-verified, not independent.** Sign-in, bearer/cookie/voice principal resolution, refresh and logout set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Evidence: (a) R13-F re-ran 18/18 behavioural checks on a fresh clone and a fresh database with the app logged in **directly** as `helix_runtime_test` (`docs/closure/verification/R13F_N12_VERIFICATION.md`) — **run by the fix's author**, so self-verification; (b) R13-G added a permanent CI leg, the `runtime-role` job, which runs the integration suite with the app as `helix_runtime` via `helix_app` → `SET ROLE` and migrations by the owner — 90 passed on `a20cc16`, run `47933765992`; (c) the smoke job's 8 runtime-role auth checks are 8/8 PASS. **No outside party has re-run it.** Cannot support INDEPENDENTLY_SIGNED |
-| **N13** | **MEDIUM** | owner decision | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session. **Owner decision 1** (option 1 recommended) |
+| **N12** | **HIGH** | **agent B** (fix landed in R13-D) | **FIXED — independently re-verified by a separate agent in R14 (auth flows only; not INDEPENDENTLY_SIGNED).** Sign-in, bearer/cookie/voice principal resolution, refresh and logout set the verified tenant context before any RLS-scoped read and re-apply it after each commit. Evidence: (a) R13-F re-ran 18/18 behavioural checks on a fresh clone and a fresh database with the app logged in **directly** as `helix_runtime_test` (`docs/closure/verification/R13F_N12_VERIFICATION.md`) — **run by the fix's author**, so self-verification; (b) R13-G added a permanent CI leg, the `runtime-role` job, which runs the integration suite with the app as `helix_runtime` via `helix_app` → `SET ROLE` and migrations by the owner — 90 passed on `a20cc16`, run `47933765992`; (c) the smoke job's 8 runtime-role auth checks are 8/8 PASS; (d) **R14** (`docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md`): a separate verifier agent, on a fresh clone (`3e1a0f7`) and fresh PG16 built by migrations alone, with the app connected **directly** as `helix_runtime` (`rolsuper=f`, `rolbypassrls=f`), re-ran the real HTTP login flow — success, wrong password, unknown user, deactivated, ambiguous email, wrong/unknown tenant, refresh+replay (revoke-all + token_version bump), logout, cross-tenant token, forged context — all correct. **No outside party has signed it**; a separate agent's re-verification is not INDEPENDENTLY_SIGNED. Core write flows are a separate matter (N18/N19) |
+| **N13** | **MEDIUM** | owner decision | `tenants` exposes cross-tenant IDs, names, emails, domains and settings to a runtime session. **Owner decision 1** (option 1 recommended). **R14 measurements:** as `helix_runtime`, `SELECT count(*) FROM tenants` returned **50 rows** (all tenants, incl. emails/domains); pre-auth login path (no tenant param, unknown email) executes **7 SQL queries at 2 tenants and 151 at 50 tenants** (3 per active tenant: 2 `set_config` + 1 `users` SELECT, +1 tenant-list SELECT); the tenant-param path is invariant (19 executes on success, 1 for an unknown tenant) at both counts. Recommendation restated in R14-C: **option 1**; option 2 only for a closed single-tenant pilot with the exposure accepted **in writing** |
 | N14 | LOW | owner decision | `retention_runs` exposes global counters and `worker_id`; no tenant content. **Owner decision 2** |
-| N15 | LOW | agent B | **CLOSED with permanent tests (agent B, self-assessed).** R13-G added `backend/tests/test_runtime_role_integration.py`: for every table the runtime role can write, enumerated from `information_schema.role_table_grants`, cross-tenant `INSERT`/`UPDATE`/`DELETE` fails or affects 0 rows, a mismatched `tenant_id` fails `WITH CHECK`, forged and absent context see nothing, and SELECT-only tables deny `INSERT` by privilege. 13 tests, green in the `runtime-role` CI job. **Self-assessed; agent C has not re-run it** |
+| N15 | MEDIUM (raised on reopening) | agent B | **REOPENED by R14-C.** Was "CLOSED with permanent tests" (R13-G, `backend/tests/test_runtime_role_integration.py`, 13 catalog-driven tests, green in the `runtime-role` job): cross-tenant `tenant_id` INSERT/UPDATE/DELETE fails or affects 0 rows, mismatched `tenant_id` fails `WITH CHECK`, forged/absent context sees nothing — all of which R14 **reproduced**. Reopened because the closure basis is incomplete in two ways R14 measured: (i) it never tested cross-tenant **FK references** (tenant-A rows pointing at tenant-B entities are accepted — new N18); (ii) its "SELECT-only tables deny INSERT by privilege" assertion **encoded a broken feature** — `messages`/`user_roles` own-tenant writes are privilege-denied, so message posting 500s under the runtime role (new N19). The R13-G test must be revised when the grants are fixed, not merely re-run. Self-assessed tests; no outside party |
 | N16 | INFO | agent A | The R13-A report names the wrong query-plan index |
 | **N17** | **MEDIUM** | agent B | **CLOSED with permanent tests (agent B, self-assessed).** The pytest session fixture runs `Base.metadata.create_all`/`drop_all`; it now refuses to run unless the database name ends `_test` (or `HELIX_ALLOW_DESTRUCTIVE_TEST_DB=1` and the name still contains `test`). In-memory SQLite stays allowed. 7 tests in `backend/tests/test_destructive_fixture_guard.py`, run in the `verify` job; CI's database was renamed `aiccp_test` so the guard holds in CI |
+| **N18** | **MEDIUM-HIGH** | agent B | **OPEN (R14).** Cross-tenant FK references accepted as `helix_runtime`: a tenant-A row whose `tenant_id` is A passes `WITH CHECK`, and single-column FKs do not bind the referenced row's tenant. R14 measured **11/11 accepted**: `document_chunks`→B document, `conversations`→B customer, `support_cases`→B customer+conversation, `interactions`→B agent/conversation/message, `approvals`→B requester, `audit_events`→B actor+conversation, `documents`→B `created_by`, `refresh_tokens` (tenant A, B user), `resume_dispatches`→B approval+conversation, `voice_audio_artifacts`→B session; plus API: `POST /conversations` with B's `customer_id` persisted a tenant-A conversation (see N20). Only approvals→conversations has a tenant composite FK today. Fix shape for agent B: composite `(tenant_id, …)` FKs or policy `WITH CHECK` EXISTS per FK, app-layer FK-tenant validation, and FK-mismatch tests in the runtime-role suite |
+| **N19** | **HIGH (functional)** | agent B | **OPEN (R14).** Runtime grants missing: `helix_runtime` holds **SELECT-only** on `messages` and `user_roles`, and **no privilege** on `consent_records`, `dsr_requests`, `voice_sessions`, `voice_connection_tickets` (RLS enabled, grants absent). Measured impact: `POST /conversations/{id}/messages` to one's **own** conversation returns **HTTP 500** (`permission denied for table messages`) with the app connected directly as `helix_runtime`; consent/DSR/voice write paths would fail the same way (voice NOT RUN in R14 — reasoned from catalog + probe). Auth flows work (N12); core write flows do not. Fix shape for agent B: migration granting the needed DML per table, revised runtime-role tests (own-tenant positives must succeed; the R13-G "SELECT-only tables deny INSERT" assertion encoded this breakage and must be changed, not kept) |
+| **N20** | **MEDIUM / LOW** | agent B | **OPEN (R14).** Two parts. (a) **MEDIUM — partial commit on a failed request:** `POST /conversations` with tenant B's `customer_id` (as tenant A) returned HTTP 500 (`Could not refresh instance`) **after the row had committed** — a tenant-A conversation pointing at B's customer persisted despite the error response. (b) **LOW — deactivated-account timing:** the deactivated-user login path is ~55 ms faster than verify-performing paths at both tenant counts (median 41.5 ms vs ~97 ms unknown-email at N=2; 80.2 ms vs 136.1 ms at N=50, 3 reps each) because `authenticate_user` raises for inactive users before `verify_password`; deactivated accounts are timing-distinguishable. Fix shape for agent B: refresh/validate before commit (or rollback on refresh failure) and run one dummy verify on the inactive path |
 
-N12 was completed in R13-D at the owner's direction and re-verified in R13-F;
-N15 and N17 were closed by agent B in R13-G. None of the three is an independent
-verification, and none substitutes for the independent security assessment or
-the owner gates.
+N12 was completed in R13-D at the owner's direction, re-verified in R13-F, and
+independently re-verified by a separate agent in R14 (auth flows only; not
+INDEPENDENTLY_SIGNED). N17 was closed by agent B in R13-G. **N15 was closed there
+and is reopened by R14-C**; N18–N20 are new R14 findings. None of this substitutes
+for the independent security assessment or the owner gates.
 
 ### N13 owner decision — sign-in trade-off (R13-F)
 
@@ -146,6 +162,14 @@ in the "Owner decisions needed" block above.
   residual risk that the external assessment will carry.
 - **What the decision settles.** Only option 1 lets N13 be closed. The current
   code implements option 2; nothing here changes N13's status.
+- **R14 measurements (2026-12-08, restated by R14-C).** As `helix_runtime`,
+  `SELECT count(*) FROM tenants` returned **50 rows** (IDs, names, emails,
+  domains for all tenants). Pre-auth login with no tenant param (unknown
+  email) executed **7 SQL queries at 2 tenants and 151 at 50 tenants** —
+  3 per active tenant — while the tenant-param path stayed invariant
+  (19 on success, 1 for an unknown tenant). **Recommendation (restated):
+  option 1.** Option 2 only for a closed single-tenant pilot, with the
+  exposure accepted **in writing**.
 
 ### Runtime-role RLS audit (R13-V)
 
@@ -156,10 +180,17 @@ in the "Owner decisions needed" block above.
 | Owner acceptance required (N13) | `tenants` supports pre-auth tenant resolution but exposes all tenant IDs, names, email addresses, domains, and settings to a runtime session |
 | Global operational data (N14) | `retention_runs` exposes aggregate counters and `worker_id`; no tenant content |
 | No runtime privilege | `checkpoint_migrations` (allow-list entry is moot) |
+| RLS on, **no runtime grant (N19, R14)** | `consent_records`, `dsr_requests`, `voice_sessions`, `voice_connection_tickets` — own-tenant writes as `helix_runtime` are privilege-denied |
+| SELECT-only for runtime (N19, R14) | `messages`, `user_roles` — correctly deny cross-tenant writes by privilege, but also deny legitimate own-tenant writes (message posting → HTTP 500) |
 
-**N15 write-side RLS:** closed with permanent tests in R13-G — 13 catalog-driven
-tests in `backend/tests/test_runtime_role_integration.py`, green in the
-`runtime-role` job. Self-assessed by agent B; see the findings table.
+**N15 write-side RLS: REOPENED by R14-C.** The R13-G permanent tests (13
+catalog-driven tests in `backend/tests/test_runtime_role_integration.py`, green
+in the `runtime-role` job) correctly cover `tenant_id`-column writes, and R14
+reproduced those denials. They do not cover cross-tenant **FK references**
+(N18: accepted 11/11 in R14), and the assertion "SELECT-only tables deny INSERT
+by privilege" **encoded a broken feature** (N19): it treats the inability to
+post messages under the runtime role as expected behaviour. The test must be
+revised when N18/N19 are fixed. Self-assessed by agent B; see the findings table.
 
 ### Evidence provenance and tainted sources (R13-H)
 
@@ -178,10 +209,48 @@ Two sources are **tainted and must not be cited as evidence**:
    measurement taken in that session is superseded by the committed fix at
    `438b07b` and by the R13-F/R13-G runs. Do not cite the archived files or the
    session's local results.
+   **R14-C addition:** commit `a07a0bdf48bc20d81c0168fe53101a05042d58c2`
+   ("R13-D verification sign-out: N12 fixed, N15 write-side RLS verified") **is
+   on `main`** (ancestor of `3e1a0f7`) and its §5 sign-out entry is retained
+   verbatim below. That entry is now bannered **NON-CITABLE (contradicted by
+   R14...)** at its head. Its N15 claim — INSERT into `messages`/`user_roles`
+   with correct tenant context **succeeds** under `helix_runtime` — is refuted
+   on a migration-built database: both tables are SELECT-only for the runtime
+   role and every INSERT is privilege-denied (R14 §2d, API HTTP 500). History
+   is not rewritten; the entry stays for the record, unusable as evidence.
+   The §1 text that commit touched was already superseded by R13-H/R13-G.
 
 Rule going forward: a database is evidence only if it was created for the run,
 migrated by `alembic upgrade head` from empty, and named `*_test` (the N17
 guard enforces the naming for the pytest fixture).
+
+#### Every 5433 / a07a0bd citation — complete list and correction (R14-C)
+
+Line numbers are at baseline `3e1a0f7` (R14's grep; R14-C's own insertions
+below §1 shift only §4/§5 numbers). "Corrected" = the doc itself now carries a
+banner/note (R14-C commit); "already dispositioned" = the R13-H evidence table
+or an existing banner already states it; archive lines are never edited.
+
+| Location | Citation | Correction / disposition |
+|---|---|---|
+| `AGENTS.md` §5, R13-D verification sign-out entry (commit `a07a0bd`) | COMPLETE; "N15 write-side RLS verified"; messages INSERT succeeds | **Bannered NON-CITABLE at the entry head (R14-C)** — contradicted by R14 |
+| `AGENTS.md` §5, R13-G entry | Baseline HEAD `a07a0bd` | Baseline reference only; no evidence claim. No change |
+| `docs/closure/evidence.md:2840,2857` (R12-F E3/E4 tables) | PASS rows measured on `localhost:5433` (`r3-prod-only-mig`) | **Already bannered NON-CITABLE (R13-H)**; tables retained for the record |
+| `docs/closure/evidence.md:531` (R1-G tests) | test needs live PG on `127.0.0.1:5433` (connection refused) | Already annotated in R13-H table — records a failure, not a PASS |
+| `docs/closure/evidence.md:2657` (R12-B caveat) | `.env` points at `localhost:5433/helix` (does not exist) | Already annotated in R13-H table — failure note, not a claim |
+| `docs/closure/evidence.md:1011` (R3 environment) | fresh PG16 cluster on port 5433 for one check | Already dispositioned "no change" (different, freshly created cluster; the taint is the hand-modified instance, not the port number) |
+| `docs/closure/evidence.md:1667,1678,1700,1730,1732,1740,1744,1747,1755` | `55433` hits | **Not the 5433 instance** (fresh clean-room cluster on host port 55433); substring false positives, no action |
+| `docs/closure/evidence.md` §R13-H (3990–4034 at baseline) | The taint record + per-line table | Correct by construction; this R14-C list supersedes its line numbers where they moved |
+| `docs/PHASE_4_2_2_COMPLETION_REPORT.md:28,29`, `docs/PHASE_4_2_2_FINAL_CLOSURE_REPORT.md:47`, `docs/PHASE_4_2_3_COMPLETION_REPORT.md:27`, `docs/PHASE_4_2_7_COMPLETION_REPORT.md:78`, `docs/PHASE_4_2_8_FINAL_ACCEPTANCE_REPORT.md:76` | Phase 4.2 suites/acceptance measured on `helix-pg:5433` | **NON-CITABLE banner added at the top of each file (R14-C)** — 5433 measurements prove the hand-modified instance, not the repository |
+| `docs/RLS_ROLLBACK.md:170` | Migration applied on shared `helix-pg`, port 5433 | **R14-C note added at that line** — historical narrative, no PASS claim; instance tainted |
+| `docs/CREDENTIAL_HYGIENE.md:25-30` | `password: pg` for disposable `helix-pg` 127.0.0.1:5433 | **Already annotated (R13-H)** — says the instance is tainted, do not reuse; R14-C confirms, no further change |
+| `backend/IMPLEMENTATION_STATUS.md:204` | PostgreSQL "running at `localhost:5433`" | **R14-C taint banner added at the top of the file** — historical snapshot (2026-11-27); its 5433 claim is not current evidence |
+| `backend/IMPLEMENTATION_REMEDIATION_PLAN.md:76,77,413–416,452` | Example commands against `127.0.0.1:5433` | **R14-C taint banner added at the top of the file** — historical plan, not followed; commands must not be reused against the tainted instance |
+| `backend/scripts/audit/pgvector_probe.py:9,31` | Probe instructions + default DSN `127.0.0.1:5433/helix` | **Script — docs stage must not edit it.** Listed as an agent B task (change the default; see Next action) |
+| `docs/archive/BUILD_LEDGER.md:546,553,722` (+`:992` is 55433) and `docs/archive/IMPLEMENTATION_STATUS.md:484,491` | 5433 integration claims | Archive is never authoritative and by rule is not edited (banner-only). No change; never cite |
+| `AGENTS.md` §1 taint text, `README.md`, `PLAN.md` | — | Verified by R14 grep: **no §1/PLAN/README claim rests on a 5433 result or on a07a0bd** |
+
+Nothing in §1 above rests on a 5433 result or on the a07a0bd entry.
 
 ### Open question — the shared working tree moves itself
 
@@ -201,13 +270,46 @@ now. **Owner decision 5**: keep it deleted (recommended — it is not a product
 document and the root set is fixed), restore it under `docs/`, or restore it to
 the root.
 
+### NOT RUN in R14 (explicit)
+
+R14's verdicts cover only what its run executed. The following were **NOT RUN**
+(R14 report §4), and no claim in §1 rests on them:
+
+1. **Production-mode boot** (`ENVIRONMENT=production`) as `helix_runtime` —
+   NOT RUN (production guardrails reject loopback DB/Redis hosts; needs the
+   compose network shape). The prod runtime-role startup guard was read, not
+   executed.
+2. **NOLOGIN + `SET ROLE` app shape over HTTP** — NOT RUN (R14 tested the
+   direct-LOGIN shape per its brief; DB-level `SET ROLE` denials from the
+   runtime role were measured).
+3. **Voice flows** with `VOICE_ENABLED=true` — NOT RUN (disabled; catalog shows
+   no runtime grants on `voice_sessions`/`voice_connection_tickets` — see N19).
+4. **Alembic downgrade/upgrade cycle and restore rehearsal** — NOT RUN in R14
+   (fresh `upgrade head` only; E4 rests on R13-V's earlier run).
+5. **The project's CI/test suite** — NOT RUN by the verifier (docs-only CI on
+   the R14/R14-C commits is recorded in §5; suite counts in §1 are historical).
+
+**Agent B task from the runbook gap (R14-C):** the E3 runbook §5 and migration
+`217a8c4f0e1c` create `helix_runtime` as **NOLOGIN**, so the production login
+shape (login role → `SET ROLE`, per the rollout runbook/compose) is not the
+shape R14 exercised (direct LOGIN). Agent B: document that shape end-to-end
+(runbook + compose + smoke), verify the HTTP auth + core write flows under it,
+and fix `backend/scripts/audit/pgvector_probe.py`'s 5433 default DSN (listed
+in the citation table above; a script, so outside this docs stage).
+
 **Next action:** the owner answers decisions 1–6 in the block at the top of this
-section. Agent C independently re-runs the `runtime-role` job and the N12
-behavioural pass — neither has had an outside party. After the owner's N8
-approval, agent B pins the two assets by digest and makes the speech image
-reproducible. E1–E3, the legal gates and the owner authorization remain open; the
-E4 production rehearsal, the backup source and the operator sign-off remain open
-despite the technical SELF-ASSESSED result. Tier 1 remains NOT AVAILABLE.
+section (decision 1 recommendation restated by R14-C: option 1; option 2 only
+for a closed single-tenant pilot with written acceptance). Agent B: fix
+N18/N19/N20, revise the runtime-role tests accordingly (FK-mismatch cases and
+own-tenant write positives), close the runbook-gap task above, and fix the
+`pgvector_probe.py` default. After the owner's N8 approval, agent B pins the
+two assets by digest and makes the speech image reproducible. A separate agent
+re-verifies N12's auth flows in R14 already; after the N18/N19 fixes, an
+outside party (not another agent alone) is still required for
+INDEPENDENTLY_SIGNED on the security gate. E1–E3, the legal gates and the
+owner authorization remain open; the E4 production rehearsal, the backup
+source and the operator sign-off remain open despite the technical
+SELF-ASSESSED result. Tier 1 remains NOT AVAILABLE.
 
 Owner-only gates requiring outside parties:
 1. E1 — Owner speech acceptance: make the N6 licence decision and sign
@@ -423,6 +525,15 @@ Before you stop:
 - **Next:** agent C or the owner re-runs the `runtime-role` job independently; the owner decides N8 (authorize a source and its digest) and N13 (option 1, if accepted).
 
 ### 2026-12-07T21:00:00Z — R13-D verification: N12 fixed, N15 write-side RLS tested — OpenCode (agent B)
+
+> **NON-CITABLE (contradicted by R14: every messages INSERT under
+> `helix_runtime` is denied).** Bannered by R14-C (2026-12-08). This entry's
+> N15 claim (own-tenant INSERTs into `messages`/`user_roles` succeed) does not
+> reproduce on a migration-built database: both tables are SELECT-only for
+> `helix_runtime` and every INSERT is privilege-denied (R14 §§2d, 5b; API
+> message post → HTTP 500). Retained verbatim for the record; do not cite as
+> evidence. See §1 "Evidence provenance and tainted sources" and
+> `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md`.
 
 - **Agent / client:** OpenCode (agent B, verification)
 - **Sign-in (UTC):** 2026-12-07T10:15:00Z
