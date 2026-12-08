@@ -326,6 +326,7 @@ Before you stop:
 | R13-F Archive agent B's superseded R13-D files; verify N12 on `main` under `helix_runtime`; record the N13 login trade-off | CodeBuddy (agent A; verification run in the agent C role at the owner's direction — **not** an independent party) | DONE (N12 PASS, self-verified; agent C has not re-run it) | `main` | 2026-12-07T17:23Z | 2026-12-07T17:35Z | commit `8933f5b` (claim) plus the sign-out commit; CI `47878141038` success; `docs/closure/verification/R13F_N12_VERIFICATION.md` |
 | R13-G Make runtime-role coverage permanent in CI, guard the destructive test fixture, answer the production-role question | OpenCode (agent B) | DONE (merged) | `agent/B/r13g` | 2026-12-07T21:36Z | 2026-12-07T22:25Z | this entry; `docs/closure/R13G_REPORT.md`; PR #10 merge `78f1640`; CI on main `47931556495` success (1181 passed / 11 skipped; 90 runtime-role tests) |
 | R13-H Fold R13-F and R13-G into the records; fix evidence provenance; set up the owner decisions | CodeBuddy (agent A, docs/integrator only) | DONE | `main` | 2026-12-07T22:47Z | 2026-12-07T23:10Z | this entry; `docs/closure/evidence.md` §R13-H; `docs/closure/TEST_COUNTS.md`; commits `fcee847`, `b592b15`; CI `47937882616` and `47939673956` success |
+| R14 Independent verification: fresh clone, fresh PG16+pgvector, roles per E3 runbook, direct `helix_runtime` login flow + write-side RLS + pre-auth query counts + citation audit | OpenCode (Tinsel Alpha Free, independent verifier) | DONE (report written; **not committed/pushed**) | `main` (report only; verification run in a fresh clone at `/tmp/opencode/helix-verify-20261208`) | 2026-12-08T02:58Z | 2026-12-08T03:04Z | `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md` |
 
 ### Entry template (copy verbatim)
 
@@ -351,6 +352,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-08T02:58:19Z — R14 independent verification (fresh clone, direct helix_runtime) — OpenCode (Tinsel Alpha Free, independent verifier)
+
+- **Agent / client:** OpenCode (Tinsel Alpha Free, independent verifier; no prior verification report read until the run in steps 1–3 finished)
+- **Sign-in (UTC):** 2026-12-08T02:58:19Z
+- **Scope:** Fresh clone of `main`; fresh PG16+pgvector container; roles per E3 runbook §5 (`helix_runtime`, not a test variant), direct login as `helix_runtime`. (1) Real HTTP login flow: success, wrong password, unknown user, deactivated, ambiguous email, wrong/unknown tenant, refresh+replay, logout, cross-tenant token, forged context. (2) As `helix_runtime`: cross-tenant INSERT/UPDATE/DELETE on every writable RLS table, FK-mismatch inserts, `row_security=off`, `SET ROLE`, views, COPY. (3) Pre-auth query counts at 2 vs 50 tenants and unknown-vs-known timing (N13). (4) Citation audit: port-5433 database and the superseded agent B session commit (`R13-D verification sign-out`, its N15 claim). Write `docs/closure/verification/` with raw output and PASS/FAIL/NOT RUN.
+- **Baseline HEAD:** `3e1a0f734f1bc059d32e44d1af386e60c5bb6e35` (`origin/main`, verified by `git fetch`; fresh clone at the same SHA)
+- **Branch:** `main` (report + this entry only; verification ran in the fresh clone)
+- **Files owned:** `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md`; `AGENTS.md` §4 claim row and this §5 entry only.
+- **Do NOT touch:** application code, tests, migrations, scripts, CI, `PLAN.md`, `README.md`, `CONSTITUTION.md`, any existing verification report, the pre-existing containers on ports 5432/5433/5434/5439.
+- **Dependencies / blocked by:** Docker (`pgvector/pgvector:pg16`, `redis:7-alpine`); existing backend venv interpreter for dependencies (code under test always from the fresh clone).
+- **Sign-out (UTC):** 2026-12-08T03:04:34Z (run end; containers removed, uvicorn stopped)
+- **Result:** COMPLETE as a verification run. **N12 independently CONFIRMED** on a fresh clone (`3e1a0f7`) + fresh PG16, app connected directly as `helix_runtime` (`rolsuper=f`, `rolbypassrls=f`; `LOGIN` added after E3-exact `CREATE ROLE … NOLOGIN` — deviation recorded): HTTP login success/wrong/unknown/deactivated/ambiguous/wrong-tenant/refresh-replay/logout/cross-tenant/forged all behaved correctly. **Write-side FAILs:** tenant-`tenant_id` cross-tenant INSERT/UPDATE/DELETE correctly denied everywhere, but **tenant-A FK-mismatch inserts referencing tenant-B entities succeeded 11/11 at SQL level (and via the API, row persisted)**, and own-tenant `messages` INSERT is privilege-denied (API post-message → HTTP 500). **N13 confirmed:** unknown-email login 7 SQL executes at 2 tenants → 151 at 50; `tenants` readable (50 rows). Deactivated accounts are timing-distinguishable (~55 ms, one Argon2 verify skipped). **Citations:** §1/PLAN/README rest on neither the 5433 DB nor a07a0bd, but historical 5433 PASS citations remain and the a07a0bd sign-out entry (its N15 "messages INSERT succeeds" claim) is contradicted by this fresh run. Full PASS/FAIL/NOT RUN table + raw logs: the R14 report.
+- **Commits:** none — report and this entry are left uncommitted for owner review; no push.
+- **CI run:** NOT RUN (documentation/verification only; no code changed)
+- **Evidence:** `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md` (raw outputs embedded; full logs in `/tmp/opencode/verify-run-20261208/logs/`)
+- **Next:** integrator/owner: reopen or narrow N15 (FK-mismatch + `messages` privilege findings), banner the a07a0bd entry NON-CITABLE, decide N13/N14. Verdict/gates unchanged by this verifier.
 
 ### 2026-12-07T22:47:00Z — R13-H fold R13-F/R13-G into the records, fix provenance, owner decisions — CodeBuddy (agent A, docs/integrator)
 
