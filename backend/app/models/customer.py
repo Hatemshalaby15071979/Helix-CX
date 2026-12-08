@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, String
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,7 +17,10 @@ class Customer(Base):
 
     __tablename__ = "customers"
 
-    __table_args__ = (Index("ix_customers_tenant_phone", "tenant_id", "phone"),)
+    __table_args__ = (
+        Index("ix_customers_tenant_phone", "tenant_id", "phone"),
+        UniqueConstraint("tenant_id", "id", name="uq_customers_tenant_id_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(

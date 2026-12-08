@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -55,6 +56,27 @@ class Approval(Base):
             ["conversations.tenant_id", "conversations.id"],
             name="fk_approvals_tenant_conversation",
         ),
+        UniqueConstraint("tenant_id", "id", name="uq_approvals_tenant_id_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "requester_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_approvals_tenant_requester_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "approver_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_approvals_tenant_approver_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "assigned_to_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_approvals_tenant_assigned_to_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "execution_interaction_id"],
+            ["interactions.tenant_id", "interactions.id"],
+            name="fk_approvals_tenant_execution_interaction_id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -70,9 +92,7 @@ class Approval(Base):
     execution_thread: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Requester info
-    requester_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
-    )
+    requester_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
 
     # Action details
     # tool_use, api_call, etc.
@@ -104,13 +124,7 @@ class Approval(Base):
     # execution, and the row is locked while it runs.
     executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     execution_interaction_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey(
-            "interactions.id",
-            use_alter=True,
-            name="fk_approvals_execution_interaction_id_interactions",
-        ),
-        nullable=True,
+        UUID(as_uuid=True), nullable=True
     )
     before_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     after_state: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
@@ -118,18 +132,14 @@ class Approval(Base):
     scrubbed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Approver info
-    approver_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    approver_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     approver_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Escalation
     is_escalated: Mapped[bool] = mapped_column(Boolean, default=False)
     escalation_level: Mapped[int] = mapped_column(Integer, default=0)
     escalation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    assigned_to_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    assigned_to_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Priority
     priority: Mapped[str] = mapped_column(String(20), default=ApprovalPriority.NORMAL)

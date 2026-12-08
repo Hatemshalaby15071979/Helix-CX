@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,17 +32,19 @@ class VoiceAudioArtifact(Base):
     __table_args__ = (
         Index("ix_voice_audio_artifact_tenant_session", "tenant_id", "session_id", unique=True),
         Index("ix_voice_audio_artifact_tenant_created", "tenant_id", "created_at"),
+        ForeignKeyConstraint(
+            ["tenant_id", "session_id"],
+            ["voice_sessions.tenant_id", "voice_sessions.id"],
+            name="fk_voice_audio_artifacts_tenant_session_id",
+            ondelete="SET NULL (session_id)",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
     )
-    session_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("voice_sessions.id", ondelete="SET NULL"),
-        nullable=True,
-    )
+    session_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     storage_key: Mapped[str] = mapped_column(String(512), nullable=False)
     state: Mapped[str] = mapped_column(
         String(20), default=AudioArtifactState.PENDING, nullable=False

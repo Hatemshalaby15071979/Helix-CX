@@ -5,7 +5,17 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,18 +57,29 @@ class Conversation(Base):
         Index("ix_conversations_tenant_status", "tenant_id", "status"),
         # Referenced by the approvals composite tenant-aware FK.
         UniqueConstraint("tenant_id", "id", name="uq_conversations_tenant_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "customer_id"],
+            ["customers.tenant_id", "customers.id"],
+            name="fk_conversations_tenant_customer_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "agent_id"],
+            ["users.tenant_id", "users.id"],
+            name="fk_conversations_tenant_agent_id",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "transferred_to"],
+            ["users.tenant_id", "users.id"],
+            name="fk_conversations_tenant_transferred_to",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
     )
-    customer_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("customers.id"), nullable=True
-    )
-    agent_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    agent_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Channel and language
     # voice, chat, email, social, self_service
@@ -81,9 +102,7 @@ class Conversation(Base):
     # Status and escalation
     status: Mapped[str] = mapped_column(String(20), default=ConversationStatus.ACTIVE)
     escalation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    transferred_to: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
-    )
+    transferred_to: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     # Metadata
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
