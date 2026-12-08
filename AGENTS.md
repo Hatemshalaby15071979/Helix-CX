@@ -327,6 +327,7 @@ Before you stop:
 | R13-G Make runtime-role coverage permanent in CI, guard the destructive test fixture, answer the production-role question | OpenCode (agent B) | DONE (merged) | `agent/B/r13g` | 2026-12-07T21:36Z | 2026-12-07T22:25Z | this entry; `docs/closure/R13G_REPORT.md`; PR #10 merge `78f1640`; CI on main `47931556495` success (1181 passed / 11 skipped; 90 runtime-role tests) |
 | R13-H Fold R13-F and R13-G into the records; fix evidence provenance; set up the owner decisions | CodeBuddy (agent A, docs/integrator only) | DONE | `main` | 2026-12-07T22:47Z | 2026-12-07T23:10Z | this entry; `docs/closure/evidence.md` §R13-H; `docs/closure/TEST_COUNTS.md`; commits `fcee847`, `b592b15`; CI `47937882616` and `47939673956` success |
 | R14 Independent verification: fresh clone, fresh PG16+pgvector, roles per E3 runbook, direct `helix_runtime` login flow + write-side RLS + pre-auth query counts + citation audit | OpenCode (Tinsel Alpha Free, independent verifier) | DONE (report written; **not committed/pushed**) | `main` (report only; verification run in a fresh clone at `/tmp/opencode/helix-verify-20261208`) | 2026-12-08T02:58Z | 2026-12-08T03:04Z | `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md` |
+| R14-C Record the R14 independent verification: withdraw the runtime-role claim, reopen N15, add N18–N20, banner a07a0bd, correct every 5433/a07a0bd citation | CodeBuddy (agent A, docs/integrator only) | IN PROGRESS | `main` | 2026-12-08T03:09Z | (in R14-C) | this entry; `docs/closure/evidence.md` §R14-C; verifier commit `f9ce424` (CI run `47976646030`) |
 
 ### Entry template (copy verbatim)
 
@@ -352,6 +353,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-08T03:09:44Z — R14-C record the R14 independent verification — CodeBuddy (agent A, docs/integrator)
+
+- **Agent / client:** CodeBuddy (agent A, docs/integrator only; no code, tests, scripts or migrations)
+- **Sign-in (UTC):** 2026-12-08T03:09:44Z
+- **Scope:** (0) Preflight (`bash scripts/dev_check.sh` PASS), fetch, `git switch main`, pull --rebase; commit the verifier's uncommitted R14 report + AGENTS claim/sign-out exactly, as a separate verifier-authored commit, before any R14-C edit. (1) Banner the a07a0bd sign-out NON-CITABLE; list and correct every doc line citing the 5433 database or a07a0bd. (2) §1: withdraw "demonstrated under the runtime role" → "auth flows only; core write flows failing (N19)"; N12 independently re-verified by a separate agent (not INDEPENDENTLY_SIGNED); reopen N15. (3) Add N18 (FK references, MEDIUM-HIGH), N19 (missing runtime grants, HIGH functional), N20 (partial commit + ~55 ms deactivated timing, MEDIUM/LOW), all agent B; record that R13-G's "SELECT-only tables deny INSERT" test encoded a broken feature. (4) N13: add R14 numbers (7 queries at 2 tenants, 151 at 50; 50 tenant rows readable); recommendation option 1, option 2 only for a closed single-tenant pilot with written acceptance. (5) R14 NOT RUN list as an explicit §1 item; runbook NOLOGIN-login gap becomes an agent B task. (6) Small commits, push each only while main is green, verify CI on each exact commit, sign out with real run IDs. Verdict NO-GO, Tier 1 NOT AVAILABLE.
+- **Baseline HEAD:** `3e1a0f734f1bc059d32e44d1af386e60c5bb6e35` (origin/main; CI run `47941614885` success). Verifier commit on top: `f9ce424502c0edcaedb9c6826b0061fd3cb594fa` (CI run `47976646030`, verification in progress at claim time).
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md` (§1, §4 claim row, §5 entries, a07a0bd banner), `docs/closure/evidence.md` (§R14-C only), the banner/note lines in the Phase 4.2 reports and other live docs cited in §1's 5433/a07a0bd list.
+- **Do NOT touch:** application code, tests, scripts (incl. `backend/scripts/audit/pgvector_probe.py` — listed for agent B instead), migrations, CI workflows, `PLAN.md`, `README.md` (per stage instruction), `CONSTITUTION.md`, `docs/archive/**`, the verifier's R14 report text, any credential; never push while main is red.
+- **Dependencies / blocked by:** GitHub Actions green on each pushed commit before the next push; `gh` for run inspection.
+- **Sign-out (UTC):** (filled at sign-out)
+- **Result:** (filled at sign-out)
+- **Commits:** (filled at sign-out)
+- **CI run:** (filled at sign-out)
+- **Evidence:** (filled at sign-out)
+- **Next:** (filled at sign-out)
 
 ### 2026-12-08T02:58:19Z — R14 independent verification (fresh clone, direct helix_runtime) — OpenCode (Tinsel Alpha Free, independent verifier)
 
