@@ -4090,3 +4090,97 @@ answer.**
 
 Provenance corrected; no gate moved. Verdict remains **NO-GO**; Tier 1 remains
 **NOT AVAILABLE**.
+
+---
+
+## R14-C — Record the R14 independent verification (2026-12-08)
+
+**Stage:** R14-C, CodeBuddy (agent A, docs/integrator only; no code, tests,
+scripts or migrations). **Baseline HEAD:** `3e1a0f734f1bc059d32e44d1af386e60c5bb6e35`
+(origin/main; CI run `47941614885` success). Preflight:
+`bash scripts/dev_check.sh` → exit 0 (`uv 0.13.1 found`, `python 3.11`,
+`uv.lock in sync`, `runtime and dev dependencies present`, `OK`).
+
+### 0. Verifier commit (before any R14-C edit)
+
+The working tree held exactly the verifier's uncommitted files
+(`M AGENTS.md`, `?? docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md`).
+Committed unchanged, as a separate verifier-authored commit, after
+`git fetch origin` + `git switch main` + `git pull --rebase origin main`
+(already up to date; HEAD was `origin/main`):
+
+```
+f9ce424502c0edcaedb9c6826b0061fd3cb594fa  docs(verification): R14 independent report (R14)
+Author: OpenCode (Tinsel Alpha Free) <dev@local.local>
+ 2 files changed, 924 insertions(+)
+```
+
+Pushed only after confirming main's latest CI was green (`47941614885`
+success on `3e1a0f7`). Its own CI run is recorded in the R14-C sign-out in
+`AGENTS.md` §5.
+
+### 1. What R14 measured (integrator summary; evidence is the R14 report)
+
+Fresh clone `3e1a0f7`, fresh PG16+pgvector built by `alembic upgrade head`
+(single head `b7e4c1a9d2f5`), role created per E3 runbook §5, app connected
+**directly** as `helix_runtime` (`rolsuper=f`, `rolbypassrls=f`).
+
+- **Auth flows PASS** (HTTP): success, wrong password, unknown user,
+  deactivated, ambiguous email, wrong/unknown tenant, refresh+replay,
+  logout, cross-tenant token, forged context → **N12 confirmed** by a
+  separate agent; not INDEPENDENTLY_SIGNED.
+- **Tenant-`tenant_id` writes PASS:** cross-tenant INSERT denied by
+  `WITH CHECK`, UPDATE/DELETE of foreign rows rowcount=0, flip own→B denied,
+  on every writable RLS table; `row_security=off` / `SET ROLE` / views
+  denied; COPY respects RLS.
+- **FK-mismatch writes FAIL (new N18):** tenant-A rows referencing tenant-B
+  entities accepted **11/11** at SQL level; API conversation create with B's
+  customer persisted its row despite HTTP 500 (also new N20a).
+- **Own-tenant writes FAIL (new N19):** `messages`/`user_roles` SELECT-only —
+  API post-message to own conversation → **HTTP 500**
+  (`permission denied for table messages`); `consent_records`, `dsr_requests`,
+  `voice_sessions`, `voice_connection_tickets` have no runtime grants.
+- **Pre-auth amplification (N13):** unknown-email login **7 queries at
+  2 tenants, 151 at 50**; tenant-param path invariant (19 / 1);
+  `SELECT count(*) FROM tenants` as runtime = **50 rows**.
+- **Timing (new N20b):** deactivated path median 41.5 ms (N=2) / 80.2 ms
+  (N=50) vs ~97/136 ms for verify-performing paths — one Argon2 verify skipped.
+
+### 2. Records corrected by R14-C
+
+- `AGENTS.md` §1: "demonstrated under the runtime role" **withdrawn** →
+  engineering acceptance **OPEN** ("auth flows only; core write flows failing
+  (N19)"); N12 restated as independently re-verified by a separate agent
+  (not INDEPENDENTLY_SIGNED); **N15 REOPENED**; findings **N18/N19/N20** added
+  (agent B); N13 carries the R14 numbers and the restated recommendation
+  (option 1; option 2 only for a closed single-tenant pilot with written
+  acceptance); RLS-audit table gains the N19 rows; the R13-G
+  "SELECT-only tables deny INSERT" assertion is recorded as having **encoded
+  a broken feature** (N19) and the test must be revised, not kept.
+- `AGENTS.md` §5: the a07a0bd sign-out entry bannered
+  **NON-CITABLE (contradicted by R14: every messages INSERT under
+  `helix_runtime` is denied)**.
+- Every 5433/a07a0bd citation listed in `AGENTS.md` §1 ("Every 5433 / a07a0bd
+  citation — complete list and correction") with per-line disposition.
+  Corrections applied in the docs themselves: NON-CITABLE banners at the top
+  of the five Phase 4.2 reports and of `backend/IMPLEMENTATION_STATUS.md` /
+  `backend/IMPLEMENTATION_REMEDIATION_PLAN.md`; inline R14-C note in
+  `docs/RLS_ROLLBACK.md`. Already-correct lines (R12-F banner, R13-H
+  annotations incl. `docs/CREDENTIAL_HYGIENE.md`'s existing R13-H note,
+  55433 false positives, archive) dispositioned without edits.
+  `backend/scripts/audit/pgvector_probe.py` (5433 default DSN) is a script —
+  outside this docs stage; listed as an agent B task in §1.
+- `AGENTS.md` §1 gains the explicit **NOT RUN in R14** item (production-mode
+  boot, SET ROLE app shape, voice flows, downgrade/restore, CI suite) and the
+  agent B task for the runbook gap (**`helix_runtime` is created NOLOGIN —
+  document how the app logs in**).
+
+### 3. Commits and CI
+
+Recorded in the R14-C sign-out in `AGENTS.md` §5 (each pushed commit verified
+green before the next push; no push while main was red).
+
+### Verdict
+
+Records corrected; no gate moved by the integrator. Verdict remains
+**NO-GO**; Tier 1 remains **NOT AVAILABLE**.

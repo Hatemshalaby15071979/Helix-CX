@@ -1,5 +1,11 @@
 # Phase 4.2.3 Completion Report — Production Security Boundary & API Integration Closure
 
+> **NON-CITABLE — 5433 measurements (R14-C, 2026-12-08):** results in this
+> report measured on `helix-pg` at port 5433 prove that hand-modified shared
+> instance (grants added by hand, tenant-auth secret altered), not the
+> repository. Do not cite them as evidence. See `AGENTS.md` §1 (taint list)
+> and `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md` §5.
+
 ## 1. Verified Baseline
 - Branch: `main`
 - HEAD: `e202e75cecac0751c6fb079c3e3cdcb998c50409` (unchanged)

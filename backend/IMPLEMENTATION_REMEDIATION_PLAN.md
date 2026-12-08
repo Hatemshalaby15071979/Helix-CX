@@ -1,5 +1,11 @@
 # IMPLEMENTATION REMEDIATION PLAN
 
+> **Historical plan — do not reuse its 5433 commands (R14-C, 2026-12-08):**
+> the example commands below against `127.0.0.1:5433` target the shared
+> hand-modified instance recorded as tainted in `AGENTS.md` §1. This plan is
+> historical evidence of intent, not evidence of results. See
+> `docs/closure/evidence.md` §R13-H/§R14-C.
+
 **Date:** 2026-11-27
 **Inputs:** `AUDIT_FINDINGS.md` (32 defects), `ARCHITECTURE_GAPS.md` (9 gap classes), `SECURITY_FINDINGS.md` (20 findings), `TEST_COVERAGE_ASSESSMENT.md` (0/17 workflows covered).
 **Principle:** fix in dependency order. Each work package is blocked until the previous one's acceptance evidence exists, because later work would otherwise be built on an unverified foundation.

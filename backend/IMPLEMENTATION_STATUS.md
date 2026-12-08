@@ -1,5 +1,11 @@
 # Helix-CX implementation status
 
+> **Historical snapshot — 5433 claim tainted (R14-C, 2026-12-08):** this
+> 2026-11-27 status document's "running at `localhost:5433`" claim (below)
+> refers to the shared hand-modified instance recorded as tainted in
+> `AGENTS.md` §1. It is not current evidence for anything. See
+> `docs/closure/evidence.md` §R13-H/§R14-C.
+
 Date: 2026-11-27
 Scope: P3 (knowledge ingestion + RAG) and P4 B1–B6 (AI workflow) implemented.
 Status vocabulary: **P3_VERIFIED**, **P4_VERIFIED**,

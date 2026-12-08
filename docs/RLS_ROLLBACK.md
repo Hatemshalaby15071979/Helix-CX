@@ -167,7 +167,10 @@ equivalent to disabling RLS.**
 - **Stop; inspect; not casual.** The migration `217a8c4f0e1c` is committed at
   HEAD `4303bff` (commit `feat(phase-3c): PostgreSQL RLS tenant isolation +
   26 tests`) and Phase 3D.1 ledger entry **009** records it applied on shared
-  disposable infrastructure (`helix-pg`, port 5433). We therefore **did NOT**
+  disposable infrastructure (`helix-pg`, port 5433). *(R14-C note: that shared
+  5433 instance is tainted as evidence — grants added by hand, tenant-auth
+  secret altered; see `AGENTS.md` §1. This line records where a migration was
+  applied historically and makes no PASS claim.)* We therefore **did NOT**
   renumber, rename, re-base, or re-issue the revision, and we **did NOT touch
   `upgrade()`** or any previously applied schema effect.
 - Alembic does **not checksum** migration bodies. Already-applied databases
