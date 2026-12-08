@@ -25,6 +25,7 @@ from enum import StrEnum
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import security_events
+from app.db.tenant_context import set_tenant_context
 from app.models.conversation import Conversation
 from app.models.message import Message, MessageSenderType
 from app.observability.metrics import (
@@ -144,6 +145,13 @@ async def answer_message(
     """Run the full pipeline for one inbound message."""
     started = time.perf_counter()
     language = detect_language(content)
+    # Captured now, while loaded: the PROCESSING_ERROR path below rolls the
+    # session back, which expires every instance. Returning those expired
+    # objects made the API layer's `result.conversation.id` access attempt
+    # async IO outside a greenlet (MissingGreenlet -> 500). R14-B fix:
+    # re-fetch fresh instances by these plain ids after any rollback.
+    conversation_id = conversation.id
+    tenant_id = conversation.tenant_id
     user_message = await add_message(
         session,
         conversation,
@@ -152,6 +160,7 @@ async def answer_message(
         sender_id=sender_id,
         language="en" if language == "en" else "ar",
     )
+    user_message_id = user_message.id
 
     # --- direct instruction override: refuse before retrieval/generation ---
     # This is a guard, not the primary defence: the answerability gate and
@@ -563,10 +572,18 @@ async def answer_message(
 
     except Exception as exc:  # noqa: BLE001 - converted to a typed outcome
         await session.rollback()
+
+        async def _refetch() -> tuple[Conversation, Message]:
+            await set_tenant_context(session, str(tenant_id))
+            fresh_conv = await session.get(Conversation, conversation_id)
+            fresh_user = await session.get(Message, user_message_id)
+            return fresh_conv or conversation, fresh_user or user_message
+
+        fresh_conversation, fresh_user_message = await _refetch()
         try:
             await _audit(
                 session,
-                conversation,
+                fresh_conversation,
                 action="ai.processing_error",
                 description="unhandled error in answer pipeline",
                 severity="error",
@@ -575,11 +592,12 @@ async def answer_message(
             await session.commit()
         except Exception:  # noqa: BLE001 - never mask the original failure
             await session.rollback()
+            fresh_conversation, fresh_user_message = await _refetch()
         record_ai_answer(AnswerStatus.PROCESSING_ERROR.value, "processing_error")
         return AnswerResult(
             status=AnswerStatus.PROCESSING_ERROR,
-            conversation=conversation,
-            user_message=user_message,
+            conversation=fresh_conversation,
+            user_message=fresh_user_message,
             reason=type(exc).__name__,
             latency_ms=int((time.perf_counter() - started) * 1000),
         )

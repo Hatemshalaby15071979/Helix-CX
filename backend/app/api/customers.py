@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.db import get_session
+from app.db.tenant_context import commit_and_refresh
 from app.models import Customer
 from app.schemas import CustomerCreate, CustomerRead, CustomerUpdate
 from app.services.customers import DuplicateCustomerError
@@ -106,8 +107,7 @@ async def update_customer(
     for field, value in changes.items():
         setattr(customer, field, value)
 
-    await session.commit()
-    await session.refresh(customer)
+    await commit_and_refresh(session, customer, customer.tenant_id)
     return customer
 
 

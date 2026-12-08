@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Principal, require
 from app.core.permissions import Permission
 from app.db import get_session
+from app.db.tenant_context import commit_and_refresh
 from app.models import Document, DocumentChunk
 from app.schemas import (
     DocumentCreate,
@@ -250,8 +251,7 @@ async def create_document(
         value = getattr(payload, name)
         if value not in (None, [], {}):
             setattr(document, name, value)
-    await session.commit()
-    await session.refresh(document)
+    await commit_and_refresh(session, document, document.tenant_id)
     return document
 
 
@@ -332,8 +332,7 @@ async def update_document(
     document = await _get_owned(session, document_id, principal.tenant_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(document, field, value)
-    await session.commit()
-    await session.refresh(document)
+    await commit_and_refresh(session, document, document.tenant_id)
     return document
 
 

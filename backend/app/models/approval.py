@@ -76,6 +76,7 @@ class Approval(Base):
             ["tenant_id", "execution_interaction_id"],
             ["interactions.tenant_id", "interactions.id"],
             name="fk_approvals_tenant_execution_interaction_id",
+            use_alter=True,
         ),
     )
 

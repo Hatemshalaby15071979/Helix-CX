@@ -32,11 +32,15 @@ class VoiceAudioArtifact(Base):
     __table_args__ = (
         Index("ix_voice_audio_artifact_tenant_session", "tenant_id", "session_id", unique=True),
         Index("ix_voice_audio_artifact_tenant_created", "tenant_id", "created_at"),
+        # NOTE: the PostgreSQL migration uses the column-scoped form
+        # ON DELETE SET NULL (session_id) so tenant_id (NOT NULL) survives a
+        # session delete. SQLAlchemy/SQLite cannot compile that phrase, so
+        # the model states plain SET NULL; the migration is authoritative.
         ForeignKeyConstraint(
             ["tenant_id", "session_id"],
             ["voice_sessions.tenant_id", "voice_sessions.id"],
             name="fk_voice_audio_artifacts_tenant_session_id",
-            ondelete="SET NULL (session_id)",
+            ondelete="SET NULL",
         ),
     )
 

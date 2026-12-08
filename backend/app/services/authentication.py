@@ -194,6 +194,11 @@ async def authenticate_user(
         raise AccountLockedError("account temporarily locked after repeated failed sign-ins")
 
     if not user.is_active:
+        # R14-B/N20b: pay one verification against the dummy hash before
+        # refusing, exactly like the unknown-account path. Without this the
+        # inactive branch returned ~55 ms faster (one Argon2 verify skipped),
+        # making deactivated accounts timing-distinguishable.
+        verify_password(password, DUMMY_HASH)
         raise AuthenticationError("incorrect email or password")
 
     if not verify_password(password, user.password_hash):
