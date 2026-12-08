@@ -432,6 +432,8 @@ Before you stop:
 | R14-C Record the R14 independent verification: withdraw the runtime-role claim, reopen N15, add N18–N20, banner a07a0bd, correct every 5433/a07a0bd citation | CodeBuddy (agent A, docs/integrator only) | DONE | `main` | 2026-12-08T03:09Z | 2026-12-08T03:42Z | this entry; `docs/closure/evidence.md` §R14-C; verifier commit `f9ce424` (CI `47976646030` success); claim `ce085b4` (CI `47978212152` success); records `3a828ad` (CI `47979599274` success); citations `5c51fd5` (CI `47980894141` success); this sign-out commit |
 | R14-B Make the app work under `helix_runtime`, close cross-tenant FK references, make CI prove it (N18/N19/N20; N15 reopened) | OpenCode (agent B) | DONE | `agent/B/r14b` → PR #11 → `main` | 2026-12-08T04:05Z | 2026-12-08T06:00Z | this entry; `docs/closure/R14B_REPORT.md`; PR #11 merged `8b58279`; main CI `47997252111` success (verify 1186/11, runtime-role **full suite** 1204/11, smoke green) |
 
+| P5-L Helix-CX local rename + relocation + remote continuity (workspace-wide phase P5) | Seaglass Alpha Free | DONE | `main` | 2026-12-08T22:04Z | 2026-12-08T22:04Z | this entry; workspace `agents.md` P5; no repo content changed except this ledger |
+
 ### Entry template (copy verbatim)
 
 ```markdown
@@ -456,6 +458,52 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-08T22:04:57Z — P5-L Helix-CX local rename + relocation + remote continuity — Seaglass Alpha Free (AI agent)
+
+- **Agent / client:** Seaglass Alpha Free, OpenCode workspace-wide P5 verification
+- **Sign-in (UTC):** 2026-12-08T22:04Z
+- **Scope:** Verify Helix-CX folder name/relocation is local-only; origin fetch/push URL
+  remains `https://github.com/Hatemshalaby15071979/Helix-CX.git`; no remote rename; checkout
+  `main`; clean `HEAD == origin/main == origin remote HEAD`; no stale `core.worktree`;
+  `core.bare=false`; `.git` is an in-repo directory not a relocated `gitdir` file; inspect
+  `git worktree list`; confirm docs `docs/GOVERNANCE.md`, no accidental root
+  `GOVERNANCE.md`; append this ledger checkpoint. User says rename + relocation, not repo
+  rename. No application, test, migration, secret, root-document or remote change.
+- **Baseline HEAD:** `c7616050dcde3446ad984b159dd016241591f4ae`; `git fetch origin`;
+  `git pull --rebase origin main` → already up to date; `git ls-remote origin HEAD` →
+  same SHA. Clean tree before this ledger append. Current local path:
+  `/run/media/hatem/2A3AE01E311C617F/projects/remotely-active/Helix-CX`.
+- **Branch:** `main`
+- **Files owned:** `AGENTS.md` only
+- **Do NOT touch:** anything else; no remote writes; no `git worktree prune`; preserve
+  existing agent worktrees, branches, secrets, user data. Do not create root-level
+  `GOVERNANCE.md`. Do not replace project-specific `CONSTITUTION.md` with shared canonical
+  without explicit conflict resolution; workspace `00_CONSTITUTION.md` wins over
+  repo-local where they differ.
+- **Dependencies / blocked by:** Hosted CI not re-checked in P5; `gh` API auth/keyring
+  unavailable in workspace P2; no remote write needed for verification. Other `git
+  worktree list` entries are prunable stale worktrees on other branches but were left
+  alone; remote remains reachable.
+- **Sign-out (UTC):** 2026-12-08T22:04:57Z
+- **Result:** COMPLETE for P5 remote-continuity verification; no repo product change.
+  Remote connection intact as `origin` `Hatemshalaby15071979/Helix-CX`; local rename /
+  relocation requires no GitHub URL update. `git status --porcelain=v1` was clean before
+  appending this ledger. P3 shared-governance alignment has documented conflicts, not
+  silently applied. No production claim.
+- **Commits:** `AGENTS.md` checkpoint commit only; plain `git push origin main`; no force
+  push/reset/rewrite. Final commit SHA is in `git log` / workspace `agents.md`.
+- **CI run:** NOT RUN in P5; no CI-green claim.
+- **Evidence:** `git remote -v`; `git remote get-url origin`; `git remote get-url --push
+  origin`; `git rev-parse --show-toplevel --git-dir --git-common-dir`; `git worktree
+  list`; `git ls-remote origin HEAD`; `git rev-parse HEAD origin/main`; `git config
+  --local` for `core.worktree`, `core.bare`, `remote.origin.url`,
+  `remote.origin.fetch`; `test -f docs/GOVERNANCE.md`; root checks. Workspace root
+  `agents.md` P5 checkpoint. Current repo `CONSTITUTION.md` says renamed from
+  `00_CONSTITUTION.md` to `CONSTITUTION.md`, local rename not GitHub repo rename.
+- **Next:** P3/P6 readme-sync remote-default sync after conflict review; P7 final check
+  remote URL + `HEAD == origin/main` + no stale local `.git` paths + no accidental root
+  docs. Preserve open Helix-CX product findings N18/N19/N20 etc.; not part of P5.
 
 ### 2026-12-08T04:05:50Z — R14-B make the app work under helix_runtime, close FK references, make CI prove it — OpenCode (agent B)
 
