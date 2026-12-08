@@ -184,6 +184,20 @@ sign-off. No Redis change is made in R10.
 # 1. Roles (least privilege)
 CREATE ROLE helix_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS NOREPLICATION;
 -- separate migration/admin role with the DDL privileges alembic needs
+#
+# R14-B runbook-gap fix — how the app logs in: `helix_runtime` is NOLOGIN, so
+# the app can never connect AS it directly. Provision a login role that
+# assumes it via the role GUC default (literal SQL; password from the
+# operator secret store, never argv/history/company docs):
+#   CREATE ROLE helix_app LOGIN PASSWORD '<from secret store>'
+#     NOSUPERUSER NOBYPASSRLS NOREPLICATION;
+#   GRANT helix_runtime TO helix_app;
+#   ALTER ROLE helix_app SET role = helix_runtime;
+# The app's DATABASE_URL then uses helix_app, and every new session starts
+# with current_user = helix_runtime — which is what the production startup
+# guard (app/db/runtime_role.py) checks. Do NOT "fix" this by making
+# helix_runtime a LOGIN role in production; direct LOGIN is a dev/test
+# convenience only (local throwaway databases).
 
 # 2. Apply migrations with the migration credential (from a 0600 file, not argv)
 cd backend
