@@ -430,6 +430,7 @@ Before you stop:
 | R13-H Fold R13-F and R13-G into the records; fix evidence provenance; set up the owner decisions | CodeBuddy (agent A, docs/integrator only) | DONE | `main` | 2026-12-07T22:47Z | 2026-12-07T23:10Z | this entry; `docs/closure/evidence.md` §R13-H; `docs/closure/TEST_COUNTS.md`; commits `fcee847`, `b592b15`; CI `47937882616` and `47939673956` success |
 | R14 Independent verification: fresh clone, fresh PG16+pgvector, roles per E3 runbook, direct `helix_runtime` login flow + write-side RLS + pre-auth query counts + citation audit | OpenCode (Tinsel Alpha Free, independent verifier) | DONE (report written; committed unchanged by R14-C as `f9ce424`, CI `47976646030` success) | `main` (report only; verification run in a fresh clone at `/tmp/opencode/helix-verify-20261208`) | 2026-12-08T02:58Z | 2026-12-08T03:04Z | `docs/closure/verification/R14_INDEPENDENT_VERIFICATION_2026-12-08.md` |
 | R14-C Record the R14 independent verification: withdraw the runtime-role claim, reopen N15, add N18–N20, banner a07a0bd, correct every 5433/a07a0bd citation | CodeBuddy (agent A, docs/integrator only) | DONE | `main` | 2026-12-08T03:09Z | 2026-12-08T03:42Z | this entry; `docs/closure/evidence.md` §R14-C; verifier commit `f9ce424` (CI `47976646030` success); claim `ce085b4` (CI `47978212152` success); records `3a828ad` (CI `47979599274` success); citations `5c51fd5` (CI `47980894141` success); this sign-out commit |
+| R14-B Make the app work under `helix_runtime`, close cross-tenant FK references, make CI prove it (N18/N19/N20; N15 reopened) | OpenCode (agent B) | IN PROGRESS | `agent/B/r14b` | 2026-12-08T04:05Z | (in R14-B) | this entry; `docs/closure/R14B_REPORT.md` |
 
 ### Entry template (copy verbatim)
 
@@ -455,6 +456,23 @@ Before you stop:
 ---
 
 ## 5. Live activity log (newest first)
+
+### 2026-12-08T04:05:50Z — R14-B make the app work under helix_runtime, close FK references, make CI prove it — OpenCode (agent B)
+
+- **Agent / client:** OpenCode (agent B; prior sign-offs a07a0bd and R13-G not trusted — everything reproduced first)
+- **Sign-in (UTC):** 2026-12-08T04:05:50Z
+- **Scope:** STEP 1 reproduce on a fresh migration-built DB with the app connected directly as `helix_runtime` (runbook-literal role + LOGIN; fix runbook text on the NOLOGIN login gap): 1a API post-message 500, 1b privilege inventory for every table, 1c verifier's 11 FK cases. STEP 2 grants migration (N19) with tests incl. downgrade/upgrade. STEP 3 cross-tenant FK integrity (N18): catalog audit, composite (tenant_id,id)/(tenant_id,parent_id) FKs, NOT VALID+validate, catalog-generated permanent test with no existence oracle (B id ≡ nonexistent id error). STEP 4 full-suite runtime-role CI job + OpenAPI-generated API write-endpoint test (no 500s under `helix_runtime`; consent/DSR/voice/retention included at the level they exist). STEP 5 atomicity (N20a). STEP 6 deactivated-account timing equalisation (N20b) with loose-bound test and before/after numbers. STEP 7 re-verify verifier probes (before/after), unmodified restore rehearsal, small commits, PR, merge only on green CI, confirm CI on main. Report: `docs/closure/R14B_REPORT.md`. Findings will be written "FIXED, awaiting independent re-verification" — N15/N18/N19/N20 are **not** closed by agent B. N8 and N13 held until the owner's written approval appears in §1.
+- **Baseline HEAD:** `df19a3fc2ff99eebfd9baf2ba317ce9f214fa10f` (origin/main, clean tree verified after fetch; CI run `47982182946` success)
+- **Branch:** `agent/B/r14b` (PR; merge only on green CI; no force-push/reset/stash in the shared tree)
+- **Files owned:** `backend/**`, `ops/**`, `scripts/**` (non-agent only), `.github/workflows/ci.yml`, `docs/closure/R14B_REPORT.md`; in `AGENTS.md` only this §4 row and §5 entries.
+- **Do NOT touch:** root docs (`AGENTS.md` §1 beyond §4/§5, `CONSTITUTION.md`, `PLAN.md`, `README.md`), `docs/closure/evidence.md` (agent A), `docs/archive/**`, ports 5432/5433/5434/5439 or any container/DB not created by me; no hand-made GRANTs, no `UPDATE app.tenant_auth_secret`, no weakening tests/lint/skip ceiling (11), no secrets in logs.
+- **Dependencies / blocked by:** own throwaway PG/Redis containers only; fresh DBs built by migrations; every privilege in a migration with a test.
+- **Sign-out (UTC):** (filled at sign-out)
+- **Result:** (filled at sign-out)
+- **Commits:** (filled at sign-out)
+- **CI run:** (filled at sign-out)
+- **Evidence:** (filled at sign-out)
+- **Next:** (filled at sign-out)
 
 ### 2026-12-08T03:09:44Z — R14-C record the R14 independent verification — CodeBuddy (agent A, docs/integrator)
 
