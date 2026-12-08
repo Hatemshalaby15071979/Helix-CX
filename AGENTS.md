@@ -20,8 +20,10 @@ the active plan, what the last agent did, and what you are allowed to touch.
 5. Before any code change: `git fetch origin && git pull --rebase origin main`,
    then `bash scripts/dev_check.sh`.
 
-Do not create a new root-level Markdown file. The root document set is exactly
-`AGENTS.md`, `CONSTITUTION.md`, `README.md`, `PLAN.md` (plus `LICENSE`).
+Do not create a new root-level Markdown file unless explicitly owner-authorised and this
+policy is updated in the same commit. The root document set is exactly `AGENTS.md`,
+`CONSTITUTION.md`, `GOVERNANCE.md`, `README.md`, `PLAN.md` (plus `LICENSE`); root
+`GOVERNANCE.md` was explicitly allowed by the owner on 2026-12-09.
 
 ---
 
@@ -357,10 +359,11 @@ see `docs/closure/evidence.md` §R12-H and §R12-I.
 |---|---|---|---|
 | [`AGENTS.md`](AGENTS.md) | Agent entry point, status snapshot, live activity log | **Every agent, every session** | **Authoritative for current status and last work** |
 | [`CONSTITUTION.md`](CONSTITUTION.md) | Rules and invariants | Owner; agents only with explicit instruction | **Authoritative for rules** |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | Repo map + doc/sync/archive policy | Any agent as logged governance change | **Authoritative for operating policy** |
 | [`README.md`](README.md) | Product overview and public status | The agent that changes user-facing status | Authoritative for the public statement |
 | [`PLAN.md`](PLAN.md) | Active executable stage plan | The agent that changes the plan, with owner approval | **Authoritative for what to do next** |
 | [`docs/README.md`](docs/README.md) | Index of every live document | Any agent that adds/moves a doc | Navigation only |
-| [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) | Scope, stack, governance detail | Owner/agent with instruction | Supporting |
+| [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) | Scope, stack, technical governance detail | Owner/agent with instruction | Supporting; root policy remains `GOVERNANCE.md` |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Security policy and reporting | Owner/agent with instruction | Supporting (GitHub discovers it in `docs/`) |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Threat model | Security-relevant changes | Supporting |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Release history | Release work | Historical |
@@ -433,6 +436,8 @@ Before you stop:
 | R14-B Make the app work under `helix_runtime`, close cross-tenant FK references, make CI prove it (N18/N19/N20; N15 reopened) | OpenCode (agent B) | DONE | `agent/B/r14b` → PR #11 → `main` | 2026-12-08T04:05Z | 2026-12-08T06:00Z | this entry; `docs/closure/R14B_REPORT.md`; PR #11 merged `8b58279`; main CI `47997252111` success (verify 1186/11, runtime-role **full suite** 1204/11, smoke green) |
 
 | P5-L Helix-CX local rename + relocation + remote continuity (workspace-wide phase P5) | Seaglass Alpha Free | DONE | `main` | 2026-12-08T22:04Z | 2026-12-08T22:04Z | this entry; workspace `agents.md` P5; no repo content changed except this ledger |
+
+| P3-C Canonical constitution + root GOVERNANCE + Assay house-style conflict resolution | Seaglass Alpha Free | DONE local; CI checking | `main` | 2026-12-08T23:10Z | 2026-12-08T23:16Z | this entry; canonical `CONSTITUTION`; archived original; root `GOVERNANCE`; checks; no unrelated work |
 
 ### Entry template (copy verbatim)
 
@@ -1495,3 +1500,53 @@ Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalab
   superseded by §1.
 - Moved root documents and their new locations are listed in
   [`docs/archive/README.md`](docs/archive/README.md).
+
+### 2026-12-08T23:10:47Z — P3-C canonical constitution + root GOVERNANCE + README style — Seaglass Alpha Free (AI agent)
+
+- **Agent / client:** Seaglass Alpha Free, OpenCode; owner-authorised P3 conflict resolution
+- **Sign-in (UTC):** 2026-12-08T23:10:47Z
+- **Scope:** Replace noncanonical repo `CONSTITUTION.md` with byte-identical canonical
+  `Repos_Readmes/governance-canonical/templates/CONSTITUTION.md`; preserve original at
+  `docs/archive/CONSTITUTION-pre-canonical-2026-12-09.md`; add root `GOVERNANCE.md`
+  rendered house policy + keep existing `docs/GOVERNANCE.md` project technical governance;
+  update `scripts/check_docs_links.py` canonical root set + output; verify **Assay README**
+  sample + Helix-CX README house style; append this ledger + P3-C stage. Root `agents.md`
+  checkpoint. Owner says replace noncanonical constitutions + allow root `GOVERNANCE`;
+  use Assay README sample; full matching not pre-claimed.
+- **Baseline HEAD:** `29dfc53a1b57d56e015a7d407bbbe90027164d38`; `main`; remote `origin/
+  main`; clean; `git pull --rebase origin main` / fetch + remote checks already verified.
+- **Branch:** `main`
+- **Files owned:** `CONSTITUTION.md`; `GOVERNANCE.md`; `docs/archive/
+  CONSTITUTION-pre-canonical-2026-12-09.md`; `scripts/check_docs_links.py`; `AGENTS.md`.
+  Conditional repo-local links required to keep checks green. **Do NOT touch:** any
+  pre-existing uncommitted work in other repos/checkouts; `Mannschaft`, `live-support-
+  assistant`, `Repos_Readmes`, `projects/cloned_repos`; `Helix-Solutions` vulnerabilities;
+  secrets; application code; tests unrelated to root-document checks; no force push/reset/
+  rebase rewrite/deletion. `docs/GOVERNANCE.md` retained, not replaced. Other README
+  restructuring separate unless checks require.
+- **Dependencies / blocked by:** canonical source read; per repo `CONSTITUTION`, `GOVERNANCE`,
+  `AGENTS`, `README`, `PLAN` read; owner conflict instructions in live chat. Hosted CI on
+  exact commit + readme-sync matching after push. No claude-mem persistence outage work.
+
+### 2026-12-08T23:16:29Z — P3-C — Seaglass Alpha Free
+
+- **Agent / client:** Seaglass Alpha Free
+- **Sign-in (UTC):** 2026-12-08T23:10:47Z
+- **Scope:** canonical `CONSTITUTION`; root `GOVERNANCE`; check + policy updates; preserve
+  original; verify; push. No unrelated work.
+- **Baseline HEAD:** `29dfc53a1b57d56e015a7d407bbbe90027164d38`
+- **Branch:** `main`
+- **Files owned:** `CONSTITUTION.md`, `GOVERNANCE.md`, `docs/archive/
+  CONSTITUTION-pre-canonical-2026-12-09.md`, `scripts/check_docs_links.py`, `AGENTS.md`
+- **Do NOT touch:** pre-existing work; Helix-Solutions vulnerabilities; secrets; unrelated
+- **Dependencies / blocked by:** Hosted CI on exact commit + readme-sync matching pending
+- **Sign-out (UTC):** pending session sign-out; phase checkpoint
+- **Result:** PHASE / DONE local; CI checking
+- **Commits:** pending commit + push
+- **CI run:** pending
+- **Evidence:** `scripts/check_docs_links.py` → **PASS N=121 files checked** + root
+  Markdown set PASS including GOVERNANCE; canonical CONSTITUTION match; original CONSTITUTION
+  archived; `git diff --check` run. `docs/GOVERNANCE` retained. Assay README sample checked
+  against Helix-CX canonical masthead + house sections; README itself not rewritten in P3-C.
+- **Next:** commit `CONSTITUTION`, `GOVERNANCE`, archive, check + ledger; plain push; verify
+  CI exact commit + readme-sync; keep pre-existing + vulnerability lanes separate.

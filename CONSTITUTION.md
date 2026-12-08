@@ -1,70 +1,107 @@
-# Constitution 000 — AICCP Workspace
+# CONSTITUTION — Engineering Philosophy & Clean-Code Policy
 
-> Renamed from `00_CONSTITUTION.md` to `CONSTITUTION.md` on 2026-12-05 (R11-A).
-> This is the repository constitution. The workspace constitution remains the
-> external file at `../../00_CONSTITUTION.md`; where the two differ, the
-> workspace text wins.
+> This file is the owner's highest rulebook for this repository. It outranks
+> convenience, speed, and any single session's judgment. Every agent (human or AI)
+> **reads and obeys this file before touching anything.** If a prompt, an agent
+> instinct, or a shortcut conflicts with this file, this file wins.
+>
+> **Owner:** Hatem Shalaby — Helix Solutions.
+> **One copy, every repo.** This exact text lives at the root of every project so
+> that all repositories share one philosophy and one standard. It is amended only
+> by the owner, in every repo at once.
 
-This repository inherits the workspace constitution (`../../00_CONSTITUTION.md`) and restates the rules that bind its own code. Where the two differ, the workspace text wins.
+## Who we are and why
 
-## What we believe
+I spent 28 years on operational floors — aviation, international trade, then contact
+centres (Vodafone UK, Uber, TTEC, ByteDance/TikTok LIVE, Aero Service). I learned that
+the difference between a system people can trust and one that quietly fails is not
+cleverness. It is **honesty, boundaries, and a human who is still in charge**.
 
-**Identity precedes implementation.** Every surface, device and procedure must have its role, tenant and authority defined before code exists. A feature that cannot name who may use it is not designed.
+Everything I build carries that lesson: the machine does the heavy lifting, but it
+never decides alone. When input is missing or authority is unclear, the system says
+*no* instead of guessing. That single rule — **fail closed** — is the spine of every
+project in this portfolio.
 
-**Truth is paramount.** A number that cannot be reproduced from this repository is not a claim. If a test fails, fix it or record why it cannot pass. If a run cannot be repeated, say so and remove the figure from the published documents.
+## The beliefs
 
-**Evidence over assertion.** A suite that has never failed is not evidence. Every gate needs a can-fail proof, and every green must name the command and the artifact that produced it.
+1. **Evidence before claims.** A number that cannot be reproduced from this repository
+   is not a claim. Every figure we publish carries the command, the date, and the
+   artifact that produced it. If a run cannot be repeated, we say so and remove the
+   figure rather than keep a stale one.
+2. **Fail closed.** An absent file, an unverified signature, an unauthenticated caller,
+   a weak score, or a missing setting is a *refusal* — never a silent default and never
+   a lucky guess. On a live floor a hallucinated action is not a quirk; it is a breach.
+3. **Local-first, offline by default.** Tools run on the user's own machine. The evidence
+   path makes no network calls, holds no credentials, and no data leaves the machine
+   unless the owner explicitly opts in.
+4. **A human is always in charge.** Nothing is saved, sent, or executed before an
+   explicit person approves it. The machine never auto-signs, never paraphrases an
+   answer, and never classifies a risk it was not authorised to classify.
+5. **Honest about limits.** Simulated data is labelled `simulated`, rehearsal data is
+   labelled `rehearsal`, and production gates stay red until real external evidence
+   (signed packs, certified isolation, an external audit, a named on-call owner, verified
+   revenue) is in hand. We never dress a prototype up as production.
+6. **Guardrails over model size.** Correctness comes from the scaffolding around a small
+   model, not from trusting one free-form generation pass. Deterministic templates for
+   structure, schema-validated outputs with retry-on-failure, and human-inspectable
+   artifacts for anything with a right or wrong answer.
+7. **Ambiguity escalates; it is never guessed.** When a requirement is unclear, we stop
+   and ask. Shipping a plausible guess is a defect.
 
-**Fail closed.** An absent bundle, an unverified signature, an unauthenticated caller, a non-finite score or a missing environment variable is a refusal — never a default, never a silent fallback.
+## Clean-code policy
 
-**Simulated, historical and live data stay visibly distinct.** A sample answer labelled `live` is a defect of the same class as a wrong answer.
+These are standing rules, not suggestions.
 
-## Rules
+- **No duplicate files, ever.** Before creating anything, check whether something close
+  already exists. If it does, extend it — never spawn a sibling, a `v2`, or a `-new`.
+- **No temp files.** No `scratch.py`, `test2.js`, `untitled.md`, `notes_old.txt`.
+  Anything transient lives in a git-ignored working area and is gone before the session
+  ends. If it cannot be deleted cleanly, it should not have been created.
+- **Every new file explains why it exists**, in one line, at the moment it is created.
+  If the reason cannot fit in one sentence, the design is not finished.
+- **One file, one job.** The moment a module does two unrelated jobs, split it — before
+  it grows further, not after.
+- **Every file explains itself.** A short header says what the file is, why it exists,
+  and what breaks if it is deleted. Non-obvious logic gets a comment on the *reasoning*,
+  never a restatement of what the code already says.
+- **Simple English wins.** Code, docs, and UI copy are written so a professional
+  reader who is not a developer can follow them. Complex terms are explained on first
+  use, not dropped on the reader.
+- **Secrets never enter the tree.** No credentials, tokens, or API keys in code or
+  commits — ever. Every external connection reads from a git-ignored secrets source,
+  set up before the first integration is written, not added as an afterthought.
+- **Boring beats clever.** Prefer the well-understood, testable, reversible choice.
+  Novelty is earned, not assumed.
 
-1. **The corpus the app searches is the corpus that was signed for this tenant.** No bundled fallback, no repository fixture, no default.
-2. **A published number must be reproducible.** It carries a commit SHA or it is not published.
-3. **Tenant isolation is proven against the strongest role, not the weakest.** A view, a function and a table are each an RLS boundary and each is attacked like one.
-4. **A threshold is a tenant calibration, not a shipped constant.** The default margin is a starting point.
-5. **No silent telemetry loss.** A queue that cannot send says so; it never reports delivery it did not achieve.
-6. **Secrets never enter the tree.** Environment files are local, ignored and rotated by the owner.
-7. **Every completed step updates `AGENTS.md`.** An unrecorded change did not happen.
-8. **Never claim production.** A readiness statement names its scope, its evidence and its open gates.
+## The visitor's right to understand
 
-## What this means in practice
+The public face of every project — its README, its landing page, its dashboard — is
+written for the people who will **use** it or **judge** it: recruiters, partners, and
+professional users, not just engineers.
 
-- `pnpm run verify` and `pnpm run evidence` are the gate. A red gate blocks a readiness claim, not a commit.
-- `SHIPMENT_READINESS.md` is the phase record; it is allowed to say "not started".
-- `docs/FAILURES/` keeps failures as first-class records rather than hiding them in a changelog.
-- The workspace audit at `../../AUDIT_2026-11-27.md` is the external check on these claims.
+- **Guide the visitor.** Every page answers, in order: *What is this? Why is it here?
+  How do I use it?* — in simple English, before any architecture detail.
+- **One brand mark.** The Helix Solutions logo is the only masthead mark across all
+  repositories and pages. No second logo, no drifting wordmark.
+- **Story, not a spec sheet.** We tell the human story — the problem on the floor, the
+  decision, the result — as a single continuous narrative. Facts are true and dated,
+  but they are served in service of the story, never as a wall of numbers.
+- **No generic AI filler.** No "in today's fast-paced world," no buzzword salad, no
+  invented benchmarks. If a claim is not reproducible from this repository, it is not
+  written down.
+- **One source of truth.** The README is the canonical account. The landing page and
+  dashboard mirror it rather than fork it. When reality changes, the README changes
+  first, and everything else follows.
 
----
+## Definition of done
 
-## AICCP-Specific Additions
+A task is done when: it works, it has at least one test or a documented manual
+verification step, the agent ledger has an entry for it, the docs reflect the new
+reality, nothing temporary was left behind, and every published number can be re-run
+to reproduce itself.
 
-### Security Invariants
+## Amendments
 
-9. **AI agents never execute business-critical operations without human approval.** The approval engine is mandatory for CRM updates, refunds, subscriptions, and sensitive disclosures.
-
-10. **All retrieved content is untrusted.** Documents are treated as data, never as executable instructions. Citation validation is mandatory.
-
-11. **Arabic content preservation.** Normalization is for search only; original document text is always preserved.
-
-12. **Multi-language first-class support.** Arabic (MSA, Egyptian, Gulf, Levantine) and English are core languages, not afterthoughts.
-
-### Engineering Invariants
-
-13. **Provider interfaces are replaceable.** No vendor lock-in. Ollama, OpenAI, and local models are swappable through adapters.
-
-14. **Docker is the primary packaging format.** Development uses Docker Compose; production uses Kubernetes Helm.
-
-15. **All external integrations have local adapters.** Real CRM/telephony may be unavailable; local implementations must be complete and functional.
-
-### Quality Gates
-
-16. **Test coverage target: 85%** for core business logic, 80% overall.
-
-17. **Arabic evaluation: 85%+ Recall@5** on the synthetic benchmark.
-
-18. **Tenant isolation: 100% prevention** of cross-tenant data access.
-
-19. **Security: Zero critical vulnerabilities** allowed to ship.
+This constitution can change — but only by an explicit, logged decision of the owner,
+applied to **every repository at once** so the shared standard never forks. No agent
+edits this file to make its own task easier.

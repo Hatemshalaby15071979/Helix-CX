@@ -6,8 +6,8 @@ Run from the repository root:
     python3 scripts/check_docs_links.py
 
 Exit 0 when every relative link under the root documents and docs/ resolves and
-the root Markdown set is exactly AGENTS.md, CONSTITUTION.md, README.md and
-PLAN.md. Exit 1 otherwise.
+the root Markdown set is exactly AGENTS.md, CONSTITUTION.md, GOVERNANCE.md,
+README.md and PLAN.md. Exit 1 otherwise.
 
 This is a documentation-hygiene gate, not a general-purpose link crawler. It
 skips external URLs, anchors, mail links and images, and it ignores fenced code
@@ -22,7 +22,13 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
-CANONICAL_ROOT = {"AGENTS.md", "CONSTITUTION.md", "README.md", "PLAN.md"}
+CANONICAL_ROOT = {
+    "AGENTS.md",
+    "CONSTITUTION.md",
+    "GOVERNANCE.md",
+    "README.md",
+    "PLAN.md",
+}
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
@@ -78,7 +84,10 @@ def main() -> int:
         return 1
 
     print(f"documentation links: PASS ({len(files)} files checked)")
-    print("root Markdown set: PASS (AGENTS.md, CONSTITUTION.md, README.md, PLAN.md)")
+    print(
+        "root Markdown set: PASS "
+        "(AGENTS.md, CONSTITUTION.md, GOVERNANCE.md, README.md, PLAN.md)"
+    )
     return 0
 
 
