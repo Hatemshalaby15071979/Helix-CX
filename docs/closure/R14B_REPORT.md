@@ -246,10 +246,21 @@ unknown-account median over 5 reps (loose bound, by design).
 ### CI (filled from the actual runs)
 
 - PR #11 heads: claim `b18077b` → run 47984065061 success;
-  db `8ceb6b1` → run 47990924799 success;
-  atomicity `803cfa6` → run PENDING;
-  rename+tests `ffd4bf9` → run PENDING;
-  docs+ci `b9928f7` → run PENDING.
+  db `8ceb6b1` → run 47990924799 **failure** (intermediate state: model
+  SET NULL phrase compile + old writable-table test; both fixed by the
+  commits that follow);
+  atomicity `803cfa6` → run 47991658053 **failure** (mypy annotations in
+  tenant_context + the same superseded test); rename+tests+docs+ci+mypy
+  pushed together → run 47991926215 failure (runtime job 1203 passed /
+  **12 skipped** — one over the ceiling: `TEST_PARALLEL_DATABASE_URL`
+  was missing from the runtime job env); parity fix `dedc9cc` →
+  **run 47994327914 success on all three jobs**.
+- Final-head counts (run 47994327914): verify job **1186 passed,
+  11 skipped**; runtime-role job **1204 passed, 11 skipped** (the +18 are
+  the runtime-only tests: revised runtime suite + write-endpoint suite;
+  the cross-tenant matrix runs in both jobs by design and is not
+  double-counted); smoke job green. This report commit is verified on
+  its own run before merge.
 - Local full-suite runtime run (CI-shaped env, before the last fixture
   fixes): 1205 passed / 10 failed — 7 live-provider tests against this
   host's unrelated Ollama listener (404; they skip in CI where no provider
