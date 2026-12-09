@@ -1575,3 +1575,16 @@ Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalab
 - **Verification planned:** `git diff --check`; `scripts/check_docs_links.py`; `git diff`;
   `git status`; remote `origin/main` + rendered remote `README` absence + presence rest;
   `git diff HEAD~1..HEAD`; CI on exact commit. Hosted CI pending.
+
+### 2026-12-09T00:04:00Z — Remove README `AI agents` block phase-end — Seaglass Alpha Free
+- **Result:** `f706c2a` pushed `112a8af..f706c2a origin main`. Removal-only README diff;
+  rest preserved. `check_docs_links` N=121 + root set; `git diff --check`; local vs
+  `origin/main` house files match; remote `README` no `AI agents`; `Helix-CX is a bilingual
+  Arabic/English assistant` remains. `AGENTS` + `CONSTITUTION` + `GOVERNANCE` + `PLAN`
+  references elsewhere intentionally retained; only requested `AI agents` block removed.
+- **Commits:** `f706c2a`; ledger append pending this commit.
+- **CI run:** `48192359985`, commit `f706c2a`, `docs(readme): remove AI agents preamble`,
+  **in progress at checkpoint**; no CI-green claim yet.
+- **Evidence:** `git diff`, `git status`, `git show origin/main:README.md`, `git rev-parse`;
+  commands above. No unrelated. **Next:** push ledger; verify CI on `f706c2a`; verify
+  final ledger commit matching.
