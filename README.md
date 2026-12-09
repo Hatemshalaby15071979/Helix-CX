@@ -11,14 +11,16 @@
 
 <!-- badges:start -->
 
-[![CI](https://github.com/Hatemshalaby15071979/Helix-CX/actions/workflows/ci.yml/badge.svg)](https://github.com/Hatemshalaby15071979/Helix-CX/actions)
+[![CI](https://github.com/Hatemshalaby15071979/Helix-CX/actions/workflows/CI/badge.svg)](https://github.com/Hatemshalaby15071979/Helix-CX/actions)
 ![licence](https://img.shields.io/badge/licence-MIT-blue)
-![python](https://img.shields.io/badge/python-3.11%2B-3776ab)
-![status](https://img.shields.io/badge/status-engineering%20acceptance%20green%20%C2%B7%20production%20NO--GO-orange)
+[![last commit](https://img.shields.io/github/last-commit/Hatemshalaby15071979/Helix-CX)](https://github.com/Hatemshalaby15071979/Helix-CX/commits/main)
+![status](https://img.shields.io/badge/ci-success-brightgreen?label=success%20(2026-12-09))
 
-<!-- No frozen test count is printed here: it decays silently. The single dated
-     source is docs/closure/TEST_COUNTS.md; CI is the live status. -->
+*Measured 2026-12-10 — CI **success**; head `62e429f` (2026-12-09); Python.*
 
+<!-- No static test or coverage count is shown here: a frozen
+     number decays silently. Run the suite for a current figure;
+     the CI badge above is the live status. -->
 <!-- badges:end -->
 
 </div>
