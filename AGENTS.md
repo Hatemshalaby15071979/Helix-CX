@@ -1588,3 +1588,25 @@ Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalab
 - **Evidence:** `git diff`, `git status`, `git show origin/main:README.md`, `git rev-parse`;
   commands above. No unrelated. **Next:** push ledger; verify CI on `f706c2a`; verify
   final ledger commit matching.
+
+### 2026-12-09T00:12:31Z — Remove README `AI agents` block sign-out — Seaglass Alpha Free
+- **Agent / client:** Seaglass Alpha Free
+- **Sign-in (UTC):** 2026-12-09T00:01:51Z
+- **Scope:** requested `AI agents` block removal + ledger; nothing else.
+- **Baseline HEAD:** `112a8af...`
+- **Branch:** `main`
+- **Files owned:** `README.md`, `AGENTS.md`
+- **Do NOT touch:** anything else
+- **Dependencies / blocked by:** CI `4364b89` currently in progress; `f706c2a` CI
+  cancelled-superseded; no claim green.
+- **Sign-out (UTC):** 2026-12-09T00:12:31Z; local 2026-12-09 02:12 EET
+- **Result:** PARTIAL for CI; **COMPLETE for requested README removal + remote matching +
+  local checks**. `f706c2a`; ledger `4364b89`. Requested block absent local + `origin`;
+  no other `AI agents` references removed. Root agents updated. No unrelated.
+- **Commits:** `f706c2a`; `4364b89`; any ledger append after this line separate.
+- **CI run:** `f706c2a` `48192359985` cancelled-superseded; `4364b89` `48192624223`
+  in progress; final ledger append would require recheck.
+- **Evidence:** `check_docs_links` N=121; `git diff`; `git diff --check`; `git show`;
+  remote matching; no secrets. `f706c2a` CI + `4364b89` CI checked status at checkpoint.
+- **Next:** verify final CI + matching; append correction. No force push/reset rebase
+  rewrite/delete; no unrelated.
