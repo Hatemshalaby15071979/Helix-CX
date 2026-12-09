@@ -1559,3 +1559,19 @@ Root `LICENSE` already contains the MIT License (Copyright (c) 2026 Hatem Shalab
 - **Evidence:** GitHub Actions query `sha:d031dfc`; readme-sync verify output `match 17`;
   local checks listed above. No unrelated. **Next:** push ledger; leave README section
   restructuring + project pre-existing + vulnerabilities separate.
+
+### 2026-12-09T00:01:51Z — Remove README `AI agents` block — Seaglass Alpha Free
+- **Agent / client:** Seaglass Alpha Free
+- **Sign-in (UTC):** 2026-12-09T00:01:51Z; local 2026-12-09 02:01 EET
+- **Scope:** Remove only quoted `AI agents` block at `README.md` `What it is`; preserve
+  rest; append ledger; commit + plain push `origin main`; verify local + remote + checks.
+- **Baseline HEAD:** `112a8afccc58d3ccdf8dbc7729f1c91c9ae79f6e`; `origin/main`; clean
+- **Branch:** `main`
+- **Files owned:** `README.md`; `AGENTS.md`
+- **Do NOT touch:** any other README content; PLAN; CONSTITUTION; GOVERNANCE; pre-existing;
+  secrets; application; unrelated; no force push/reset/rebase rewrite; no deletion except
+  requested removal of `AI agents` quoted block. User requested remove it on local + GitHub.
+- **Dependencies / blocked by:** exact block verified in local + `origin/main`.
+- **Verification planned:** `git diff --check`; `scripts/check_docs_links.py`; `git diff`;
+  `git status`; remote `origin/main` + rendered remote `README` absence + presence rest;
+  `git diff HEAD~1..HEAD`; CI on exact commit. Hosted CI pending.

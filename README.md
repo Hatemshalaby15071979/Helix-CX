@@ -25,10 +25,6 @@
 
 ## What it is
 
-> **AI agents:** read [`AGENTS.md`](AGENTS.md) first, then [`PLAN.md`](PLAN.md).
-> `AGENTS.md` carries the current status and the activity log; `PLAN.md` is the
-> only active stage plan.
-
 Helix-CX is a bilingual Arabic/English assistant for contact-centre agents. It
 searches the company's own procedures, answers with citations, asks a named
 person to approve anything consequential, and keeps an audit record of what
