@@ -27,7 +27,7 @@
      the CI badge above is the live status. -->
 <!-- badges:end -->
 
-## What it is
+## What this is and why it's here
 
 Helix-CX is a bilingual Arabic/English assistant for contact-centre agents. It
 searches the company's own procedures, answers with citations, asks a named
