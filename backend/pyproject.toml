@@ -32,7 +32,7 @@ dependencies = [
     # PYSEC-2026-4298 advisory (and drags in the vulnerable ecdsa package).
     "pyjwt>=2.10,<3.0",
     # G8: argon2id for new hashes; bcrypt is kept only to verify legacy rows.
-    "argon2-cffi>=23.1.0,<24.0",
+    "argon2-cffi>=23.1.0,<26.0",
     "bcrypt>=4.0.0,<6.0",
     "python-multipart>=0.0.6",
 
